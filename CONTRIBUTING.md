@@ -1,10 +1,11 @@
 # Contribuindo
 
 1. Crie um branch a partir de `main` (`feat/…`, `fix/…`, `data/…`, `docs/…`).
-2. Rode localmente antes de abrir PR:
+2. Rode localmente antes de abrir PR (configuração do ambiente em [docs/getting-started.md](docs/getting-started.md)):
    - `cd apps/web && npm run lint && npm run typecheck && npm test`
-   - `cd pipeline && ruff check . && pytest`
-3. Abra o PR. O CI precisa passar: frontend, pipeline, banco/RLS, CodeQL e varredura de segredos.
+   - `cd pipeline && ruff check . && pytest && bandit -q -r cornerlab_pipeline -ll`
+3. Abra o PR. O CI precisa passar: frontend, pipeline, auditoria dos workflows, banco/RLS, CodeQL e varredura de segredos.
+4. Registre mudanças relevantes no [CHANGELOG.md](CHANGELOG.md).
 
 ## Regras
 

@@ -67,7 +67,7 @@ def career_from_totals(rows: list[dict]) -> dict[str, float | None]:
 def _totals(con: sqlite3.Connection) -> dict[tuple[str, str], dict[str, int | None]]:
     cols = ", ".join(f"sum({c}) as {c}" for c in _SUM_COLS)
     out: dict[tuple[str, str], dict[str, int | None]] = {}
-    q = f"select bout_id, fighter_id, {cols} from round_stats group by bout_id, fighter_id"  # noqa: S608
+    q = f"select bout_id, fighter_id, {cols} from round_stats group by bout_id, fighter_id"  # noqa: S608  # nosec B608
     for r in con.execute(q):
         out[(r["bout_id"], r["fighter_id"])] = {c: r[c] for c in _SUM_COLS}
     return out

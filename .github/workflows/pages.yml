@@ -8,10 +8,8 @@ name: GitHub Pages
 on:
   push:
     branches: [main]
-  workflow_run:
-    workflows: ["Data refresh"]
-    types: [completed]
-    branches: [main]
+  schedule:
+    - cron: "47 9,21 * * *"  # 30 min depois das cargas de dados
   workflow_dispatch:
 
 permissions:
@@ -23,7 +21,6 @@ concurrency:
 
 jobs:
   build:
-    if: github.event_name != 'workflow_run' || github.event.workflow_run.conclusion == 'success'
     runs-on: ubuntu-latest
     timeout-minutes: 15
     steps:
@@ -50,8 +47,7 @@ jobs:
       - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with:
           node-version-file: .nvmrc
-          cache: npm
-          cache-dependency-path: apps/web/package-lock.json
+          package-manager-cache: false  # sem cache em job de publicação
       - name: Build
         working-directory: apps/web
         env:

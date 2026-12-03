@@ -39,11 +39,13 @@ Referências: OWASP ASVS 5.0 e OWASP Top 10. Princípios: defesa em profundidade
 
 ### GitHub
 
-- `permissions: contents: read` por padrão em todos os workflows; escrita só no job `publish`.
+- `permissions: contents: read` por padrão em todos os workflows; escrita só no job `publish` do Data refresh.
 - Todas as actions fixadas por SHA de commit, com versão em comentário. Dependabot atualiza.
 - `persist-credentials: false` nos checkouts.
-- Entradas de `workflow_dispatch` validadas antes do uso no shell.
-- Deploy em `environment: production`, onde ficam os segredos da Cloudflare.
+- Sem gatilhos `workflow_run` / `pull_request_target`; jobs que publicam não usam cache (evita cache poisoning).
+- Entradas de `workflow_dispatch` e o deploy hook validados antes do uso no shell.
+- CI audita os próprios workflows (zizmor), o código Python (bandit), dependências (npm audit, pip-audit) e o histórico (gitleaks).
+- Secret scanning e push protection ativos no repositório.
 
 ### Banco (Supabase, preparado para a fase 3)
 
@@ -54,27 +56,80 @@ Referências: OWASP ASVS 5.0 e OWASP Top 10. Princípios: defesa em profundidade
 - Privilégios padrão revogados: tabelas novas nascem fechadas.
 - `supabase/tests/access_control.sql` roda no CI e falha se `anon` conseguir ler tabela interna, escrever em qualquer camada ou criar objetos.
 
-## Configurações manuais obrigatórias
+## Checklist de configuração
 
-Itens que dependem da conta e não podem ser feitos por código. **Não publicar em produção antes de concluir.**
+Ajustes que dependem da conta e não podem ser feitos por código (a API de configurações não fica disponível para automação). Faça na ordem; cada item leva um ou dois minutos.
 
-| # | Onde | O que fazer |
+| # | Item | Status |
 | --- | --- | --- |
-| 1 | GitHub → Settings → General | Decidir visibilidade. O repositório foi criado **público**; o briefing pede privado inicialmente. |
-| 2 | GitHub → conta | MFA ativo na conta `kuukou`. |
-| 3 | GitHub → Settings → Branches | Proteger `main`: exigir PR, checks `Frontend`, `Pipeline de dados`, `Banco e RLS`, `gitleaks`; bloquear force-push e exclusão. |
-| 4 | GitHub → Settings → Actions → General | "Read repository contents" como permissão padrão do token; desmarcar "Allow GitHub Actions to create and approve pull requests". |
-| 5 | GitHub → Settings → Code security | Ativar Dependency graph, Dependabot alerts, secret scanning e push protection, Private vulnerability reporting. Depois, remover `continue-on-error` de `dependency-review.yml`. |
-| 6 | GitHub → Settings → Environments | Criar `production` com segredos `CLOUDFLARE_API_TOKEN` (permissão só "Cloudflare Pages: Edit") e `CLOUDFLARE_ACCOUNT_ID`; restringir a branch `main`. |
-| 7 | Cloudflare | Criar projeto Pages `cornerlab` (Direct Upload). Ativar "Always Use HTTPS", regras gerenciadas de WAF e regra de rate limiting disponíveis no plano. |
-| 8 | Cloudflare → Rules | Bloquear métodos diferentes de GET/HEAD no domínio. |
-| 9 | Supabase (fase 3) | Aplicar a migração, definir senha do papel `cornerlab_pipeline` só como secret, expor apenas o schema `api` no PostgREST, MFA na conta. |
+| 1 | MFA na conta | Pendente |
+| 2 | Code security | Parcial: secret scanning e push protection ativos |
+| 3 | Permissões do Actions | Pendente |
+| 4 | Proteção do branch `main` | Pendente |
+| 5 | Descrição e tópicos do repositório | Pendente |
+| 6 | Visibilidade | Público (decisão consciente) |
+| 7 | Cloudflare: HTTPS e regras | Pendente |
+| 8 | Supabase (fase 3) | Não se aplica ainda |
+
+**1. MFA na conta.** github.com → foto → **Settings → Password and authentication → Enable two-factor authentication**. Prefira app autenticador ou passkey a SMS. Guarde os códigos de recuperação fora do computador.
+
+**2. Code security.** Repositório → **Settings → Advanced Security** (ou "Code security"):
+- **Dependency graph:** Enable
+- **Dependabot alerts:** Enable
+- **Dependabot security updates:** Enable
+- **Private vulnerability reporting:** Enable (é o canal descrito em `SECURITY.md`)
+- Secret scanning e push protection já estão ativos.
+
+Depois, peça para remover o `continue-on-error` de `dependency-review.yml`, que só existe enquanto o dependency graph está desligado.
+
+**3. Permissões do Actions.** **Settings → Actions → General**:
+- *Actions permissions:* "Allow kuukou, and select non-kuukou, actions and reusable workflows", marcando "Allow actions created by GitHub" e "Require actions to be pinned to a full-length commit SHA"
+- *Workflow permissions:* **Read repository contents and packages permissions**
+- Desmarque **Allow GitHub Actions to create and approve pull requests**
+
+**4. Proteção do `main`.** **Settings → Rules → Rulesets → New ruleset → New branch ruleset**:
+- Nome: `proteger-main`; Enforcement: **Active**
+- Target branches: **Include default branch**
+- Marque **Restrict deletions** e **Block force pushes**
+- Marque **Require status checks to pass** e adicione `Frontend`, `Pipeline de dados`, `Banco e RLS`, `Auditoria dos workflows` e `gitleaks`
+- Em **Bypass list**, adicione **Repository admin**. Sem isso, os commits diretos em `main` (inclusive os do Claude) passam a ser recusados. Quando o fluxo passar a ser só por PR, retire o bypass e marque **Require a pull request before merging**.
+- Faça o mesmo para o branch `data`, só com **Restrict deletions** e **Block force pushes**. Ele é o histórico versionado dos dados.
+
+**5. Descrição e tópicos.** Na página do repositório, clique na engrenagem ao lado de **About**:
+- Description: `Estatísticas, comparações e análises de lutadores do UFC com dados reais e verificados.`
+- Website: `https://cornerlab-9op.pages.dev`
+- Topics: `mma`, `ufc`, `sports-analytics`, `react`, `typescript`, `python`, `cloudflare-pages`, `data-pipeline`
+- Em **Settings → General → Features**, desmarque **Wikis** e **Projects** se não forem usados (menos superfície para manter)
+
+**6. Visibilidade.** O repositório é público. Não há segredo no código: segredos ficam em GitHub Secrets e o histórico foi varrido pelo gitleaks. Para torná-lo privado: **Settings → General → Danger Zone → Change visibility**. Num repositório privado gratuito, o CodeQL e o secret scanning deixam de funcionar.
+
+**7. Cloudflare.** Os cabeçalhos HTTP já são aplicados pelo `_headers`. O que falta só tem efeito com um domínio próprio:
+- **SSL/TLS → Edge Certificates → Always Use HTTPS:** On
+- **Security → WAF:** regras gerenciadas gratuitas e uma regra que bloqueia métodos diferentes de GET/HEAD
+- No `*.pages.dev`, HTTPS e HSTS já valem (conferido em 03/12/2026)
+
+**8. Supabase (fase 3).** Aplicar a migração; senha do papel `cornerlab_pipeline` só como secret; expor apenas o schema `api`; MFA na conta.
+
+## Auditoria de 03/12/2026
+
+| Verificação | Ferramenta | Resultado |
+| --- | --- | --- |
+| Dependências do site | `npm audit` | 0 vulnerabilidades |
+| Dependências do pipeline | `pip-audit` | 0 vulnerabilidades conhecidas |
+| Código Python | `bandit` | 5 alertas de SQL montado com strings, todos falsos positivos (só nomes de colunas e tabelas fixas no código, sem entrada externa); marcados com `nosec` e documentados |
+| Segredos no histórico | `gitleaks` (24 commits) | Nenhum vazamento |
+| Workflows | `zizmor` | 3 achados corrigidos: gatilho `workflow_run` em `deploy.yml` e `pages.yml` e cache npm em jobs de publicação. Restam avisos de baixa severidade (abaixo) |
+| Cabeçalhos do site no ar | inspeção HTTP | CSP, HSTS, nosniff, X-Frame-Options, COOP/CORP, Referrer e Permissions-Policy presentes |
+
+Avisos aceitos:
+- A imagem `postgres:16` do teste de banco não está fixada por digest. Ela só roda no CI, não em produção.
+- `CLOUDFLARE_DEPLOY_HOOK` é um segredo de repositório, não de *environment*. O pior que alguém pode fazer com ele é disparar um novo build do mesmo código.
 
 ## Riscos residuais
 
 - **Plano gratuito da Cloudflare**: WAF e rate limiting têm regras limitadas; não há garantia contra ataques volumétricos direcionados.
 - **Fonte comprometida**: um conteúdo adulterado na origem pode ser plausível o bastante para passar na validação. Mitigação: guardas de regressão, quarentena, histórico versionado e rollback. A coleta é somente HTTPS.
-- **Fonte indisponível**: o UFCStats passou a exigir verificação de navegador (03/12/2026). A atualização automática fica parada até a escolha de uma fonte alternativa (ver [data-sources.md](data-sources.md)).
+- **Fonte indisponível**: o UFCStats exige verificação de navegador desde 03/12/2026. A base vem de um espelho público em CSV e os cards, da Wikipédia; se qualquer um falhar, a versão anterior continua no ar (ver [data-sources.md](data-sources.md)).
 - **Parser sensível a layout**: mudanças no HTML da fonte bloqueiam a atualização (falha segura), mas exigem manutenção.
 - **Conta GitHub como ponto único**: comprometimento da conta dá acesso a tudo. MFA e proteção de branch são essenciais.
 - **`style-src 'unsafe-inline'`**: aceito pelas razões acima.
@@ -88,5 +143,5 @@ Bloqueia o deploy se qualquer item falhar:
 - [x] Build de produção rejeita fixtures
 - [x] Cabeçalhos de segurança presentes
 - [x] Workflows com permissões mínimas e actions fixadas
-- [ ] Itens 1–8 da tabela de configurações manuais concluídos
+- [ ] Itens 1–5 do checklist de configuração concluídos
 - [ ] Teste de restauração do snapshot executado (ver [operations.md](operations.md))

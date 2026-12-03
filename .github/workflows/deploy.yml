@@ -1,12 +1,10 @@
-name: Deploy
+name: Deploy (wrangler, manual)
+
+# Caminho principal de produção: integração Git da Cloudflare Pages + deploy hook
+# (disparado por data-refresh.yml e scheduled-deploy.yml). Este workflow é o plano B,
+# manual, que publica via API token caso a integração Git esteja fora do ar.
 
 on:
-  push:
-    branches: [main]
-  workflow_run:
-    workflows: ["Data refresh"]
-    types: [completed]
-    branches: [main]
   workflow_dispatch:
 
 permissions:
@@ -19,7 +17,6 @@ concurrency:
 jobs:
   deploy:
     name: Cloudflare Pages
-    if: github.event_name != 'workflow_run' || github.event.workflow_run.conclusion == 'success'
     runs-on: ubuntu-latest
     timeout-minutes: 15
     environment:
@@ -54,8 +51,7 @@ jobs:
       - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with:
           node-version-file: .nvmrc
-          cache: npm
-          cache-dependency-path: apps/web/package-lock.json
+          package-manager-cache: false  # sem cache em job de publicação (cache poisoning)
       - name: Build
         working-directory: apps/web
         run: |

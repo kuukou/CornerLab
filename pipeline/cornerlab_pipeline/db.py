@@ -121,7 +121,7 @@ create table changes (
 );
 """
 
-_INSERT_ROUND = "insert into round_stats values (" + ",".join("?" * 25) + ")"  # noqa: S608
+_INSERT_ROUND = "insert into round_stats values (" + ",".join("?" * 25) + ")"  # noqa: S608  # nosec B608
 TRACKED_BOUT_FIELDS = ("outcome", "winner_id", "method", "end_round", "end_time", "a_id", "b_id")
 
 
@@ -146,7 +146,7 @@ def connect(path: Path, readonly: bool = False) -> sqlite3.Connection:
 
 
 def _counts(con: sqlite3.Connection) -> dict[str, int]:
-    return {t: con.execute(f"select count(*) from {t}").fetchone()[0]  # noqa: S608 (tabelas fixas)
+    return {t: con.execute(f"select count(*) from {t}").fetchone()[0]  # noqa: S608  # nosec B608
             for t in ("events", "fighters", "bouts", "round_stats")}
 
 
@@ -227,8 +227,8 @@ def build(data: MirrorData, db_path: Path, max_drop_ratio: float = 0.01) -> Load
                     for row in prev.execute("select * from upcoming_events"):
                         con.execute("insert into upcoming_events values (?,?,?,?)", tuple(row))
                 cols = ", ".join(TRACKED_BOUT_FIELDS)
-                old_bouts = {r["id"]: r for r in prev.execute(f"select id, {cols} from bouts")}  # noqa: S608
-                for r in con.execute(f"select id, {cols} from bouts"):  # noqa: S608
+                old_bouts = {r["id"]: r for r in prev.execute(f"select id, {cols} from bouts")}  # noqa: S608  # nosec B608
+                for r in con.execute(f"select id, {cols} from bouts"):  # noqa: S608  # nosec B608
                     o = old_bouts.get(r["id"])
                     if not o:
                         continue

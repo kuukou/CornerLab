@@ -6,81 +6,97 @@
 
 **Combat intelligence platform.** Estatísticas, comparações e análises de lutadores do UFC com dados reais, rastreáveis e verificados antes de cada publicação.
 
+**No ar:** https://cornerlab-9op.pages.dev
+
 [![CI](https://github.com/kuukou/CornerLab/actions/workflows/ci.yml/badge.svg)](https://github.com/kuukou/CornerLab/actions/workflows/ci.yml)
 [![CodeQL](https://github.com/kuukou/CornerLab/actions/workflows/codeql.yml/badge.svg)](https://github.com/kuukou/CornerLab/actions/workflows/codeql.yml)
+[![Secret scan](https://github.com/kuukou/CornerLab/actions/workflows/secret-scan.yml/badge.svg)](https://github.com/kuukou/CornerLab/actions/workflows/secret-scan.yml)
 [![Data refresh](https://github.com/kuukou/CornerLab/actions/workflows/data-refresh.yml/badge.svg)](https://github.com/kuukou/CornerLab/actions/workflows/data-refresh.yml)
 
 ---
 
-## O que é
+## O que tem no site
 
-- **Fight Center** — dois atletas lado a lado: medidas, médias de carreira, vantagens estatísticas e histórico recente.
-- **Fighter Intelligence** — perfil completo com estatísticas, evolução luta a luta, formas de encerramento e fontes.
-- **Events** — cards anunciados e resultados, com acesso direto à comparação de cada luta.
-- **Metodologia aberta** — toda métrica explica de onde vem e se é dado da fonte ou cálculo do CornerLab.
+| Área | O que mostra |
+| --- | --- |
+| **Início** | Evento da semana em destaque, com a luta principal já analisada, e a lista dos próximos eventos |
+| **Eventos** | Abas Próximos e Resultados, busca, filtros por tipo e ano; cada card traz a análise estatística de todas as lutas |
+| **Lutadores** | Mais de 2.700 atletas com filtro por categoria e ordenação; perfil com médias de carreira, evolução e próxima luta |
+| **Comparar** | Dois atletas lado a lado no *tale of the tape* espelhado: medidas, médias e vantagens estatísticas |
+| **Metodologia** | Como cada número é calculado e de qual fonte vem |
 
-Princípios inegociáveis: nenhum dado inventado, ausência nunca vira zero, nenhuma probabilidade sem validação estatística, e segurança implementada no servidor, no banco e na infraestrutura — não em botões escondidos.
+**Base atual:** cerca de 800 eventos, 9 mil lutas, 2.780 lutadores e 42 mil registros de rounds, desde 1994.
 
-## Arquitetura em uma imagem
+Princípios: nenhum dado inventado; ausência nunca vira zero; nenhuma probabilidade sem validação estatística; segurança garantida no servidor e na infraestrutura.
+
+## Como funciona
 
 ```
-             GitHub Actions (agendado)                       Cloudflare Pages
- ┌──────────────────────────────────────────────┐        ┌──────────────────────┐
- │ COLETA → VALIDAÇÃO → NORMALIZAÇÃO → STAGING  │        │  Frontend estático   │
- │  (sem escrita no repo)                       │        │  React + TS + Vite   │
- │                 │ artefato verificado         │        │  /data/*.json        │
- │                 ▼                             │ build  │  (somente leitura)   │
- │ PUBLICAÇÃO → branch `data` (versionado) ─────┼───────►│  CSP + HSTS + WAF    │
- └──────────────────────────────────────────────┘        └──────────────────────┘
+ GitHub Actions (2x por dia)                                     Cloudflare Pages
+ ┌───────────────────────────────────────────────────────┐      ┌───────────────────────┐
+ │ espelho CSV (histórico) ─┐                            │      │ React + TS + Vite     │
+ │ Wikipédia (cards)       ─┼─► validação ─► SQLite ─►   │ hook │ lê /data/*.json       │
+ │ confirmações com fonte  ─┘   quarentena   snapshot ───┼─────►│ CSP, HSTS, só leitura │
+ │                                          (sha256)     │      └───────────────────────┘
+ │                              branch `data` (histórico versionado)
+ └───────────────────────────────────────────────────────┘
 ```
 
-Sem backend permanente, sem banco exposto ao navegador na fase 1. Detalhes em [docs/architecture.md](docs/architecture.md).
+Não há servidor permanente nem banco exposto ao navegador. O site é estático e lê um snapshot JSON com assinatura sha256, publicado no branch `data`. Detalhes: [docs/architecture.md](docs/architecture.md).
 
-## Onde está no ar
+## Começando
 
-- GitHub Pages: https://kuukou.github.io/CornerLab/ (após ativar Pages com origem "GitHub Actions")
-- Cloudflare Pages: após configurar os segredos do ambiente `production` (ver [docs/security.md](docs/security.md))
+Requisitos: Node 22+ e Python 3.11+.
+
+```bash
+git clone https://github.com/kuukou/CornerLab.git && cd CornerLab
+
+# Site com dados de demonstração
+cd apps/web && npm ci && npm run dev:fixtures   # http://localhost:5173
+```
+
+O passo a passo completo está em **[docs/getting-started.md](docs/getting-started.md)**: rodar com a base real, carregar o banco, publicar, atualizar um card e forçar um deploy.
 
 ## Estrutura
 
 | Caminho | Conteúdo |
 | --- | --- |
-| `apps/web` | Interface pública (React 19, TypeScript, Vite, Tailwind 4, ECharts) |
-| `apps/web/src/design-system` | Tokens, escala tipográfica, temas claro e escuro |
-| `pipeline` | Coletores, validação, métricas e publicação (Python 3.11+) |
-| `data/fixtures` | Dados **fictícios** para desenvolvimento — bloqueados em produção |
-| `supabase` | Migrações PostgreSQL com RLS e testes de acesso não autorizado |
-| `.github/workflows` | CI, CodeQL, varredura de segredos, coleta e deploy |
-| `docs` | Arquitetura, segurança, design system, fontes, metodologia, operação |
+| `apps/web` | Interface (React 19, TypeScript, Vite 8, Tailwind 4, ECharts 6) |
+| `apps/web/src/design-system` | Tokens de cor, tipografia, movimento e temas |
+| `pipeline` | Fontes, validação, banco SQLite, métricas e publicação (Python) |
+| `data/upcoming` | Confirmações de cards (cada linha com fonte) e apelidos de nomes |
+| `data/overrides` | Desambiguação de homônimos |
+| `data/fixtures` | Dados **fictícios** para desenvolvimento; bloqueados em produção |
+| `supabase` | Migrações PostgreSQL com RLS forçado e testes de acesso (fase 3) |
+| `.github/workflows` | CI, auditorias de segurança, carga de dados e deploys |
+| `docs` | Guias, arquitetura, segurança, design system, fontes e operação |
 
-## Rodando localmente
+## Automação
 
-Requisitos: Node 22+, Python 3.11+.
-
-```bash
-# Interface com dados de demonstração
-cd apps/web
-npm ci
-npm run dev:fixtures          # http://localhost:5173
-
-# Pipeline
-cd pipeline
-pip install -e ".[dev]"
-pytest
-python -m cornerlab_pipeline.cli collect --out ../data/published --recent-events 2
-cd ../apps/web && npm run dev # agora com os dados coletados
-```
+| Rotina | Quando |
+| --- | --- |
+| Carga de dados e publicação no branch `data` | 06:17 e 18:17 (Brasília) |
+| Novo build do site | Logo após cada carga que muda a base, e a cada 28 h como garantia |
+| CI: lint, tipos, testes, build, auditoria de dependências, bandit, zizmor, RLS | Todo push e PR |
+| CodeQL e varredura de segredos (gitleaks) | Push, PR e semanal |
+| Atualização de dependências (Dependabot) | Semanal |
 
 ## Documentação
 
-- [Arquitetura e decisões técnicas](docs/architecture.md) · [ADRs](docs/adr)
-- [Segurança: modelo de ameaças, controles e riscos residuais](docs/security.md)
-- [Design system](docs/design-system.md)
-- [Fontes de dados e restrições de uso](docs/data-sources.md)
-- [Metodologia do CornerLab Engine](docs/methodology.md)
-- [Operação: backups, restauração e runbooks](docs/operations.md)
-- [Roadmap](docs/roadmap.md)
+| Guia | Para quê |
+| --- | --- |
+| [Começando](docs/getting-started.md) | Passo a passo: rodar, carregar dados, publicar, operar |
+| [Segurança](docs/security.md) | Modelo de ameaças, controles, auditoria e checklist de configuração |
+| [Operação](docs/operations.md) | Rotinas, backups, restauração e runbooks |
+| [Fontes de dados](docs/data-sources.md) | De onde vem cada dado e restrições de uso |
+| [Metodologia](docs/methodology.md) | Fórmulas das métricas |
+| [Arquitetura](docs/architecture.md) · [ADRs](docs/adr) | Decisões técnicas |
+| [Design system](docs/design-system.md) | Tema, tipografia, movimento e filtros |
+| [Roadmap](docs/roadmap.md) | Próximas fases |
+| [Changelog](CHANGELOG.md) | O que mudou em cada etapa |
+
+Contribuições: [CONTRIBUTING.md](CONTRIBUTING.md). Vulnerabilidades: [SECURITY.md](SECURITY.md).
 
 ## Aviso
 
-Projeto independente, sem vínculo com o UFC, a Zuffa LLC ou a FightMetric. Marcas pertencem aos seus titulares. Todos os direitos reservados sobre o código, salvo indicação em contrário.
+Projeto independente, sem vínculo com o UFC, a Zuffa LLC ou a FightMetric. As marcas pertencem aos seus titulares. Todos os direitos sobre o código são reservados, salvo indicação em contrário.

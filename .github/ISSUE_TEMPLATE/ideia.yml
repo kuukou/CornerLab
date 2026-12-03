@@ -1,0 +1,19 @@
+name: Ideia ou melhoria
+description: Uma análise, tela ou ajuste que deixaria o CornerLab melhor
+labels: [enhancement]
+body:
+  - type: textarea
+    id: problema
+    attributes:
+      label: Qual pergunta ou necessidade isso resolve
+    validations:
+      required: true
+  - type: textarea
+    id: proposta
+    attributes:
+      label: Como você imagina
+  - type: textarea
+    id: dados
+    attributes:
+      label: Dados necessários
+      description: De onde viriam os números. Lembre que o CornerLab não publica dado sem fonte.

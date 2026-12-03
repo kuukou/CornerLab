@@ -1,0 +1,26 @@
+name: Dado incorreto
+description: Um número, resultado, card ou perfil que não bate com a fonte
+labels: [data]
+body:
+  - type: input
+    id: pagina
+    attributes:
+      label: Página do CornerLab
+      placeholder: https://cornerlab-9op.pages.dev/...
+    validations:
+      required: true
+  - type: textarea
+    id: errado
+    attributes:
+      label: O que está errado
+      description: O valor mostrado e o valor correto.
+    validations:
+      required: true
+  - type: input
+    id: fonte
+    attributes:
+      label: Fonte que comprova
+      description: Link para UFCStats, UFC.com, notícia ou outra fonte confiável.
+      placeholder: https://
+    validations:
+      required: true

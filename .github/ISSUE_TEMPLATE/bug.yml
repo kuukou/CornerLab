@@ -1,0 +1,31 @@
+name: Problema no site
+description: Algo quebrado, lento ou com aparência errada
+labels: [bug]
+body:
+  - type: input
+    id: pagina
+    attributes:
+      label: Página
+      placeholder: https://cornerlab-9op.pages.dev/...
+    validations:
+      required: true
+  - type: textarea
+    id: passos
+    attributes:
+      label: O que você fez e o que aconteceu
+      placeholder: |
+        1. Abri a página de eventos
+        2. Cliquei em Resultados
+        3. A lista ficou vazia
+    validations:
+      required: true
+  - type: dropdown
+    id: dispositivo
+    attributes:
+      label: Dispositivo
+      options: [Computador, Celular, Tablet]
+  - type: input
+    id: navegador
+    attributes:
+      label: Navegador e versão
+      placeholder: Chrome 131

@@ -4,12 +4,13 @@
 
 | Rotina | Quando | Workflow |
 | --- | --- | --- |
-| Carga do espelho no banco e publicação | Diário 09:17 UTC (sem mudança na fonte, sem commit) | `data-refresh.yml` |
+| Carga do espelho no banco e publicação | 09:17 e 21:17 UTC (06:17 e 18:17 em Brasília); sem mudança nas fontes, sem commit | `data-refresh.yml` |
 | Deploy Cloudflare (Git) | Todo push em `main` | integração Git da Cloudflare |
 | Deploy após carga | Logo após cada carga que muda a base | `data-refresh.yml` (segredo `CLOUDFLARE_DEPLOY_HOOK`) |
 | Deploy de garantia | A cada 28 horas exatas | `scheduled-deploy.yml` (mesmo segredo) |
-| Deploy GitHub Pages | Push em `main`; após coleta bem-sucedida; manual | `pages.yml` |
-| Testes, auditorias, RLS | Todo push e PR | `ci.yml` |
+| Deploy GitHub Pages (opcional) | Push em `main`; 09:47 e 21:47 UTC; manual | `pages.yml` |
+| Deploy via API (plano B) | Só manual | `deploy.yml` |
+| Testes, auditorias (npm audit, pip-audit, bandit, zizmor), RLS | Todo push e PR | `ci.yml` |
 | Análise estática | Push, PR e semanal | `codeql.yml` |
 | Segredos | Push e PR | `secret-scan.yml` |
 | Dependências | Semanal | Dependabot |
@@ -19,7 +20,7 @@
 | Opção | Endereço | Configuração | Proteções |
 | --- | --- | --- | --- |
 | GitHub Pages | `https://kuukou.github.io/CornerLab/` | Settings → Pages → Source: GitHub Actions | HTTPS e CSP via meta tag. Sem HSTS customizado, WAF ou rate limiting |
-| Cloudflare Pages | `https://cornerlab.pages.dev` (ou domínio próprio) | Segredos no ambiente `production` (ver security.md) | Todos os cabeçalhos de `_headers`, WAF e rate limiting do plano |
+| Cloudflare Pages (produção) | `https://cornerlab-9op.pages.dev` | Integração Git + deploy hook (ver getting-started.md) | Todos os cabeçalhos de `_headers`, WAF e rate limiting do plano |
 
 As duas podem ficar ativas ao mesmo tempo. Para produção definitiva, a recomendação é a Cloudflare.
 
