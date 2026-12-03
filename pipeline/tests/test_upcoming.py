@@ -80,6 +80,8 @@ def test_parse_dates():
     assert parse_date("{{dts|Mar 6, 2027}}") == date(2027, 3, 6)
     assert parse_date("Feb. 20, 2027") == date(2027, 2, 20)
     assert parse_date("{{dts|format=mdy|2027|3|6}}") == date(2027, 3, 6)
+    assert parse_date("{{dts|2027|Mar|6}}") == date(2027, 3, 6)  # formato real visto na lista
+    assert parse_date("{{dts|2027|February|20}}") == date(2027, 2, 20)
     assert parse_date("{{dts|2027|03|06|abbr=on}}") == date(2027, 3, 6)
     assert parse_date("March 6, 2027<ref>{{cite web|date=May 1, 2020}}</ref>") == date(2027, 3, 6)
 

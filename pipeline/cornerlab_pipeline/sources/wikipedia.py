@@ -153,6 +153,11 @@ def parse_date(raw: str | None) -> date | None:
                   raw, re.I)
     if m:
         return date(int(m.group(1)), int(m.group(2)), int(m.group(3)))
+    # {{dts|2027|Mar|6}}: ano, mês por extenso ou abreviado, dia
+    m = re.search(r"\{\{\s*(?:start date|dts|date)\s*\|\s*(\d{4})\s*\|\s*([A-Za-z]+)\.?\s*\|\s*(\d{1,2})",
+                  raw, re.I)
+    if m and m.group(2).lower() in MONTHS:
+        return date(int(m.group(1)), MONTHS[m.group(2).lower()], int(m.group(3)))
     raw = re.sub(r"\{\{\s*(?:dts|date|nowrap)\s*\|([^{}]*)\}\}", r"\1", raw, flags=re.I)
     t = strip_wiki(raw).lower().replace(",", " ").replace(".", " ")
     m = re.search(r"([a-z]+)\s+(\d{1,2})\s+(\d{4})", t) or None
