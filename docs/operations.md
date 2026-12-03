@@ -5,7 +5,9 @@
 | Rotina | Quando | Workflow |
 | --- | --- | --- |
 | Carga do espelho no banco e publicação | Diário 09:17 UTC (sem mudança na fonte, sem commit) | `data-refresh.yml` |
-| Deploy Cloudflare Pages | Push em `main`; após coleta bem-sucedida; manual (exige segredos) | `deploy.yml` |
+| Deploy Cloudflare (Git) | Todo push em `main` | integração Git da Cloudflare |
+| Deploy após carga | Logo após cada carga que muda a base | `data-refresh.yml` (segredo `CLOUDFLARE_DEPLOY_HOOK`) |
+| Deploy de garantia | A cada 28 horas exatas | `scheduled-deploy.yml` (mesmo segredo) |
 | Deploy GitHub Pages | Push em `main`; após coleta bem-sucedida; manual | `pages.yml` |
 | Testes, auditorias, RLS | Todo push e PR | `ci.yml` |
 | Análise estática | Push, PR e semanal | `codeql.yml` |

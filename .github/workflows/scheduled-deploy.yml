@@ -1,0 +1,53 @@
+name: Scheduled deploy
+
+# Reconstrói o site na Cloudflare a cada 28 horas, como garantia, mesmo sem mudança nos dados.
+# O deploy principal acontece logo após cada carga que altera a base (data-refresh.yml).
+#
+# O agendador do GitHub é por calendário, então "a cada 28 h" é feito assim: o workflow roda de
+# hora em hora e só dispara quando o número de horas desde 1970 (UTC) é múltiplo de 28.
+# Resultado: intervalo exato de 28 h, sem guardar estado em lugar nenhum.
+
+on:
+  schedule:
+    - cron: "41 * * * *"
+  workflow_dispatch:
+    inputs:
+      force:
+        description: "Disparar agora, ignorando a janela de 28 horas"
+        type: boolean
+        default: false
+
+permissions:
+  contents: read
+
+concurrency:
+  group: scheduled-deploy
+  cancel-in-progress: false
+
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: Disparar build na Cloudflare
+        env:
+          HOOK: ${{ secrets.CLOUDFLARE_DEPLOY_HOOK }}
+          FORCE: ${{ github.event.inputs.force || 'false' }}
+          EVENT: ${{ github.event_name }}
+        run: |
+          hours=$(( $(date -u +%s) / 3600 ))
+          if [ "$EVENT" = "schedule" ] && [ $(( hours % 28 )) -ne 0 ]; then
+            echo "Fora da janela ($(( 28 - hours % 28 )) h até o próximo deploy programado)."
+            exit 0
+          fi
+          if [ "$EVENT" = "workflow_dispatch" ] && [ "$FORCE" != "true" ] && [ $(( hours % 28 )) -ne 0 ]; then
+            echo "Execução manual sem 'force': nada a fazer fora da janela."
+            exit 0
+          fi
+          if [ -z "$HOOK" ]; then
+            echo "::warning::Segredo CLOUDFLARE_DEPLOY_HOOK não configurado."
+            exit 0
+          fi
+          case "$HOOK" in (https://api.cloudflare.com/*) ;; (*) echo "hook inválido"; exit 1;; esac
+          curl -fsS -X POST "$HOOK" > /dev/null
+          echo "Build da Cloudflare disparado (marco de 28 h: hora $hours)."
