@@ -20,7 +20,7 @@ from .models import Event, FighterProfile, Manifest, SourceInfo
 UFCSTATS_SOURCE = SourceInfo(
     id="ufcstats",
     name="UFCStats",
-    url="http://ufcstats.com",
+    url="https://www.ufcstats.com",
     usage_notes=(
         "Estatísticas oficiais do UFC publicadas pela FightMetric/UFCStats. Coleta com "
         "baixa frequência, identificação do robô e cache. Os termos de uso devem ser "

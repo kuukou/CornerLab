@@ -57,6 +57,12 @@ Cloudflare Pages mantém deploys anteriores: Pages → projeto → Deployments �
 **Coleta falhou com "Publicação bloqueada: queda suspeita"**
 A fonte devolveu muito menos dados que antes. Abra o artefato `staging-log`, veja as entradas `quarantine`. Se for mudança legítima (ex.: menos eventos na janela), rode manualmente com ajuste; se for layout novo, corrija o parser e adicione o HTML como teste de regressão.
 
+**Coleta encerrou com código 5 ("Fonte bloqueada")**
+A fonte respondeu com verificação anti-robô. Não há o que reexecutar: o snapshot anterior continua no ar. Ver alternativas em [data-sources.md](data-sources.md).
+
+**Coleta encerrou com código 6 ("Estrutura da fonte mudou")**
+Layout novo na lista de eventos. Atualize os seletores em `sources/ufcstats.py` e adicione o HTML real como teste.
+
 **Muitos itens em quarentena**
 Provável mudança de layout no UFCStats. Rode localmente com `--save-raw`, compare o HTML com os seletores em `sources/ufcstats.py`.
 

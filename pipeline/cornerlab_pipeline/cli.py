@@ -19,6 +19,7 @@ from .collect import Staging, collect
 from .config import Settings
 from .http import SafeClient
 from .publish import PublishBlockedError, apply_guards, load_snapshot, write_snapshot
+from .sources.ufcstats import ParseError, SourceBlockedError
 
 
 def _cmd_collect(args: argparse.Namespace) -> int:
@@ -30,8 +31,18 @@ def _cmd_collect(args: argparse.Namespace) -> int:
     previous = load_snapshot(out) if out.exists() else None
     run_id = datetime.now(UTC).strftime("%Y%m%dT%H%M%SZ")
     staging = Staging(Path(args.staging), run_id)
-    with SafeClient(settings.http) as client:
-        snap = collect(settings, client, staging, save_raw=args.save_raw)
+    try:
+        with SafeClient(settings.http) as client:
+            snap = collect(settings, client, staging, save_raw=args.save_raw)
+    except SourceBlockedError as exc:
+        staging.record("source_blocked", error=str(exc))
+        print(f"Fonte bloqueada: {exc} O snapshot anterior foi mantido.", file=sys.stderr)
+        return 5
+    except ParseError as exc:
+        staging.record("layout_changed", error=str(exc))
+        print(f"Estrutura da fonte mudou: {exc} O snapshot anterior foi mantido.",
+              file=sys.stderr)
+        return 6
     if not snap.fighters:
         print("Nenhum lutador válido coletado; publicação bloqueada.", file=sys.stderr)
         return 2

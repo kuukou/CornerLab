@@ -5,13 +5,30 @@
 | Item | Situação |
 | --- | --- |
 | Conteúdo | Estatísticas oficiais de lutas do UFC (FightMetric): eventos, cards, resultados, médias de carreira, histórico por lutador |
-| Acesso | Público, sem autenticação, **somente HTTP** |
+| Acesso | Público, sem autenticação. Desde dez/2026 redireciona para `https://www.ufcstats.com` |
 | `robots.txt` | `User-agent: * / Allow: /` (verificado em 03/12/2026) |
+| Proteção anti-robô | **Ativa em 03/12/2026**: as páginas respondem com "Checking your browser… This site requires JavaScript" para clientes automatizados |
 | Termos de uso | O site não publica termos próprios. O conteúdo é da Zuffa/UFC; os termos do UFC.com se aplicam por extensão |
 | Uso no CornerLab | Não comercial, com atribuição e link para a página original em cada perfil |
 
-### Como coletamos
+### Situação atual: fonte bloqueada para coleta automática
 
+Na primeira execução real (03/12/2026), o UFCStats devolveu uma página de verificação de navegador em vez dos dados. O CornerLab **não contorna** esse tipo de proteção: isso exigiria executar JavaScript remoto num navegador automatizado, o que contraria o princípio de não executar conteúdo remoto e a intenção evidente do site.
+
+O pipeline detecta a verificação (`SourceBlockedError`), encerra com código 5, mantém o snapshot anterior e registra o motivo no log de staging. Nada é publicado.
+
+**Alternativas em avaliação** (decisão do responsável pelo projeto):
+
+| Opção | Prós | Contras |
+| --- | --- | --- |
+| Espelho público em CSV (ex.: `Greco1899/scrape_ufc_stats` no GitHub) | Gratuito, histórico completo, acessível pelo GitHub | Terceiro não oficial; atualização incerta (sujeito ao mesmo bloqueio); sem eventos futuros; exige checagem de licença e de integridade |
+| Provedor licenciado (Sportradar, Stats Perform, API-Sports MMA) | Dado oficial, contrato de uso claro, eventos futuros | Custo; chave de API como segredo |
+| Aguardar/contatar o UFCStats | Fonte primária | Sem prazo |
+| Importação manual periódica de arquivos validados | Controle total | Perde a autonomia |
+
+### Como coletamos (quando a fonte permite)
+
+- Somente HTTPS (`www.ufcstats.com`); qualquer outro host ou esquema é recusado.
 - Robô identificado (`CornerLabBot/0.1 (+https://github.com/kuukou/CornerLab)`).
 - Intervalo mínimo de 1,5 s entre requisições, backoff em 429/5xx, no máximo ~420 páginas por execução.
 - Escopo sob demanda: eventos futuros + 6 concluídos recentes + perfis dos lutadores desses cards. Sem varredura completa do histórico.

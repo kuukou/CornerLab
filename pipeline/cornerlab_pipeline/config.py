@@ -9,9 +9,8 @@ from dataclasses import dataclass, field
 class HttpPolicy:
     # Somente hosts explicitamente autorizados podem ser acessados (proteção contra SSRF).
     allowed_hosts: frozenset[str] = frozenset({"ufcstats.com", "www.ufcstats.com"})
-    # O UFCStats não serve HTTPS de forma confiável; o host é fixo e o conteúdo é tratado
-    # como não confiável de qualquer forma. Qualquer outro host exige HTTPS.
-    http_allowed_hosts: frozenset[str] = frozenset({"ufcstats.com", "www.ufcstats.com"})
+    # Hosts que podem ser acessados por HTTP sem TLS. Vazio: tudo exige HTTPS.
+    http_allowed_hosts: frozenset[str] = frozenset()
     user_agent: str = "CornerLabBot/0.1 (+https://github.com/kuukou/CornerLab)"
     timeout_seconds: float = 20.0
     max_response_bytes: int = 4 * 1024 * 1024

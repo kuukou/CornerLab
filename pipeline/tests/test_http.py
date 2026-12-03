@@ -27,7 +27,12 @@ def test_blocks_urls_outside_policy(url):
 
 
 def test_allows_source():
-    assert check_url("http://ufcstats.com/statistics/events/upcoming", POLICY)
+    assert check_url("https://www.ufcstats.com/statistics/events/upcoming", POLICY)
+
+
+def test_plain_http_is_blocked():
+    with pytest.raises(BlockedUrlError):
+        check_url("http://www.ufcstats.com/statistics/events/upcoming", POLICY)
 
 
 def test_redirect_to_foreign_host_is_blocked():
@@ -35,7 +40,7 @@ def test_redirect_to_foreign_host_is_blocked():
         return httpx.Response(302, headers={"location": "http://169.254.169.254/"})
 
     with client(handler) as c, pytest.raises(BlockedUrlError):
-        c.get("http://ufcstats.com/event-details/0123456789abcdef")
+        c.get("https://www.ufcstats.com/event-details/0123456789abcdef")
 
 
 def test_rejects_non_html():
@@ -44,7 +49,7 @@ def test_rejects_non_html():
                               content=b"x")
 
     with client(handler) as c, pytest.raises(FetchError):
-        c.get("http://ufcstats.com/x")
+        c.get("https://www.ufcstats.com/x")
 
 
 def test_rejects_oversized_body():
@@ -54,7 +59,7 @@ def test_rejects_oversized_body():
         return httpx.Response(200, headers={"content-type": "text/html"}, content=big)
 
     with client(handler) as c, pytest.raises(FetchError):
-        c.get("http://ufcstats.com/x")
+        c.get("https://www.ufcstats.com/x")
 
 
 def test_retries_then_succeeds():
@@ -68,5 +73,5 @@ def test_retries_then_succeeds():
                               content=b"<html>ok</html>")
 
     with client(handler) as c:
-        res = c.get("http://ufcstats.com/x")
+        res = c.get("https://www.ufcstats.com/x")
     assert res.text == "<html>ok</html>" and len(res.sha256) == 64 and calls["n"] == 2

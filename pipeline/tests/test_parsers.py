@@ -21,7 +21,7 @@ EVENT_LIST = f"""
 <tr class="b-statistics__table-row"><td></td></tr>
 <tr class="b-statistics__table-row">
   <td class="b-statistics__table-col"><i class="b-statistics__table-content">
-    <a href="http://ufcstats.com/event-details/{EV}" class="b-link b-link_style_black">
+    <a href="https://www.ufcstats.com/event-details/{EV}" class="b-link b-link_style_black">
       Test Fight Night: One vs. Two </a>
     <span class="b-statistics__date"> December 13, 2026 </span></i></td>
   <td class="b-statistics__table-col b-statistics__table-col_style_big-top-padding">
@@ -35,8 +35,8 @@ def p(*vals):
 
 
 def fighter_links(x, y, xn="One Fighter", yn="Two Fighter"):
-    return p(f'<a class="b-link" href="http://ufcstats.com/fighter-details/{x}">{xn}</a>',
-             f'<a class="b-link" href="http://ufcstats.com/fighter-details/{y}">{yn}</a>')
+    return p(f'<a class="b-link" href="https://www.ufcstats.com/fighter-details/{x}">{xn}</a>',
+             f'<a class="b-link" href="https://www.ufcstats.com/fighter-details/{y}">{yn}</a>')
 
 
 EVENT_DETAIL = f"""
@@ -46,7 +46,7 @@ EVENT_DETAIL = f"""
  <li class="b-list__box-list-item"><i class="b-list__box-item-title">Location:</i> Las Vegas, Nevada, USA</li>
 </ul>
 <table class="b-fight-details__table"><tbody>
-<tr class="b-fight-details__table-row" data-link="http://ufcstats.com/fight-details/{F1}">
+<tr class="b-fight-details__table-row" data-link="https://www.ufcstats.com/fight-details/{F1}">
  <td><p><a class="b-flag"><i class="b-flag__text">win</i></a></p></td>
  <td>{fighter_links(A, B)}</td>
  <td>{p(1, 0)}</td><td>{p(45, 30)}</td><td>{p(0, 2)}</td><td>{p(0, 0)}</td>
@@ -54,7 +54,7 @@ EVENT_DETAIL = f"""
      <img src="http://1e49bc5171d173577ecd-1323f4090557a33db01577564f60846c.r80.cf1.rackcdn.com/belt.png"></p></td>
  <td>{p("KO/TKO", "Punches")}</td><td>{p(2)}</td><td>{p("3:41")}</td>
 </tr>
-<tr class="b-fight-details__table-row" data-link="http://ufcstats.com/fight-details/{F2}">
+<tr class="b-fight-details__table-row" data-link="https://www.ufcstats.com/fight-details/{F2}">
  <td><p><a class="b-flag"><i class="b-flag__text">draw</i></a><a class="b-flag"><i class="b-flag__text">draw</i></a></p></td>
  <td>{fighter_links(B, A)}</td>
  <td>{p(0, 0)}</td><td>{p(60, 61)}</td><td>{p(1, 1)}</td><td>{p(0, 0)}</td>
@@ -85,15 +85,15 @@ FIGHTER_DETAIL = f"""
 </ul>
 <table class="b-fight-details__table"><tbody>
 <tr class="b-fight-details__table-row"><td></td></tr>
-<tr class="b-fight-details__table-row" data-link="http://ufcstats.com/fight-details/{F2}">
+<tr class="b-fight-details__table-row" data-link="https://www.ufcstats.com/fight-details/{F2}">
  <td><p><a><i class="b-flag__text">next</i></a></p></td>
  <td>{fighter_links(A, B)}</td><td></td><td></td>
 </tr>
-<tr class="b-fight-details__table-row" data-link="http://ufcstats.com/fight-details/{F1}">
+<tr class="b-fight-details__table-row" data-link="https://www.ufcstats.com/fight-details/{F1}">
  <td><p><a><i class="b-flag__text">win</i></a></p></td>
  <td>{fighter_links(A, B)}</td>
  <td>{p(1, 0)}</td><td>{p(45, 30)}</td><td>{p(0, 2)}</td><td>{p("--", "--")}</td>
- <td>{p(f'<a href="http://ufcstats.com/event-details/{EV}">Test Fight Night</a>', "Jul. 12, 2025")}</td>
+ <td>{p(f'<a href="https://www.ufcstats.com/event-details/{EV}">Test Fight Night</a>', "Jul. 12, 2025")}</td>
  <td>{p("KO/TKO", "Punches")}</td><td>{p(2)}</td><td>{p("3:41")}</td>
 </tr>
 </tbody></table>
@@ -158,3 +158,16 @@ def test_unit_parsers(fn, raw, expected):
 def test_fraction_over_100_is_rejected():
     with pytest.raises(uf.ParseError):
         uf.parse_fraction("140%")
+
+
+def test_browser_challenge_is_detected():
+    page = "<html><title>Loading…</title><body>Checking your browser… This site requires JavaScript.</body></html>"
+    with pytest.raises(uf.SourceBlockedError):
+        uf.parse_event_list(page)
+    with pytest.raises(uf.SourceBlockedError):
+        uf.parse_fighter(A, page)
+
+
+def test_event_list_without_table_fails_loudly():
+    with pytest.raises(uf.ParseError):
+        uf.parse_event_list("<html><body><p>novo layout</p></body></html>")

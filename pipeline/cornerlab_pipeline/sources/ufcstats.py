@@ -1,4 +1,4 @@
-"""Parsers estáticos para páginas do UFCStats (http://ufcstats.com).
+"""Parsers estáticos para páginas do UFCStats (https://www.ufcstats.com).
 
 Todo HTML é tratado como não confiável: nada é executado, só texto e atributos `href`
 são lidos, e todo identificador extraído é validado por regex antes de ser usado.
@@ -14,7 +14,7 @@ from datetime import date, datetime
 
 from selectolax.parser import HTMLParser, Node
 
-BASE = "http://ufcstats.com"
+BASE = "https://www.ufcstats.com"
 EVENTS_UPCOMING = f"{BASE}/statistics/events/upcoming"
 EVENTS_COMPLETED = f"{BASE}/statistics/events/completed?page=all"
 
@@ -33,6 +33,31 @@ WEIGHT_CLASSES = (
 
 class ParseError(ValueError):
     pass
+
+
+class SourceBlockedError(RuntimeError):
+    """A fonte devolveu uma página de verificação anti-robô em vez de conteúdo.
+
+    O CornerLab não tenta contornar esse tipo de proteção (exigiria executar JavaScript
+    remoto e iria contra a intenção do site). A coleta para com erro explícito.
+    """
+
+
+_CHALLENGE_MARKERS = (
+    "checking your browser",
+    "this site requires javascript",
+    "cf-browser-verification",
+    "challenge-platform",
+    "just a moment...",
+)
+
+
+def ensure_not_challenge(html: str) -> None:
+    head = html[:20000].lower()
+    if any(m in head for m in _CHALLENGE_MARKERS):
+        raise SourceBlockedError(
+            "UFCStats respondeu com verificação de navegador (anti-robô). Coleta interrompida."
+        )
 
 
 def event_url(event_id: str) -> str:
@@ -174,7 +199,10 @@ class EventRef:
 
 
 def parse_event_list(html: str) -> list[EventRef]:
+    ensure_not_challenge(html)
     tree = HTMLParser(html)
+    if tree.css_first("table.b-statistics__table-events") is None:
+        raise ParseError("lista de eventos sem a tabela esperada — layout mudou?")
     out: list[EventRef] = []
     for row in tree.css("tr.b-statistics__table-row"):
         link = row.css_first("a.b-link")
@@ -239,6 +267,7 @@ def _box_items(tree: HTMLParser) -> dict[str, str | None]:
 
 def parse_event(event_id: str, html: str) -> ParsedEvent:
     _require_id(event_id)
+    ensure_not_challenge(html)
     tree = HTMLParser(html)
     name = node_text(tree.css_first("span.b-content__title-highlight"))
     if not name:
@@ -314,6 +343,7 @@ _OUTCOMES = {"win": "win", "loss": "loss", "draw": "draw", "nc": "nc", "next": "
 def parse_fighter(fighter_id: str, html: str) -> dict:
     """Devolve um dicionário cru (ainda sem métricas derivadas nem proveniência)."""
     _require_id(fighter_id)
+    ensure_not_challenge(html)
     tree = HTMLParser(html)
     name = node_text(tree.css_first("span.b-content__title-highlight"))
     if not name:

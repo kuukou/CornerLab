@@ -8,7 +8,7 @@ Referências: OWASP ASVS 5.0 e OWASP Top 10. Princípios: defesa em profundidade
 | --- | --- | --- |
 | Conteúdo publicado | Visitante altera dados | Não existe caminho de escrita pela web (site estático); `/data` é arquivo servido por CDN |
 | Conteúdo publicado | Fonte adulterada ou maliciosa | Parser estrito, validação de schema, guardas de regressão, quarentena, rollback por commit |
-| Pipeline | SSRF por URL vinda da fonte | Allowlist de host, revalidação a cada redirecionamento, portas 80/443, sem credenciais em URL |
+| Pipeline | SSRF por URL vinda da fonte | Allowlist de host, HTTPS obrigatório, revalidação a cada redirecionamento, portas 80/443, sem credenciais em URL |
 | Pipeline | Resposta gigante / DoS no coletor | Limite de 4 MB, timeout, tipo de conteúdo obrigatório, backoff |
 | Pipeline | Execução de conteúdo remoto | Parsing estático com selectolax; nenhum navegador, `eval` ou JS remoto |
 | Repositório | Workflow com segredo executando código não confiável | Sem `pull_request_target`; coleta sem escrita; publicação sem internet; actions fixadas por SHA |
@@ -64,7 +64,7 @@ Itens que dependem da conta e não podem ser feitos por código. **Não publicar
 | 2 | GitHub → conta | MFA ativo na conta `kuukou`. |
 | 3 | GitHub → Settings → Branches | Proteger `main`: exigir PR, checks `Frontend`, `Pipeline de dados`, `Banco e RLS`, `gitleaks`; bloquear force-push e exclusão. |
 | 4 | GitHub → Settings → Actions → General | "Read repository contents" como permissão padrão do token; desmarcar "Allow GitHub Actions to create and approve pull requests". |
-| 5 | GitHub → Settings → Code security | Ativar Dependabot alerts, secret scanning e push protection, Private vulnerability reporting. |
+| 5 | GitHub → Settings → Code security | Ativar Dependency graph, Dependabot alerts, secret scanning e push protection, Private vulnerability reporting. Depois, remover `continue-on-error` de `dependency-review.yml`. |
 | 6 | GitHub → Settings → Environments | Criar `production` com segredos `CLOUDFLARE_API_TOKEN` (permissão só "Cloudflare Pages: Edit") e `CLOUDFLARE_ACCOUNT_ID`; restringir a branch `main`. |
 | 7 | Cloudflare | Criar projeto Pages `cornerlab` (Direct Upload). Ativar "Always Use HTTPS", regras gerenciadas de WAF e regra de rate limiting disponíveis no plano. |
 | 8 | Cloudflare → Rules | Bloquear métodos diferentes de GET/HEAD no domínio. |
@@ -73,7 +73,8 @@ Itens que dependem da conta e não podem ser feitos por código. **Não publicar
 ## Riscos residuais
 
 - **Plano gratuito da Cloudflare**: WAF e rate limiting têm regras limitadas; não há garantia contra ataques volumétricos direcionados.
-- **Fonte em HTTP**: o UFCStats não serve HTTPS; um atacante na rede do runner poderia alterar respostas. Mitigação: validação estrita, guardas de regressão e quarentena limitam o dano a dados plausíveis; não há execução de conteúdo.
+- **Fonte comprometida**: um conteúdo adulterado na origem pode ser plausível o bastante para passar na validação. Mitigação: guardas de regressão, quarentena, histórico versionado e rollback. A coleta é somente HTTPS.
+- **Fonte indisponível**: o UFCStats passou a exigir verificação de navegador (03/12/2026). A atualização automática fica parada até a escolha de uma fonte alternativa (ver [data-sources.md](data-sources.md)).
 - **Parser sensível a layout**: mudanças no HTML da fonte bloqueiam a atualização (falha segura), mas exigem manutenção.
 - **Conta GitHub como ponto único**: comprometimento da conta dá acesso a tudo. MFA e proteção de branch são essenciais.
 - **`style-src 'unsafe-inline'`**: aceito pelas razões acima.

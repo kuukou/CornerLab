@@ -4,12 +4,19 @@ updates:
     directory: /apps/web
     schedule: { interval: weekly, day: monday }
     open-pull-requests-limit: 5
+    ignore:
+      # Versões major exigem migração planejada e revisão visual; abrir manualmente.
+      - dependency-name: "*"
+        update-types: ["version-update:semver-major"]
     groups:
       web-minor:
         update-types: [minor, patch]
   - package-ecosystem: pip
     directory: /pipeline
     schedule: { interval: weekly, day: monday }
+    ignore:
+      - dependency-name: "*"
+        update-types: ["version-update:semver-major"]
     groups:
       pipeline-minor:
         update-types: [minor, patch]
