@@ -171,3 +171,11 @@ def test_repository_files_are_valid():
     root = Path(__file__).resolve().parents[2] / "data" / "upcoming"
     assert load_confirmations(root / "confirmations.csv")
     assert len(load_aliases(root / "aliases.csv")) >= 1
+
+
+def test_http_headers_are_ascii():
+    from cornerlab_pipeline.config import HttpPolicy
+    from cornerlab_pipeline.sources.wikipedia import WIKI_POLICY
+
+    for policy in (WIKI_POLICY, HttpPolicy()):
+        policy.user_agent.encode("ascii")  # cabeçalhos HTTP só aceitam ASCII
