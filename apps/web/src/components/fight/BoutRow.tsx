@@ -42,8 +42,8 @@ function Analysis({ a, b }: { a: string; b: string }) {
  * Linha de luta de um card. Em lutas com os dois lutadores identificados, a análise estatística
  * abre ali mesmo (revelação progressiva), sem sair da página.
  */
-export function BoutRow({ bout, label }: { bout: Bout; label?: string }) {
-  const [open, setOpen] = useState(false);
+export function BoutRow({ bout, label, defaultOpen = false }: { bout: Bout; label?: string; defaultOpen?: boolean }) {
+  const [open, setOpen] = useState(defaultOpen && !!bout.a_id && !!bout.b_id);
   const panel = useId();
   const canAnalyze = !!bout.a_id && !!bout.b_id;
   const loser = (id: string | null) => (bout.result?.winner_id && bout.result.winner_id !== id ? "text-muted" : "");
@@ -51,7 +51,7 @@ export function BoutRow({ bout, label }: { bout: Bout; label?: string }) {
 
   return (
     <li className="border-b border-line-soft">
-      <div className="grid grid-cols-[1fr_auto] items-center gap-4 py-4 sm:grid-cols-[9rem_1fr_auto] sm:px-2">
+      <div className="grid grid-cols-1 items-center gap-3 py-4 sm:grid-cols-[9rem_1fr_auto] sm:gap-4 sm:px-2">
         <span className="hidden text-xs text-faint sm:block">
           {label ?? weightClass(bout.weight_class)}
           {label && <span className="block">{weightClass(bout.weight_class)}</span>}
@@ -96,14 +96,14 @@ export function BoutRow({ bout, label }: { bout: Bout; label?: string }) {
             onClick={() => setOpen((v) => !v)}
             aria-expanded={open}
             aria-controls={panel}
-            className="press inline-flex h-9 items-center gap-1.5 rounded-sm border border-line px-3 text-sm font-medium hover:border-faint hover:bg-hover"
+            className="press inline-flex h-9 w-fit items-center gap-1.5 rounded-sm border border-line px-3 text-sm font-medium hover:border-faint hover:bg-hover"
           >
             {open ? "Fechar análise" : "Ver análise"}
             <Icon name="chevronDown" size={16} className={`transition-transform duration-200 ${open ? "rotate-180" : ""}`} />
           </button>
         ) : (
           <span
-            className="text-right text-xs text-faint"
+            className="text-xs text-faint sm:text-right"
             title={`${missing.join(" e ")} sem histórico no UFC na base`}
           >
             Sem comparação

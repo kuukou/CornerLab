@@ -14,6 +14,7 @@ from __future__ import annotations
 
 import json
 import re
+import sys
 from dataclasses import dataclass, field
 from datetime import date
 from urllib.parse import quote
@@ -144,7 +145,10 @@ def _templates(text: str, name: str) -> list[tuple[int, list[str]]]:
 
 
 def parse_date(raw: str | None) -> date | None:
-    raw = raw or ""
+    raw = _REF.sub("", _COMMENT.sub("", raw or ""))
+    # Parâmetros nomeados dentro de templates de data ({{dts|format=mdy|2027|3|6}}) atrapalham.
+    for _ in range(3):
+        raw = re.sub(r"(\{\{[^{}]*?)\|\s*[a-z_]+\s*=\s*[^|{}]*", r"\1", raw, flags=re.I)
     m = re.search(r"\{\{\s*(?:start date|dts|date)\s*\|\s*(\d{4})\s*\|\s*(\d{1,2})\s*\|\s*(\d{1,2})",
                   raw, re.I)
     if m:
@@ -204,8 +208,11 @@ def parse_scheduled_rows(list_wikitext: str) -> list[ScheduledRow]:
         name = strip_wiki(cells[0])
         if not name.upper().startswith("UFC"):
             continue
+        when = parse_date(cells[1]) or next((d for d in (parse_date(c) for c in cells[2:]) if d), None)
+        if when is None:
+            print(f"Aviso: data não reconhecida para {name!r}: {cells[1][:120]!r}", file=sys.stderr)
         rows.append(ScheduledRow(
-            name=name, title=link.group(1).strip() if link else None, date=parse_date(cells[1]),
+            name=name, title=link.group(1).strip() if link else None, date=when,
             venue=strip_wiki(cells[2]) if len(cells) > 2 else None,
             location=strip_wiki(cells[3]) if len(cells) > 3 else None,
         ))

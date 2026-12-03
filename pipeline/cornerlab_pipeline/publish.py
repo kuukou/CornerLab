@@ -9,6 +9,7 @@ import shutil
 import tempfile
 from dataclasses import dataclass, field
 from datetime import UTC, datetime
+from datetime import date as dt_date
 from pathlib import Path
 
 from pydantic import BaseModel
@@ -151,7 +152,13 @@ def write_snapshot(snap: Snapshot, out_dir: Path) -> Manifest:
         raise PublishBlockedError("; ".join(errors[:20]))
 
     files: dict[str, bytes] = {}
-    events = sorted(snap.events, key=lambda e: (e.date is not None, e.date), reverse=True)
+    # Futuros primeiro (do mais próximo ao mais distante, sem data no fim); depois concluídos,
+    # do mais recente ao mais antigo.
+    upcoming = sorted((e for e in snap.events if e.status == "upcoming"),
+                      key=lambda e: (e.date is None, e.date or dt_date.max))
+    done = sorted((e for e in snap.events if e.status != "upcoming"),
+                  key=lambda e: (e.date is not None, e.date or dt_date.min), reverse=True)
+    events = upcoming + done
     files["events.json"] = _dump([EventSummary.of(e) for e in events])
     for e in events:
         files[f"events/{e.id}.json"] = _dump(e)

@@ -1,17 +1,12 @@
 import { Link } from "react-router";
 import { api } from "@/data/api";
-import type { EventSummary, FightEvent, FighterProfile } from "@/data/schema";
+import type { EventSummary, FightEvent } from "@/data/schema";
 import { useData } from "@/data/useData";
 import { daysUntil, fmt, method, weightClass } from "@/lib/format";
-import { MatchupTape } from "@/components/tape/MatchupTape";
 import { Button, EmptyState, PageSkeleton, SectionHeader, TextLink } from "@/components/ui/primitives";
 import { CardInsights } from "./home/CardInsights";
-import { BoutRow, resultLine } from "@/components/fight/BoutRow";
-
-function lastName(name: string) {
-  const parts = name.trim().split(/\s+/);
-  return parts.length > 1 ? parts.slice(1).join(" ") : name;
-}
+import { BoutRow } from "@/components/fight/BoutRow";
+import { Icon } from "@/components/ui/Icon";
 
 function countdown(iso: string | null) {
   const d = daysUntil(iso);
@@ -22,189 +17,175 @@ function countdown(iso: string | null) {
   return null;
 }
 
+const sortUpcoming = (a: EventSummary, b: EventSummary) =>
+  (a.date ?? "9999").localeCompare(b.date ?? "9999");
+
 export function HomePage() {
   const index = useData(api.events, "events");
 
   if (index.status === "loading") return <PageSkeleton />;
   if (index.status === "error") return <NoData />;
 
-  const upcoming = index.data
-    .filter((e) => e.status === "upcoming")
-    .sort((x, y) => (x.date ?? "").localeCompare(y.date ?? ""));
+  const upcoming = index.data.filter((e) => e.status === "upcoming").sort(sortUpcoming);
   const completed = index.data.filter((e) => e.status === "completed");
   const featured = upcoming[0] ?? completed[0];
-  const recent = completed.filter((e) => e.id !== featured?.id).slice(0, 6);
-
   if (!featured) return <NoData />;
-  return <FeaturedEvent summary={featured} recent={recent} upcoming={upcoming.filter((e) => e.id !== featured.id)} />;
+  const recent = completed.filter((e) => e.id !== featured.id).slice(0, 6);
+
+  return (
+    <>
+      <section aria-label="Calendário" className="border-b border-line-soft">
+        <div className="container-page grid gap-6 py-10 sm:py-12 lg:grid-cols-[minmax(0,1.65fr)_minmax(0,1fr)] lg:gap-8">
+          <FeaturedPanel e={featured} />
+          <UpcomingList events={upcoming.filter((e) => e.id !== featured.id)} />
+        </div>
+      </section>
+      <FeaturedCard summary={featured} recent={recent} />
+    </>
+  );
 }
 
-/** Faixa dos próximos eventos: datas grandes, nome e luta principal (ou card a definir). */
-function UpcomingStrip({ events }: { events: EventSummary[] }) {
-  if (!events.length) return null;
+function lastName(name: string) {
+  const parts = name.trim().split(/\s+/);
+  return parts.length > 1 ? parts.slice(1).join(" ") : name;
+}
+
+/** Evento em destaque: o da semana (ou o próximo), com a luta principal em evidência. */
+function FeaturedPanel({ e }: { e: EventSummary }) {
+  const upcoming = e.status === "upcoming";
+  const days = upcoming ? daysUntil(e.date) : null;
+  const thisWeek = days != null && days >= 0 && days <= 7;
+  const tag = !upcoming ? "Último evento" : thisWeek ? "Esta semana" : "Próximo evento";
+  const main = e.main;
+  return (
+    <article className="relative overflow-hidden rounded-lg border border-line bg-surface p-6 sm:p-8">
+      <span className="absolute inset-y-0 left-0 w-1 bg-accent" aria-hidden="true" />
+      <div className="flex flex-wrap items-center gap-x-4 gap-y-1 text-sm">
+        <span className="rounded-full bg-accent px-2.5 py-0.5 text-xs font-semibold text-on-accent">{tag}</span>
+        <span className="text-muted first-letter:uppercase">{e.date ? fmt.dateLong(e.date) : "Data a definir"}</span>
+        {upcoming && countdown(e.date) && <span className="num font-medium">{countdown(e.date)}</span>}
+      </div>
+      <h1 className="mt-4 text-xl font-semibold tracking-tight wdth-semi sm:text-2xl">
+        <Link to={`/eventos/${e.id}`} className="hover:underline">
+          {e.name}
+        </Link>
+      </h1>
+      {e.location && <p className="mt-1 text-sm text-muted">{e.location}</p>}
+
+      {main && (
+        <>
+          <p className="sr-only">
+            Luta principal: {main.a_name} contra {main.b_name}
+          </p>
+          <div aria-hidden="true" className="mt-8 grid grid-cols-[1fr_auto_1fr] items-end gap-3 sm:gap-6">
+            <span className="min-w-0 break-words text-[clamp(1.9rem,5.2vw,3.75rem)] font-extrabold uppercase leading-[0.92] tracking-tight wdth-condensed">
+              {lastName(main.a_name)}
+              <span className="mt-2.5 block h-1 w-12 bg-side-a" />
+            </span>
+            <span className="pb-4 text-xs text-faint">vs</span>
+            <span className="min-w-0 break-words text-right text-[clamp(1.9rem,5.2vw,3.75rem)] font-extrabold uppercase leading-[0.92] tracking-tight wdth-condensed">
+              {lastName(main.b_name)}
+              <span className="ml-auto mt-2.5 block h-1 w-12 bg-side-b" />
+            </span>
+          </div>
+          <p className="mt-4 text-sm text-muted">
+            Luta principal, {weightClass(main.weight_class).toLowerCase()}
+            {main.title_fight && ", disputa de cinturão"}
+            {e.bout_count > 1 && <span className="num">. {e.bout_count} lutas no card</span>}
+          </p>
+          {main.result && (
+            <p className="mt-1 text-sm font-medium">
+              {main.result.winner_id === main.a_id ? main.a_name : main.result.winner_id === main.b_id ? main.b_name : "Sem vencedor"}
+              {main.result.winner_id && " venceu"}
+              {main.result.method && ` por ${method(main.result.method).toLowerCase()}`}
+            </p>
+          )}
+        </>
+      )}
+      <div className="mt-8 flex flex-wrap gap-3">
+        <a
+          href="#card"
+          className="press inline-flex h-10 items-center rounded-sm bg-accent px-4 text-sm font-semibold text-on-accent hover:bg-accent-strong"
+        >
+          {upcoming ? "Ver card e análises" : "Ver resultados e análises"}
+        </a>
+        {main?.a_id && main.b_id && (
+          <Button to={`/comparar?a=${main.a_id}&b=${main.b_id}`} variant="quiet">
+            Comparar luta principal
+          </Button>
+        )}
+      </div>
+    </article>
+  );
+}
+
+/** Lista compacta dos demais eventos anunciados, em ordem de data. */
+function UpcomingList({ events }: { events: EventSummary[] }) {
   const month = new Intl.DateTimeFormat("pt-BR", { month: "short", timeZone: "UTC" });
   return (
-    <section aria-labelledby="proximos" className="border-b border-line-soft">
-      <div className="container-page py-8">
-        <div className="mb-4 flex items-baseline justify-between">
-          <h2 id="proximos" className="text-sm font-semibold text-muted">
-            Depois deste
-          </h2>
-          <TextLink to="/eventos">Calendário completo</TextLink>
-        </div>
-        <ol className="no-scrollbar fade-x -mx-1 flex snap-x gap-3 overflow-x-auto px-1 pb-1">
-          {events.map((e) => {
+    <section aria-labelledby="proximos" className="flex flex-col">
+      <div className="mb-3 flex items-baseline justify-between">
+        <h2 id="proximos" className="text-md font-semibold">
+          Próximos eventos
+        </h2>
+        <TextLink to="/eventos">Calendário completo</TextLink>
+      </div>
+      {events.length === 0 ? (
+        <p className="text-sm text-muted">Nenhum outro evento anunciado por enquanto.</p>
+      ) : (
+        <ol className="border-t border-line">
+          {events.slice(0, 6).map((e) => {
             const d = e.date ? new Date(`${e.date}T00:00:00Z`) : null;
             return (
-              <li key={e.id} className="w-72 shrink-0 snap-start">
-                <Link
-                  to={`/eventos/${e.id}`}
-                  className="press group flex h-full gap-4 rounded-md border border-line-soft p-4 hover:border-line hover:bg-hover"
-                >
-                  <span className="w-11 shrink-0 text-center">
-                    <span className="block text-2xl font-bold leading-none num wdth-condensed">
-                      {d ? d.getUTCDate() : "—"}
-                    </span>
-                    <span className="mt-1 block text-xs text-faint">{d ? month.format(d).replace(".", "") : ""}</span>
+              <li key={e.id} className="border-b border-line-soft">
+                <Link to={`/eventos/${e.id}`} className="group flex items-center gap-4 py-3 transition-colors hover:bg-hover sm:px-1">
+                  <span className="w-10 shrink-0 text-center">
+                    <span className="block text-xl font-bold leading-none num wdth-condensed">{d ? d.getUTCDate() : "—"}</span>
+                    <span className="mt-0.5 block text-2xs text-faint">{d ? month.format(d).replace(".", "") : "a definir"}</span>
                   </span>
-                  <span className="min-w-0">
-                    <span className="line-clamp-2 text-sm font-medium leading-snug group-hover:text-text">{e.name}</span>
-                    <span className="mt-1 block truncate text-xs text-muted">
+                  <span className="min-w-0 flex-1">
+                    <span className="block truncate text-sm font-medium">{e.name}</span>
+                    <span className="block truncate text-xs text-muted">
                       {e.main ? `${e.main.a_name} vs ${e.main.b_name}` : "Card a definir"}
                     </span>
-                    <span className="mt-1 block text-xs text-faint num">
-                      {e.bout_count ? `${e.bout_count} lutas anunciadas` : (e.location ?? "")}
-                    </span>
                   </span>
+                  <Icon name="chevronRight" size={16} className="shrink-0 text-faint transition-transform group-hover:translate-x-0.5" />
                 </Link>
               </li>
             );
           })}
         </ol>
-      </div>
+      )}
+      {events.length > 6 && (
+        <p className="mt-3 text-xs text-faint num">E mais {events.length - 6} no calendário completo.</p>
+      )}
     </section>
   );
 }
 
-function FeaturedEvent({
-  summary,
-  recent,
-  upcoming,
-}: {
-  summary: EventSummary;
-  recent: EventSummary[];
-  upcoming: EventSummary[];
-}) {
+function FeaturedCard({ summary, recent }: { summary: EventSummary; recent: EventSummary[] }) {
   const event = useData(() => api.event(summary.id), `event-${summary.id}`);
   if (event.status === "loading") return <PageSkeleton />;
-  if (event.status === "error") return <NoData />;
+  if (event.status === "error") return null;
   return (
-    <>
-      <EventHero event={event.data} />
-      <UpcomingStrip events={upcoming} />
-      <div className="container-page mt-20 grid gap-20 lg:grid-cols-[minmax(0,1fr)_20rem] lg:gap-16">
-        <div className="min-w-0">
-          <EventCard event={event.data} />
-          {recent.length > 0 && <RecentResults events={recent} />}
-        </div>
-        <aside className="min-w-0">
-          <CardInsights event={event.data} />
-        </aside>
+    <div className="container-page mt-16 grid gap-20 lg:grid-cols-[minmax(0,1fr)_20rem] lg:gap-16">
+      <div className="min-w-0">
+        <EventCard event={event.data} />
+        {recent.length > 0 && <RecentResults events={recent} />}
       </div>
-    </>
-  );
-}
-
-function EventHero({ event }: { event: FightEvent }) {
-  const main = event.bouts[0];
-  const upcoming = event.status === "upcoming";
-  const key = main ? `${main.a_id}-${main.b_id}` : "none";
-  const pair = useData<[FighterProfile, FighterProfile] | null>(
-    () =>
-      main?.a_id && main.b_id
-        ? Promise.all([api.fighter(main.a_id), api.fighter(main.b_id)])
-        : Promise.resolve(null),
-    key,
-  );
-  const when = upcoming ? countdown(event.date) : null;
-
-  return (
-    <section aria-labelledby="evento-destaque" className="border-b border-line-soft">
-      <div className="container-page pb-14 pt-12 sm:pt-16">
-        <div className="flex flex-wrap items-baseline gap-x-5 gap-y-1 text-sm text-muted">
-          <span className="font-medium text-accent">{upcoming ? "Próximo evento" : "Último evento"}</span>
-          <span className="first-letter:uppercase">{fmt.dateLong(event.date)}</span>
-          {event.location && <span>{event.location}</span>}
-          {when && <span className="num text-text">{when}</span>}
-        </div>
-        <h1 id="evento-destaque" className="mt-3 text-lg font-medium text-muted wdth-semi">
-          <Link to={`/eventos/${event.id}`} className="hover:text-text">
-            {event.name}
-          </Link>
-        </h1>
-
-        {main && (
-          <div className="mt-8">
-            <p className="sr-only">
-              Luta principal: {main.a_name} contra {main.b_name}
-            </p>
-            <div aria-hidden="true" className="grid grid-cols-1 gap-2 sm:grid-cols-[1fr_auto_1fr] sm:items-end sm:gap-8">
-              <span className="min-w-0 text-display font-extrabold uppercase tracking-tight wdth-condensed">
-                {lastName(main.a_name)}
-                <span className="mt-3 block h-1 w-16 bg-side-a" />
-              </span>
-              <span className="text-center text-sm text-faint sm:pb-6">vs</span>
-              <span className="min-w-0 text-right text-display font-extrabold uppercase tracking-tight wdth-condensed">
-                {lastName(main.b_name)}
-                <span className="ml-auto mt-3 block h-1 w-16 bg-side-b" />
-              </span>
-            </div>
-            <div className="mt-4 text-center text-sm text-muted">
-              {weightClass(main.weight_class)}
-              {main.title_fight && ", disputa de cinturão"}
-            </div>
-            {!upcoming && resultLine(main) && (
-              <p className="mt-2 text-center text-md font-medium">{resultLine(main)}</p>
-            )}
-
-            <div className="mx-auto mt-12 max-w-3xl">
-              {!upcoming && (
-                <p className="mb-4 text-center text-xs text-faint">
-                  Números de carreira no UFC atualizados até o snapshot mais recente, incluindo esta luta.
-                </p>
-              )}
-              {pair.status === "ready" && pair.data ? (
-                <MatchupTape a={pair.data[0]} b={pair.data[1]} variant="compact" />
-              ) : pair.status === "error" || (pair.status === "ready" && !pair.data) ? (
-                <p className="text-center text-sm text-muted">
-                  Um dos lutadores ainda não tem histórico no UFC na base, então não há comparação estatística.
-                </p>
-              ) : (
-                <div className="h-80 skeleton rounded-md" aria-hidden="true" />
-              )}
-            </div>
-
-            <div className="mt-8 flex flex-wrap justify-center gap-3">
-              {main.a_id && main.b_id && (
-                <Button to={`/comparar?a=${main.a_id}&b=${main.b_id}`}>Abrir comparação completa</Button>
-              )}
-              <Button to={`/eventos/${event.id}`} variant="quiet">
-                Ver card completo
-              </Button>
-            </div>
-          </div>
-        )}
-      </div>
-    </section>
+      <aside className="min-w-0">
+        <CardInsights event={event.data} />
+      </aside>
+    </div>
   );
 }
 
 function EventCard({ event }: { event: FightEvent }) {
   return (
-    <section aria-labelledby="card">
+    <section aria-labelledby="card" className="scroll-mt-24">
       <SectionHeader
         id="card"
-        title="Card do evento"
+        title={event.status === "upcoming" ? "Card e análises" : "Resultados e análises"}
         description={
           event.status === "upcoming"
             ? "Lutas anunciadas, da principal às preliminares. Abra a análise para comparar os dois lados com os dados da base."
@@ -213,8 +194,8 @@ function EventCard({ event }: { event: FightEvent }) {
         action={<TextLink to={`/eventos/${event.id}`}>Página do evento</TextLink>}
       />
       <ol className="border-t border-line">
-        {event.bouts.map((b) => (
-          <BoutRow key={b.id} bout={b} />
+        {event.bouts.map((b, i) => (
+          <BoutRow key={b.id} bout={b} label={i === 0 ? "Luta principal" : undefined} defaultOpen={i === 0} />
         ))}
       </ol>
     </section>

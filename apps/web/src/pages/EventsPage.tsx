@@ -1,25 +1,34 @@
 import { useState } from "react";
-import { Link, useParams } from "react-router";
+import { Link, useParams, useSearchParams } from "react-router";
 import { api } from "@/data/api";
 import type { Bout, EventSummary } from "@/data/schema";
 import { useData } from "@/data/useData";
 import { daysUntil, fmt } from "@/lib/format";
 import { BoutRow } from "@/components/fight/BoutRow";
-import { ChipGroup, EmptyState, PageSkeleton, SectionHeader } from "@/components/ui/primitives";
+import { ChipGroup, EmptyState, PageSkeleton, Segmented } from "@/components/ui/primitives";
+import { Icon } from "@/components/ui/Icon";
 import { NoData } from "./HomePage";
 
-function EventRow({ e }: { e: EventSummary }) {
+const lutas = (n: number) => `${n} ${n === 1 ? "luta" : "lutas"}`;
+
+function EventRow({ e, highlight = false }: { e: EventSummary; highlight?: boolean }) {
   const main = e.main;
   const d = e.status === "upcoming" ? daysUntil(e.date) : null;
   return (
-    <li className="border-b border-line-soft">
+    <li className={`relative border-b border-line-soft ${highlight ? "bg-surface" : ""}`}>
+      {highlight && <span className="absolute inset-y-0 left-0 w-1 bg-accent" aria-hidden="true" />}
       <Link
         to={`/eventos/${e.id}`}
-        className="grid gap-1 py-5 transition-colors hover:bg-hover sm:grid-cols-[9rem_1fr_auto] sm:items-baseline sm:gap-6 sm:px-2"
+        className="grid gap-1 py-5 pl-4 pr-2 transition-colors hover:bg-hover sm:grid-cols-[9rem_1fr_auto] sm:items-baseline sm:gap-6"
       >
-        <span className="text-sm text-muted num">{fmt.date(e.date)}</span>
+        <span className="text-sm text-muted num">{e.date ? fmt.date(e.date) : "Data a definir"}</span>
         <span className="min-w-0">
-          <span className="block text-md font-semibold">{e.name}</span>
+          <span className="flex flex-wrap items-center gap-2">
+            <span className="text-md font-semibold">{e.name}</span>
+            {highlight && (
+              <span className="rounded-full bg-accent px-2 py-0.5 text-2xs font-semibold text-on-accent">Esta semana</span>
+            )}
+          </span>
           <span className="mt-0.5 block text-sm text-muted">
             {main ? `${main.a_name} vs ${main.b_name}` : <span className="text-faint">Card a definir</span>}
             {e.location && <span className="text-faint">, {e.location}</span>}
@@ -27,8 +36,10 @@ function EventRow({ e }: { e: EventSummary }) {
         </span>
         <span className="text-sm text-faint num">
           {d != null && d >= 0
-            ? `${d === 0 ? "Hoje" : `Em ${d} dias`}${e.bout_count ? `, ${e.bout_count} lutas` : ""}`
-            : `${e.bout_count} lutas`}
+            ? `${d === 0 ? "Hoje" : d === 1 ? "Amanhã" : `Em ${d} dias`}${e.bout_count ? `, ${lutas(e.bout_count)}` : ""}`
+            : e.bout_count
+              ? lutas(e.bout_count)
+              : ""}
         </span>
       </Link>
     </li>
@@ -36,88 +47,155 @@ function EventRow({ e }: { e: EventSummary }) {
 }
 
 const PAGE = 30;
+const norm = (s: string) => s.normalize("NFD").replace(/\p{Diacritic}/gu, "").toLowerCase();
+type Tab = "proximos" | "resultados";
+type Kind = "" | "numerado" | "fight-night";
+
+function kindOf(e: EventSummary): Kind {
+  return /^UFC \d+/.test(e.name) ? "numerado" : "fight-night";
+}
 
 export function EventsPage() {
   const state = useData(api.events, "events");
-  const [shown, setShown] = useState(PAGE);
-  const [year, setYear] = useState("");
+  const [params, setParams] = useSearchParams();
+  const tab: Tab = params.get("aba") === "resultados" ? "resultados" : "proximos";
+  const q = (params.get("q") ?? "").slice(0, 60);
+  const year = params.get("ano") ?? "";
+  const kind = (["numerado", "fight-night"].includes(params.get("tipo") ?? "") ? params.get("tipo") : "") as Kind;
+  const [shown, setShown] = useState({ key: "", n: PAGE });
+  const viewKey = `${tab}|${q}|${year}|${kind}`;
+  const limit = shown.key === viewKey ? shown.n : PAGE;
+
+  const set = (patch: Record<string, string>) => {
+    const next = new URLSearchParams(params);
+    for (const [k, v] of Object.entries(patch)) {
+      if (v) next.set(k, v);
+      else next.delete(k);
+    }
+    setParams(next, { replace: true });
+  };
+
   if (state.status === "loading") return <PageSkeleton />;
   if (state.status === "error") return <NoData />;
 
-  const upcoming = state.data
+  const upcomingAll = state.data
     .filter((e) => e.status === "upcoming")
-    .sort((a, b) => (a.date ?? "").localeCompare(b.date ?? ""));
+    .sort((a, b) => (a.date ?? "9999").localeCompare(b.date ?? "9999"));
   const completedAll = state.data.filter((e) => e.status === "completed");
+  const nq = norm(q.trim());
+  const matches = (e: EventSummary) =>
+    (!nq || norm(`${e.name} ${e.main?.a_name ?? ""} ${e.main?.b_name ?? ""} ${e.location ?? ""}`).includes(nq)) &&
+    (!kind || kindOf(e) === kind);
+  const upcoming = upcomingAll.filter(matches);
+  const completed = completedAll.filter((e) => matches(e) && (!year || e.date?.startsWith(year)));
   const years = [...new Set(completedAll.map((e) => e.date?.slice(0, 4)).filter((y): y is string => !!y))];
-  const completed = year ? completedAll.filter((e) => e.date?.startsWith(year)) : completedAll;
+  const weekId = upcomingAll.find((e) => {
+    const d = daysUntil(e.date);
+    return d != null && d >= 0 && d <= 7;
+  })?.id;
+  const base = tab === "proximos" ? upcomingAll : completedAll;
 
   return (
     <div className="container-page pt-12">
       <h1 className="text-4xl font-extrabold tracking-tight wdth-condensed">Eventos</h1>
       <p className="mt-2 text-muted measure">
-        {upcoming.length} eventos anunciados e {completedAll.length} já realizados, com resultados oficiais.
+        {upcomingAll.length} eventos anunciados e {completedAll.length} já realizados, com resultados oficiais.
       </p>
-      <section aria-labelledby="futuros" className="mt-12">
-        <SectionHeader id="futuros" title="Próximos" />
-        {upcoming.length ? (
-          <ul className="border-t border-line">
+
+      <div className="sticky top-15 z-20 -mx-5 mt-8 border-b border-line bg-bg/90 px-5 pb-3 pt-3 backdrop-blur-md md:-mx-8 md:px-8">
+        <div className="flex flex-wrap items-center gap-3">
+          <Segmented
+            label="Mostrar"
+            value={tab}
+            onChange={(t) => set({ aba: t === "proximos" ? "" : t, ano: "" })}
+            options={[
+              { value: "proximos", label: `Próximos ${upcomingAll.length}` },
+              { value: "resultados", label: `Resultados ${completedAll.length}` },
+            ]}
+          />
+          <label className="ml-auto flex h-10 min-w-[15rem] flex-1 items-center gap-2 rounded-sm border border-line bg-surface px-3 transition-colors focus-within:border-text sm:max-w-xs">
+            <Icon name="search" size={16} className="text-faint" />
+            <span className="sr-only">Buscar evento ou lutador</span>
+            <input
+              type="search"
+              value={q}
+              maxLength={60}
+              onChange={(e) => set({ q: e.target.value })}
+              placeholder="Buscar evento, lutador ou cidade"
+              className="h-full flex-1 bg-transparent text-sm outline-none placeholder:text-faint"
+            />
+          </label>
+        </div>
+        <div className="mt-3 flex flex-col gap-2">
+          <ChipGroup
+            label="Tipo de evento"
+            value={kind}
+            onChange={(v) => set({ tipo: v })}
+            options={[
+              { value: "", label: "Todos", count: base.length },
+              { value: "numerado", label: "Numerados", count: base.filter((e) => kindOf(e) === "numerado").length },
+              { value: "fight-night", label: "Fight Night", count: base.filter((e) => kindOf(e) === "fight-night").length },
+            ]}
+          />
+          {tab === "resultados" && (
+            <ChipGroup
+              label="Ano"
+              value={year}
+              onChange={(y) => set({ ano: y })}
+              options={[
+                { value: "", label: "Todos os anos" },
+                ...years.map((y) => ({
+                  value: y,
+                  label: y,
+                  count: completedAll.filter((e) => e.date?.startsWith(y)).length,
+                })),
+              ]}
+            />
+          )}
+        </div>
+      </div>
+
+      {tab === "proximos" ? (
+        upcoming.length ? (
+          <ul className="mt-2">
             {upcoming.map((e) => (
-              <EventRow key={e.id} e={e} />
+              <EventRow key={e.id} e={e} highlight={e.id === weekId} />
             ))}
           </ul>
         ) : (
-          <EmptyState title="Nenhum evento anunciado no momento">
-            Os cards anunciados são atualizados duas vezes por dia.
+          <div className="mt-8">
+            <EmptyState icon="search" title={q || kind ? "Nenhum evento corresponde ao filtro" : "Nenhum evento anunciado no momento"}>
+              {q || kind ? "Limpe a busca ou escolha outro tipo." : "Os cards anunciados são atualizados duas vezes por dia."}
+            </EmptyState>
+          </div>
+        )
+      ) : completed.length ? (
+        <>
+          <ul className="mt-2">
+            {completed.slice(0, limit).map((e) => (
+              <EventRow key={e.id} e={e} />
+            ))}
+          </ul>
+          {completed.length > limit && (
+            <button
+              type="button"
+              onClick={() => setShown({ key: viewKey, n: limit + PAGE })}
+              className="press mt-6 h-10 rounded-sm border border-line px-4 text-sm font-medium hover:border-faint hover:bg-hover"
+            >
+              Mostrar mais eventos
+              <span className="ml-2 text-faint num">
+                {limit} de {completed.length}
+              </span>
+            </button>
+          )}
+        </>
+      ) : (
+        <div className="mt-8">
+          <EmptyState icon="search" title="Nenhum resultado corresponde ao filtro">
+            Limpe a busca ou escolha outro ano.
           </EmptyState>
-        )}
-      </section>
-      <section aria-labelledby="concluidos" className="mt-16">
-        <SectionHeader
-          id="concluidos"
-          title="Concluídos"
-        />
-        <div className="mb-4">
-          <ChipGroup
-            label="Filtrar por ano"
-            value={year}
-            onChange={(y) => {
-              setYear(y);
-              setShown(PAGE);
-            }}
-            options={[
-              { value: "", label: "Todos", count: completedAll.length },
-              ...years.map((y) => ({
-                value: y,
-                label: y,
-                count: completedAll.filter((e) => e.date?.startsWith(y)).length,
-              })),
-            ]}
-          />
         </div>
-        {completed.length ? (
-          <>
-            <ul className="border-t border-line">
-              {completed.slice(0, shown).map((e) => (
-                <EventRow key={e.id} e={e} />
-              ))}
-            </ul>
-            {completed.length > shown && (
-              <button
-                type="button"
-                onClick={() => setShown((n) => n + PAGE)}
-                className="press mt-6 h-10 rounded-sm border border-line px-4 text-sm font-medium hover:border-faint hover:bg-hover"
-              >
-                Mostrar mais eventos
-                <span className="ml-2 text-faint num">
-                  {shown} de {completed.length}
-                </span>
-              </button>
-            )}
-          </>
-        ) : (
-          <EmptyState title="Nenhum resultado publicado" />
-        )}
-      </section>
+      )}
     </div>
   );
 }
@@ -160,7 +238,7 @@ export function EventPage() {
       </nav>
       <h1 className="text-4xl font-extrabold tracking-tight wdth-condensed sm:text-5xl">{e.name}</h1>
       <p className="mt-3 flex flex-wrap gap-x-6 gap-y-1 text-muted">
-        <span className="first-letter:uppercase">{fmt.dateLong(e.date)}</span>
+        <span className="first-letter:uppercase">{e.date ? fmt.dateLong(e.date) : "Data a definir"}</span>
         {e.location && <span>{e.location}</span>}
         <span>{e.status === "upcoming" ? "Agendado" : "Concluído"}</span>
       </p>
