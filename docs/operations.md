@@ -79,6 +79,12 @@ Confira na página da luta no UFCStats qual atleta é o certo e adicione uma lin
 **Atualizar o site logo após uma carga**
 Com o segredo `CLOUDFLARE_DEPLOY_HOOK` configurado, o workflow dispara o build da Cloudflare sozinho. Sem ele, use Cloudflare → projeto cornerlab → Deployments → "Retry deployment".
 
+**Lutador anunciado aparece como "sem dados"**
+Se ele já lutou no UFC, é grafia diferente (transliteração, ordem do nome, apelido). Adicione uma linha em `data/upcoming/aliases.csv` com o id da página dele no UFCStats. Se é estreante, está correto: não há o que comparar.
+
+**Troca de última hora que a Wikipédia ainda não mostra**
+Adicione uma linha em `data/upcoming/confirmations.csv` (ação `substituir`, `adicionar`, `remover` ou `nota`) com o link da notícia. Vale a partir da próxima carga (duas por dia) ou rodando **Data refresh** manualmente.
+
 **Muitos itens em quarentena**
 Provável mudança de layout no UFCStats. Rode localmente com `--save-raw`, compare o HTML com os seletores em `sources/ufcstats.py`.
 
