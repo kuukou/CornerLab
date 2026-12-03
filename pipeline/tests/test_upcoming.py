@@ -179,3 +179,23 @@ def test_http_headers_are_ascii():
 
     for policy in (WIKI_POLICY, HttpPolicy()):
         policy.user_agent.encode("ascii")  # cabeçalhos HTTP só aceitam ASCII
+
+
+def test_event_numbers_are_not_ignored(tmp_path):
+    """'UFC Fight Night 295' não pode casar com outro Fight Night (números importam)."""
+    other = parse_event("UFC Fight Night 296", EVENT.replace("Adesanya vs. Magomedov", "Outro vs. Evento"))
+    conf = load_confirmations(write(tmp_path, "c.csv", CONF_HEADER +
+        "UFC Fight Night 295,adicionar,Ion Cutelaba,Magomed Tuchalov,,,,https://a.com/2,2026-12-02\n"))
+    evs = build([other, parse_event("UFC Fight Night 295", EVENT)], conf, {}, NAMES)
+    ev296 = next(e for e in evs if "Outro" in e.name)
+    assert all(b.a_name != "Ion Cutelaba" for b in ev296.bouts)
+
+
+def test_note_finds_renamed_event_by_bout(tmp_path):
+    """Página renomeada após a troca: a confirmação acha o evento pela própria luta."""
+    renamed = EVENT.replace("Adesanya vs. Magomedov", "Adesanya vs. Kopylov").replace(
+        "[[Shara Magomedov|Sharabutdin Magomedov]]", "[[Roman Kopylov]]")
+    conf = load_confirmations(write(tmp_path, "c.csv", CONF_HEADER +
+        'UFC Fight Night 295,nota,Israel Adesanya,Roman Kopylov,,,"Peso combinado em discussão",https://a.com/n,2026-12-03\n'))
+    ev = build([parse_event("UFC Fight Night: Adesanya vs. Kopylov", renamed)], conf, {}, NAMES)[0]
+    assert ev.bouts[0].note == "Peso combinado em discussão"

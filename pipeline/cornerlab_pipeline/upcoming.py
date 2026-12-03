@@ -20,6 +20,7 @@ import unicodedata
 from dataclasses import asdict, dataclass, field
 from datetime import date
 from pathlib import Path
+from urllib.parse import unquote
 
 from .sources.ufcstats import WEIGHT_CLASSES
 from .sources.wikipedia import WikiEvent
@@ -35,6 +36,12 @@ class ConfirmationError(ValueError):
 def norm(name: str) -> str:
     s = unicodedata.normalize("NFKD", name).encode("ascii", "ignore").decode().lower()
     return " ".join(re.sub(r"[^a-z ]", " ", s).split())
+
+
+def ekey(s: str) -> str:
+    """Chave de evento: como norm(), mas preserva números ("UFC 335" ≠ "UFC 336")."""
+    t = unicodedata.normalize("NFKD", s).encode("ascii", "ignore").decode().lower()
+    return " ".join(re.sub(r"[^a-z0-9 ]", " ", t).split())
 
 
 def stable_id(*parts: str) -> str:
@@ -161,8 +168,26 @@ def build(wiki_events: list[WikiEvent], confirmations: list[Confirmation],
         return ids[0] if len(ids) == 1 else None
 
     def matches(ev: UpEvent, ref: str) -> bool:
-        r = norm(ref)
-        return r in (norm(ev.name), norm(ev.source_url.rsplit("/", 1)[-1].replace("_", " ")))
+        r = ekey(ref)
+        title = ev.source_url.rsplit("/", 1)[-1].replace("_", " ")
+        return bool(r) and r in (ekey(ev.name), ekey(unquote(title)))
+
+    def has_bout(ev: UpEvent, *names: str) -> bool:
+        want = {norm(n) for n in names if n}
+        return bool(want) and any(want <= {norm(b.a_name), norm(b.b_name)} for b in ev.bouts)
+
+    def target_event(c: Confirmation) -> UpEvent | None:
+        by_name = [e for e in events if matches(e, c.event)]
+        if by_name:
+            return by_name[0]
+        # Página renomeada (comum quando a luta principal muda): acha o evento pela própria luta.
+        if c.action == "substituir":
+            found = [e for e in events if has_bout(e, c.replaces, c.a_name)]
+        elif c.action in ("nota", "remover"):
+            found = [e for e in events if has_bout(e, c.a_name, c.b_name)]
+        else:
+            found = []
+        return found[0] if len(found) == 1 else None
 
     events: list[UpEvent] = []
     for w in wiki_events:
@@ -180,10 +205,10 @@ def build(wiki_events: list[WikiEvent], confirmations: list[Confirmation],
         events.append(ev)
 
     for c in sorted(confirmations, key=lambda c: c.confirmed_on):
-        targets = [e for e in events if matches(e, c.event)]
-        if not targets:
-            continue  # evento já passou ou ainda não existe na Wikipédia
-        ev = targets[0]
+        target = target_event(c)
+        if target is None:
+            continue  # evento já passou, ainda não existe na Wikipédia ou referência ambígua
+        ev = target
         refs = [SourceRef(_source_label(u), u) for u in c.sources]
         if c.action == "substituir":
             for b in ev.bouts:
