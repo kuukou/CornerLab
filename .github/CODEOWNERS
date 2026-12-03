@@ -1,0 +1,5 @@
+# Toda mudança passa pelo responsável. Áreas críticas listadas explicitamente.
+*                     @kuukou
+/.github/             @kuukou
+/supabase/            @kuukou
+/apps/web/public/_headers @kuukou
