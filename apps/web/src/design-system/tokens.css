@@ -1,0 +1,95 @@
+/*
+ * CornerLab Design System — tokens
+ * Documentação: docs/design-system.md
+ *
+ * Camadas:
+ *   1. Primitivos (escala de cinzas, vermelho, azul) — não usar direto em componentes
+ *   2. Semânticos por tema (surface, text, line, accent, side-a, side-b...)
+ *   3. Tailwind @theme mapeia os semânticos para utilitários (bg-surface, text-muted...)
+ */
+
+:root {
+  /* ---------- primitivos ---------- */
+  --gray-0: #ffffff;
+  --gray-25: #f7f7f5;
+  --gray-50: #f0f0ed;
+  --gray-100: #e3e3e0;
+  --gray-200: #cfd0cd;
+  --gray-400: #8b8f96;
+  --gray-500: #6b7078;
+  --gray-600: #4a4e55;
+  --gray-700: #2a2e33;
+  --gray-750: #22252a;
+  --gray-800: #1c1f23;
+  --gray-850: #15171a;
+  --gray-900: #0c0d0f;
+
+  --red-400: #e0525a;
+  --red-500: #c8323a;
+  --red-600: #a8262d;
+  --blue-400: #6b93cc;
+  --blue-500: #4a78b5;
+  --blue-600: #2f5e9e;
+
+  /* ---------- tipografia ---------- */
+  --font-sans: "Archivo Variable", "Archivo", ui-sans-serif, system-ui, -apple-system, "Segoe UI", sans-serif;
+
+  /* ---------- movimento ---------- */
+  --ease-out: cubic-bezier(0.2, 0.7, 0.2, 1);
+  --dur-fast: 120ms;
+  --dur-base: 200ms;
+  --dur-slow: 360ms;
+}
+
+/* ---------- tema escuro (padrão) ---------- */
+:root,
+[data-theme="dark"] {
+  color-scheme: dark;
+  --c-bg: var(--gray-900);
+  --c-surface: var(--gray-850);
+  --c-raised: var(--gray-800);
+  --c-sunken: #090a0b;
+  --c-line: var(--gray-700);
+  --c-line-soft: var(--gray-750);
+  --c-text: #eceae6;
+  --c-muted: #9a9ea5;
+  --c-faint: #6b7078;
+  --c-accent: var(--red-500);
+  --c-accent-strong: var(--red-400);
+  --c-on-accent: #ffffff;
+  --c-side-a: var(--red-500);
+  --c-side-a-soft: color-mix(in oklab, var(--red-500) 22%, transparent);
+  --c-side-b: var(--blue-500);
+  --c-side-b-soft: color-mix(in oklab, var(--blue-500) 24%, transparent);
+  --c-positive: #4f9e74;
+  --c-negative: var(--red-400);
+  --c-focus: #eceae6;
+  --c-hover: color-mix(in oklab, var(--c-text) 5%, transparent);
+  --shadow-pop: 0 12px 32px -12px rgb(0 0 0 / 0.6), 0 0 0 1px var(--c-line);
+}
+
+/* ---------- tema claro ---------- */
+[data-theme="light"] {
+  color-scheme: light;
+  --c-bg: var(--gray-25);
+  --c-surface: var(--gray-0);
+  --c-raised: var(--gray-50);
+  --c-sunken: var(--gray-50);
+  --c-line: var(--gray-100);
+  --c-line-soft: #ececea;
+  --c-text: #1e2024;
+  --c-muted: #5c6168;
+  --c-faint: #8b8f96;
+  --c-accent: var(--red-600);
+  --c-accent-strong: var(--red-500);
+  --c-on-accent: #ffffff;
+  --c-side-a: var(--red-600);
+  --c-side-a-soft: color-mix(in oklab, var(--red-600) 14%, transparent);
+  --c-side-b: var(--blue-600);
+  --c-side-b-soft: color-mix(in oklab, var(--blue-600) 14%, transparent);
+  --c-positive: #2f7d55;
+  --c-negative: var(--red-600);
+  --c-focus: #1e2024;
+  --c-hover: color-mix(in oklab, var(--c-text) 4%, transparent);
+  --shadow-pop: 0 12px 32px -14px rgb(30 32 36 / 0.25), 0 0 0 1px var(--c-line);
+}

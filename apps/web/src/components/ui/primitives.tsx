@@ -1,0 +1,145 @@
+import type { ReactNode } from "react";
+import { Link } from "react-router";
+import type { Outcome } from "@/data/schema";
+import { outcomeLabel, outcomeShort } from "@/lib/format";
+import { Icon, type IconName } from "./Icon";
+
+/** Cabeçalho de seção: título e, opcionalmente, uma linha de contexto e ações. */
+export function SectionHeader({
+  title,
+  description,
+  action,
+  as: Tag = "h2",
+  id,
+}: {
+  title: string;
+  description?: ReactNode;
+  action?: ReactNode;
+  as?: "h1" | "h2" | "h3";
+  id?: string;
+}) {
+  return (
+    <div className="mb-5 flex flex-wrap items-end justify-between gap-x-6 gap-y-2">
+      <div>
+        <Tag id={id} className="text-xl font-semibold tracking-tight wdth-semi">
+          {title}
+        </Tag>
+        {description && <p className="mt-1 text-sm text-muted measure">{description}</p>}
+      </div>
+      {action}
+    </div>
+  );
+}
+
+export function TextLink({ to, children }: { to: string; children: ReactNode }) {
+  return (
+    <Link
+      to={to}
+      className="inline-flex items-center gap-1 text-sm font-medium text-muted underline-offset-4 transition-colors hover:text-text hover:underline"
+    >
+      {children}
+    </Link>
+  );
+}
+
+export function Button({
+  to,
+  children,
+  variant = "primary",
+}: {
+  to: string;
+  children: ReactNode;
+  variant?: "primary" | "quiet";
+}) {
+  const base =
+    "inline-flex h-10 items-center gap-2 rounded-sm px-4 text-sm font-semibold transition-colors duration-150";
+  const styles =
+    variant === "primary"
+      ? "bg-accent text-on-accent hover:bg-accent-strong"
+      : "border border-line text-text hover:bg-hover";
+  return (
+    <Link to={to} className={`${base} ${styles}`}>
+      {children}
+    </Link>
+  );
+}
+
+/** Sequência de resultados recentes, do mais recente para o mais antigo. */
+export function FormStrip({ form, size = "md" }: { form: Outcome[]; size?: "sm" | "md" }) {
+  if (!form.length) return <span className="text-sm text-faint">Sem lutas no UFC</span>;
+  const dim = size === "sm" ? "size-5 text-2xs" : "size-6 text-xs";
+  return (
+    <ol className="flex gap-1" aria-label={`Últimos resultados: ${form.map((o) => outcomeLabel[o]).join(", ")}`}>
+      {form.map((o, i) => (
+        <li
+          key={i}
+          aria-hidden="true"
+          className={`${dim} inline-flex items-center justify-center rounded-xs font-semibold num ${
+            o === "win"
+              ? "bg-text text-bg"
+              : o === "loss"
+                ? "border border-line text-muted"
+                : "border border-dashed border-line text-faint"
+          }`}
+        >
+          {outcomeShort[o]}
+        </li>
+      ))}
+    </ol>
+  );
+}
+
+export function EmptyState({
+  icon = "database",
+  title,
+  children,
+  action,
+}: {
+  icon?: IconName;
+  title: string;
+  children?: ReactNode;
+  action?: ReactNode;
+}) {
+  return (
+    <div className="flex flex-col items-start gap-3 rounded-md border border-dashed border-line px-6 py-10 sm:px-10">
+      <span className="text-faint">
+        <Icon name={icon} size={24} />
+      </span>
+      <h3 className="text-md font-semibold">{title}</h3>
+      {children && <div className="text-sm text-muted measure">{children}</div>}
+      {action}
+    </div>
+  );
+}
+
+export function Skeleton({ className = "" }: { className?: string }) {
+  return <div className={`animate-pulse rounded-sm bg-raised ${className}`} aria-hidden="true" />;
+}
+
+export function PageSkeleton() {
+  return (
+    <div className="container-page py-12" role="status" aria-label="Carregando">
+      <Skeleton className="mb-4 h-10 w-2/3 max-w-lg" />
+      <Skeleton className="mb-10 h-5 w-1/3 max-w-xs" />
+      <div className="grid gap-3">
+        {Array.from({ length: 6 }, (_, i) => (
+          <Skeleton key={i} className="h-12" />
+        ))}
+      </div>
+    </div>
+  );
+}
+
+/** Rótulo de natureza da informação: dado da fonte x calculado pelo CornerLab. */
+export function KindTag({ kind }: { kind: "objective" | "derived" }) {
+  return (
+    <span
+      className={`inline-flex h-5 items-center rounded-xs px-1.5 text-2xs font-medium ${
+        kind === "derived" ? "bg-side-b-soft text-text" : "bg-hover text-muted"
+      }`}
+      title={kind === "derived" ? "Indicador calculado pelo CornerLab" : "Dado publicado pela fonte"}
+    >
+      {kind === "derived" ? "Calculado" : "Fonte"}
+    </span>
+  );
+}

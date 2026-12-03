@@ -1,0 +1,56 @@
+import { Link, Outlet, ScrollRestoration } from "react-router";
+import { api } from "@/data/api";
+import { useData } from "@/data/useData";
+import { fmt } from "@/lib/format";
+import { Header, Logo } from "./Header";
+
+export function AppShell() {
+  const manifest = useData(api.manifest, "manifest");
+  const isFixture = manifest.status === "ready" && manifest.data.is_fixture;
+
+  return (
+    <div className="flex min-h-dvh flex-col">
+      <Header />
+      {isFixture && (
+        <div role="note" className="border-b border-line-soft bg-surface">
+          <p className="container-page flex items-center gap-2.5 py-2 text-xs text-muted">
+            <span className="size-1.5 shrink-0 rounded-full bg-accent" aria-hidden="true" />
+            Dados de demonstração. Lutadores e números desta versão são fictícios e servem apenas para
+            revisar a interface.
+          </p>
+        </div>
+      )}
+      <main id="conteudo" className="flex-1">
+        <Outlet />
+      </main>
+      <footer className="mt-24 border-t border-line-soft">
+        <div className="container-page flex flex-col gap-6 py-10 text-sm text-muted md:flex-row md:items-start md:justify-between">
+          <div className="max-w-sm">
+            <Logo />
+            <p className="mt-3 text-xs leading-relaxed text-faint">
+              Projeto independente, sem vínculo com o UFC ou a Zuffa. Estatísticas de fontes públicas, com
+              origem e data de coleta em cada página.
+            </p>
+          </div>
+          <dl className="grid grid-cols-2 gap-x-10 gap-y-2 text-xs">
+            <dt className="text-faint">Última atualização</dt>
+            <dd className="num text-muted">
+              {manifest.status === "ready" ? fmt.date(manifest.data.generated_at.slice(0, 10)) : "—"}
+            </dd>
+            <dt className="text-faint">Fonte</dt>
+            <dd className="text-muted">
+              {manifest.status === "ready" ? manifest.data.sources.map((s) => s.name).join(", ") : "—"}
+            </dd>
+            <dt className="text-faint">Método</dt>
+            <dd>
+              <Link to="/metodologia" className="text-muted underline-offset-4 hover:text-text hover:underline">
+                Como calculamos
+              </Link>
+            </dd>
+          </dl>
+        </div>
+      </footer>
+      <ScrollRestoration />
+    </div>
+  );
+}

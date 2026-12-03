@@ -1,0 +1,123 @@
+@import "@fontsource-variable/archivo/wdth.css";
+@import "tailwindcss";
+@import "./tokens.css";
+
+/* Mapeia tokens semânticos para utilitários Tailwind. Componentes só usam estes nomes. */
+@theme inline {
+  --color-bg: var(--c-bg);
+  --color-surface: var(--c-surface);
+  --color-raised: var(--c-raised);
+  --color-sunken: var(--c-sunken);
+  --color-line: var(--c-line);
+  --color-line-soft: var(--c-line-soft);
+  --color-text: var(--c-text);
+  --color-muted: var(--c-muted);
+  --color-faint: var(--c-faint);
+  --color-accent: var(--c-accent);
+  --color-accent-strong: var(--c-accent-strong);
+  --color-on-accent: var(--c-on-accent);
+  --color-side-a: var(--c-side-a);
+  --color-side-a-soft: var(--c-side-a-soft);
+  --color-side-b: var(--c-side-b);
+  --color-side-b-soft: var(--c-side-b-soft);
+  --color-positive: var(--c-positive);
+  --color-negative: var(--c-negative);
+  --color-hover: var(--c-hover);
+
+  --font-sans: var(--font-sans);
+
+  /* Escala tipográfica (razão ~1.25, base 16). Ver docs/design-system.md */
+  --text-2xs: 0.6875rem;
+  --text-2xs--line-height: 1rem;
+  --text-xs: 0.75rem;
+  --text-xs--line-height: 1.1rem;
+  --text-sm: 0.875rem;
+  --text-sm--line-height: 1.35rem;
+  --text-base: 1rem;
+  --text-base--line-height: 1.6rem;
+  --text-md: 1.125rem;
+  --text-md--line-height: 1.6rem;
+  --text-lg: 1.375rem;
+  --text-lg--line-height: 1.8rem;
+  --text-xl: 1.75rem;
+  --text-xl--line-height: 2.1rem;
+  --text-2xl: 2.25rem;
+  --text-2xl--line-height: 2.5rem;
+  --text-3xl: 3rem;
+  --text-3xl--line-height: 3rem;
+  --text-4xl: 4rem;
+  --text-4xl--line-height: 3.8rem;
+  --text-display: clamp(2.75rem, 7vw, 5.75rem);
+  --text-display--line-height: 0.92;
+
+  --radius-xs: 3px;
+  --radius-sm: 6px;
+  --radius-md: 10px;
+  --radius-lg: 14px;
+
+  --shadow-pop: var(--shadow-pop);
+
+  --ease-out: var(--ease-out);
+  --breakpoint-xs: 26rem;
+}
+
+@layer base {
+  html {
+    background: var(--c-bg);
+    color: var(--c-text);
+    font-family: var(--font-sans);
+    font-variation-settings: "wdth" 100;
+    -webkit-font-smoothing: antialiased;
+    text-rendering: optimizeLegibility;
+    font-feature-settings: "kern", "liga";
+  }
+  body {
+    min-height: 100dvh;
+  }
+  ::selection {
+    background: var(--c-side-a-soft);
+  }
+  :focus-visible {
+    outline: 2px solid var(--c-focus);
+    outline-offset: 2px;
+    border-radius: 4px;
+  }
+  @media (prefers-reduced-motion: reduce) {
+    *,
+    *::before,
+    *::after {
+      animation-duration: 0.01ms !important;
+      transition-duration: 0.01ms !important;
+    }
+  }
+}
+
+@layer utilities {
+  /* Larguras do Archivo: o eixo wdth é parte da identidade (condensado para títulos e números). */
+  .wdth-condensed {
+    font-variation-settings: "wdth" 72;
+  }
+  .wdth-semi {
+    font-variation-settings: "wdth" 86;
+  }
+  .wdth-normal {
+    font-variation-settings: "wdth" 100;
+  }
+  .num {
+    font-variant-numeric: tabular-nums lining-nums;
+  }
+  .container-page {
+    width: 100%;
+    max-width: 76rem;
+    margin-inline: auto;
+    padding-inline: 1.25rem;
+  }
+  @media (min-width: 48rem) {
+    .container-page {
+      padding-inline: 2rem;
+    }
+  }
+  .measure {
+    max-width: 68ch;
+  }
+}

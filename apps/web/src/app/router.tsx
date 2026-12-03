@@ -1,0 +1,33 @@
+import { lazy, Suspense, type ReactNode } from "react";
+import { createBrowserRouter } from "react-router";
+import { AppShell } from "@/components/layout/AppShell";
+import { PageSkeleton } from "@/components/ui/primitives";
+import { HomePage } from "@/pages/HomePage";
+import { NotFoundPage } from "@/pages/NotFoundPage";
+
+// Páginas secundárias em chunks separados (code splitting).
+const FighterPage = lazy(() => import("@/pages/FighterPage").then((m) => ({ default: m.FighterPage })));
+const FightersPage = lazy(() => import("@/pages/FightersPage").then((m) => ({ default: m.FightersPage })));
+const ComparePage = lazy(() => import("@/pages/ComparePage").then((m) => ({ default: m.ComparePage })));
+const EventsPage = lazy(() => import("@/pages/EventsPage").then((m) => ({ default: m.EventsPage })));
+const EventPage = lazy(() => import("@/pages/EventsPage").then((m) => ({ default: m.EventPage })));
+const MethodologyPage = lazy(() => import("@/pages/MethodologyPage").then((m) => ({ default: m.MethodologyPage })));
+
+const s = (node: ReactNode) => <Suspense fallback={<PageSkeleton />}>{node}</Suspense>;
+
+export const router = createBrowserRouter([
+  {
+    element: <AppShell />,
+    errorElement: <NotFoundPage />,
+    children: [
+      { index: true, element: <HomePage /> },
+      { path: "lutadores", element: s(<FightersPage />) },
+      { path: "lutadores/:id", element: s(<FighterPage />) },
+      { path: "comparar", element: s(<ComparePage />) },
+      { path: "eventos", element: s(<EventsPage />) },
+      { path: "eventos/:id", element: s(<EventPage />) },
+      { path: "metodologia", element: s(<MethodologyPage />) },
+      { path: "*", element: <NotFoundPage /> },
+    ],
+  },
+]);

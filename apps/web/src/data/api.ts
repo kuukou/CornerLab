@@ -1,0 +1,52 @@
+import { z } from "zod";
+import {
+  EventSchema,
+  FighterProfileSchema,
+  FighterSummarySchema,
+  ManifestSchema,
+  type FightEvent,
+  type FighterProfile,
+  type FighterSummary,
+  type Manifest,
+} from "./schema";
+
+export class DataUnavailableError extends Error {
+  constructor(public readonly path: string, public readonly status?: number) {
+    super(`Dados indisponíveis: ${path}`);
+  }
+}
+
+export class DataInvalidError extends Error {}
+
+const cache = new Map<string, Promise<unknown>>();
+
+async function load<T>(path: string, schema: z.ZodType<T>): Promise<T> {
+  // Apenas caminhos internos e previsíveis são aceitos.
+  if (!/^[a-z0-9/_-]+\.json$/.test(path)) throw new DataInvalidError(`caminho inválido: ${path}`);
+  const hit = cache.get(path);
+  if (hit) return hit as Promise<T>;
+  const promise = (async () => {
+    const res = await fetch(`/data/${path}`, { headers: { Accept: "application/json" } });
+    if (!res.ok) throw new DataUnavailableError(path, res.status);
+    const type = res.headers.get("content-type") ?? "";
+    if (!type.includes("json")) throw new DataUnavailableError(path, res.status);
+    const parsed = schema.safeParse(await res.json());
+    if (!parsed.success) {
+      throw new DataInvalidError(`snapshot fora do contrato em ${path}`);
+    }
+    return parsed.data;
+  })();
+  cache.set(path, promise);
+  promise.catch(() => cache.delete(path));
+  return promise;
+}
+
+export const api = {
+  manifest: (): Promise<Manifest> => load("manifest.json", ManifestSchema),
+  events: (): Promise<FightEvent[]> => load("events.json", z.array(EventSchema)),
+  fighters: (): Promise<FighterSummary[]> => load("fighters/index.json", z.array(FighterSummarySchema)),
+  fighter: (id: string): Promise<FighterProfile> => {
+    if (!/^[0-9a-f]{16}$/.test(id)) return Promise.reject(new DataUnavailableError(id, 404));
+    return load(`fighters/${id}.json`, FighterProfileSchema);
+  },
+};
