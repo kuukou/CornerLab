@@ -148,5 +148,6 @@ jobs:
             echo "::notice::Defina o segredo CLOUDFLARE_DEPLOY_HOOK para o site atualizar sozinho após cada carga."
             exit 0
           fi
-          case "$HOOK" in (https://api.cloudflare.com/*) ;; (*) echo "hook inválido"; exit 1;; esac
+          HOOK=$(printf '%s' "$HOOK" | grep -oE 'https://api\.cloudflare\.com/client/v4/pages/webhooks/deploy_hooks/[A-Za-z0-9-]+' | head -n1 || true)
+          if [ -z "$HOOK" ]; then echo "::error::CLOUDFLARE_DEPLOY_HOOK não contém uma URL de deploy hook da Cloudflare."; exit 1; fi
           curl -fsS -X POST "$HOOK" > /dev/null && echo "Build da Cloudflare disparado."
