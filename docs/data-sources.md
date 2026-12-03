@@ -82,7 +82,18 @@ O pipeline detecta a verificação (`SourceBlockedError`), encerra com código 5
 
 ## Fotos de atletas
 
-Não usadas. Fotos oficiais têm direitos de imagem e copyright. A interface foi desenhada com tratamento tipográfico para não depender de imagem. Se forem adicionadas, só com licença documentada aqui.
+Não usadas nesta versão. A interface foi desenhada com tratamento tipográfico para não depender de imagem.
+
+Caminhos legítimos, caso o responsável pelo projeto decida incluí-las:
+
+| Caminho | Custo | Cuidados |
+| --- | --- | --- |
+| Wikimedia Commons (CC BY, CC BY-SA, CC0) | Gratuito | Conferir a licença de cada arquivo; exibir autor, licença e link; CC BY-SA exige a mesma licença na imagem; cobertura parcial |
+| Licenciamento editorial (Getty Images, agência oficial de fotos do UFC) | Pago | Licença por imagem ou assinatura; uso editorial, não promocional |
+| Autorização direta (atleta, empresário, academia) | Variável | Autorização por escrito, guardada com o projeto |
+| Fotos próprias em eventos | Gratuito | Direito autoral é seu; respeitar regras do local |
+
+Não usar: fotos do UFC.com (termos de uso e copyright), resultados de buscadores de imagem, redes sociais sem autorização. Em qualquer caso, a imagem só identifica o atleta em contexto informativo, nunca sugere patrocínio ou endosso.
 
 ## Rankings oficiais
 
