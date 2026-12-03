@@ -1,6 +1,6 @@
 name: Data refresh
 
-# FONTE (espelho CSV) → VALIDAÇÃO → BANCO SQLite → SNAPSHOT → PUBLICAÇÃO
+# FONTES (espelho CSV + Wikipédia + confirmações) → VALIDAÇÃO → BANCO SQLite → SNAPSHOT → PUBLICAÇÃO
 # - O job de carga lê a internet (clone do espelho), mas NÃO tem permissão de escrita.
 #   O espelho é tratado como dado: nenhum arquivo dele é executado.
 # - O job de publicação tem escrita, mas não acessa a fonte: reverifica a integridade e faz commit
@@ -8,7 +8,8 @@ name: Data refresh
 
 on:
   schedule:
-    - cron: "17 9 * * *"   # diário; sem mudança na fonte, não há commit
+    - cron: "17 9 * * *"    # manhã (UTC); sem mudança nas fontes, não há commit
+    - cron: "17 21 * * *"   # noite: pega trocas de card da semana da luta
   workflow_dispatch:
 
 permissions:
@@ -59,7 +60,9 @@ jobs:
         run: |
           python -m cornerlab_pipeline.cli build --mirror-dir "$RUNNER_TEMP/mirror" --revision "$REV" \
             --db ../data/db/cornerlab.sqlite --out ../data/published \
-            --overrides ../data/overrides/fighter_links.csv
+            --overrides ../data/overrides/fighter_links.csv \
+            --confirmations ../data/upcoming/confirmations.csv \
+            --aliases ../data/upcoming/aliases.csv
           python -m cornerlab_pipeline.cli verify --dir ../data/published --forbid-fixture
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:

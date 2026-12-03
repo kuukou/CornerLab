@@ -11,7 +11,7 @@
 
 ## Próximos passos imediatos
 
-1. Fonte confiável para cards futuros (o espelho só traz eventos realizados).
+1. Acompanhar a primeira semana de cards futuros (Wikipédia + confirmações) e ajustar o parser se necessário.
 2. Concluir as configurações manuais do GitHub e da Cloudflare.
 3. Validar a primeira coleta real e adicionar recortes de HTML real como testes de regressão.
 4. Coletar páginas de detalhe de luta (estatísticas por round, alvo e posição).

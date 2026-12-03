@@ -1,0 +1,122 @@
+import { useId, useState } from "react";
+import { Link } from "react-router";
+import { api } from "@/data/api";
+import type { Bout, FighterProfile } from "@/data/schema";
+import { useData } from "@/data/useData";
+import { method, weightClass } from "@/lib/format";
+import { FighterLink } from "@/components/fighter/FighterLink";
+import { MatchupTape } from "@/components/tape/MatchupTape";
+import { Icon } from "@/components/ui/Icon";
+
+export function resultLine(b: Bout): string | null {
+  const r = b.result;
+  if (!r) return null;
+  const winner = r.winner_id === b.a_id ? b.a_name : r.winner_id === b.b_id ? b.b_name : null;
+  const head = winner ? `${winner} venceu` : r.outcome === "draw" ? "Empate" : "Sem resultado";
+  const how = r.method ? ` por ${method(r.method).toLowerCase()}` : "";
+  const when = r.round ? `, round ${r.round}${r.time ? ` (${r.time})` : ""}` : "";
+  return head + how + when;
+}
+
+function Analysis({ a, b }: { a: string; b: string }) {
+  const pair = useData<[FighterProfile, FighterProfile]>(
+    () => Promise.all([api.fighter(a), api.fighter(b)]),
+    `${a}-${b}`,
+  );
+  if (pair.status === "loading") return <div className="h-72 animate-pulse rounded-md bg-raised" aria-hidden="true" />;
+  if (pair.status === "error") return <p className="text-sm text-muted">Perfis indisponíveis no momento.</p>;
+  return (
+    <>
+      <MatchupTape a={pair.data[0]} b={pair.data[1]} variant="compact" />
+      <Link
+        to={`/comparar?a=${a}&b=${b}`}
+        className="mt-4 inline-flex text-sm font-medium text-muted underline underline-offset-4 hover:text-text"
+      >
+        Abrir comparação completa
+      </Link>
+    </>
+  );
+}
+
+/**
+ * Linha de luta de um card. Em lutas com os dois lutadores identificados, a análise estatística
+ * abre ali mesmo (revelação progressiva), sem sair da página.
+ */
+export function BoutRow({ bout, label }: { bout: Bout; label?: string }) {
+  const [open, setOpen] = useState(false);
+  const panel = useId();
+  const canAnalyze = !!bout.a_id && !!bout.b_id;
+  const loser = (id: string | null) => (bout.result?.winner_id && bout.result.winner_id !== id ? "text-muted" : "");
+  const missing = [bout.a_id ? null : bout.a_name, bout.b_id ? null : bout.b_name].filter(Boolean);
+
+  return (
+    <li className="border-b border-line-soft">
+      <div className="grid grid-cols-[1fr_auto] items-center gap-4 py-4 sm:grid-cols-[9rem_1fr_auto] sm:px-2">
+        <span className="hidden text-xs text-faint sm:block">
+          {label ?? weightClass(bout.weight_class)}
+          {label && <span className="block">{weightClass(bout.weight_class)}</span>}
+          {bout.title_fight && (
+            <span className="mt-1 flex items-center gap-1 text-accent">
+              <Icon name="belt" size={14} /> Cinturão
+            </span>
+          )}
+        </span>
+        <span className="min-w-0">
+          <span className="flex flex-wrap items-baseline gap-x-3 gap-y-0.5 text-base font-medium">
+            <FighterLink id={bout.a_id} className={loser(bout.a_id)}>
+              {bout.a_name}
+            </FighterLink>
+            <span className="text-xs font-normal text-faint">vs</span>
+            <FighterLink id={bout.b_id} className={loser(bout.b_id)}>
+              {bout.b_name}
+            </FighterLink>
+          </span>
+          {bout.result && <span className="mt-0.5 block text-xs text-faint">{resultLine(bout)}</span>}
+          {bout.note && <span className="mt-1 block text-xs text-muted measure">{bout.note}</span>}
+          {!bout.result && bout.sources.length > 0 && (
+            <span className="mt-1 flex flex-wrap gap-x-3 text-2xs text-faint">
+              <span>Fontes:</span>
+              {bout.sources.map((s) => (
+                <a
+                  key={s.url}
+                  href={s.url}
+                  target="_blank"
+                  rel="noopener noreferrer nofollow"
+                  className="underline underline-offset-2 hover:text-text"
+                >
+                  {s.label}
+                </a>
+              ))}
+            </span>
+          )}
+        </span>
+        {canAnalyze ? (
+          <button
+            type="button"
+            onClick={() => setOpen((v) => !v)}
+            aria-expanded={open}
+            aria-controls={panel}
+            className="inline-flex h-9 items-center gap-1.5 rounded-sm border border-line px-3 text-sm font-medium transition-colors hover:bg-hover"
+          >
+            {open ? "Fechar análise" : "Ver análise"}
+            <Icon name="chevronDown" size={16} className={`transition-transform duration-200 ${open ? "rotate-180" : ""}`} />
+          </button>
+        ) : (
+          <span
+            className="text-right text-xs text-faint"
+            title={`${missing.join(" e ")} sem histórico no UFC na base`}
+          >
+            Sem comparação
+          </span>
+        )}
+      </div>
+      {open && canAnalyze && (
+        <div id={panel} className="pb-8 pt-2 sm:px-2">
+          <div className="mx-auto max-w-3xl">
+            <Analysis a={bout.a_id!} b={bout.b_id!} />
+          </div>
+        </div>
+      )}
+    </li>
+  );
+}

@@ -39,6 +39,16 @@ MIRROR_SOURCE = SourceInfo(
     ),
 )
 
+WIKIPEDIA_SOURCE = SourceInfo(
+    id="wikipedia",
+    name="Wikipédia (cards anunciados)",
+    url="https://en.wikipedia.org/wiki/List_of_UFC_events",
+    usage_notes=(
+        "Estrutura dos cards futuros (CC BY-SA 4.0). Trocas de última hora são confirmadas por "
+        "notícias, com link em cada luta. O site do UFC não é coletado: seus termos proíbem robôs."
+    ),
+)
+
 FIXTURE_SOURCE = SourceInfo(
     id="fixture",
     name="Dados de demonstração",
@@ -77,7 +87,7 @@ def cross_validate(snap: Snapshot) -> list[str]:
                 errors.append(f"luta {b.id} aparece em mais de um evento")
             seen_bouts.add(b.id)
             for fid in (b.a_id, b.b_id):
-                if fid not in fighter_ids:
+                if fid is not None and fid not in fighter_ids:
                     errors.append(f"evento {ev.id}: lutador {fid} sem perfil publicado")
             if ev.status == "upcoming" and b.result is not None:
                 errors.append(f"evento futuro {ev.id} com resultado em {b.id}")
@@ -154,7 +164,9 @@ def write_snapshot(snap: Snapshot, out_dir: Path) -> Manifest:
         schema_version=SCHEMA_VERSION,
         generated_at=datetime.now(UTC),
         is_fixture=snap.is_fixture,
-        sources=[FIXTURE_SOURCE if snap.is_fixture else (snap.source or UFCSTATS_SOURCE)],
+        sources=([FIXTURE_SOURCE] if snap.is_fixture else
+                 [snap.source or UFCSTATS_SOURCE]
+                 + ([WIKIPEDIA_SOURCE] if any(e.status == "upcoming" for e in events) else [])),
         counts={"fighters": len(snap.fighters), "events": len(snap.events),
                 "bouts": sum(len(e.bouts) for e in snap.events)},
         files={k: hashlib.sha256(v).hexdigest() for k, v in sorted(files.items())},

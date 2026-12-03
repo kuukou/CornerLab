@@ -60,21 +60,40 @@ def _cmd_collect(args: argparse.Namespace) -> int:
 
 def _cmd_build(args: argparse.Namespace) -> int:
     """Carrega o espelho CSV no banco SQLite e publica o snapshot a partir do banco."""
-    from .db import DatabaseBlockedError, build
+    from .db import DatabaseBlockedError, build, fighters_by_name, store_upcoming
     from .export import export
+    from .http import FetchError
     from .sources.mirror_csv import MirrorError, load
+    from .sources.wikipedia import WIKI_POLICY, WikiFormatError, fetch_upcoming
+    from .upcoming import ConfirmationError, load_aliases, load_confirmations
+    from .upcoming import build as build_upcoming
 
     try:
+        confirmations = load_confirmations(Path(args.confirmations))
+        aliases = load_aliases(Path(args.aliases))
         data = load(Path(args.mirror_dir), args.revision,
                     Path(args.overrides) if args.overrides else None)
         result = build(data, Path(args.db))
+        upcoming_info = "desligado"
+        if args.upcoming:
+            try:
+                with SafeClient(WIKI_POLICY) as client:
+                    wiki = fetch_upcoming(client, datetime.now(UTC).date())
+                names = fighters_by_name(Path(args.db))
+                events = build_upcoming(wiki, confirmations, aliases, names)
+                upcoming_info = f"{store_upcoming(Path(args.db), events, 'wikipedia')} eventos"
+            except (FetchError, WikiFormatError, ValueError, KeyError) as exc:
+                # Falha na fonte de cards futuros não derruba a carga: mantém os cards anteriores.
+                upcoming_info = f"mantidos os anteriores ({type(exc).__name__}: {str(exc)[:160]})"
+                print(f"Aviso: cards futuros não atualizados: {exc}", file=sys.stderr)
         snap = export(Path(args.db))
         manifest = write_snapshot(snap, Path(args.out))
-    except (MirrorError, DatabaseBlockedError, PublishBlockedError) as exc:
+    except (MirrorError, DatabaseBlockedError, PublishBlockedError, ConfirmationError) as exc:
         print(f"Carga bloqueada: {exc}", file=sys.stderr)
         return 3
     print(json.dumps({"load": result.load_id, **result.counts, "changes": result.changes,
-                      "quarantined": result.quarantined, "published": manifest.counts}))
+                      "quarantined": result.quarantined, "upcoming": upcoming_info,
+                      "published": manifest.counts}, ensure_ascii=False))
     return 0
 
 
@@ -122,6 +141,10 @@ def main(argv: list[str] | None = None) -> int:
     b.add_argument("--db", default="../data/db/cornerlab.sqlite")
     b.add_argument("--out", default="../data/published")
     b.add_argument("--overrides", default="../data/overrides/fighter_links.csv")
+    b.add_argument("--confirmations", default="../data/upcoming/confirmations.csv")
+    b.add_argument("--aliases", default="../data/upcoming/aliases.csv")
+    b.add_argument("--no-upcoming", dest="upcoming", action="store_false",
+                   help="não busca cards futuros (uso offline)")
     b.set_defaults(fn=_cmd_build)
 
     f = sub.add_parser("fixtures", help="gera dados de demonstração")

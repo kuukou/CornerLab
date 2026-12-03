@@ -1,5 +1,21 @@
 # Fontes de dados
 
+## Cards anunciados: Wikipédia + confirmações com fonte (adotado em 03/12/2026)
+
+| Camada | O que traz | Confiabilidade |
+| --- | --- | --- |
+| Wikipédia (API oficial, CC BY-SA 4.0) | Eventos agendados, data, local, lutas do card e divisão card principal/preliminares | Boa para a estrutura do card; pode atrasar em trocas de última hora |
+| Confirmações (`data/upcoming/confirmations.csv`) | Trocas, inclusões e cancelamentos | Cada linha exige link https da notícia e data. Prevalece sobre a Wikipédia |
+| Apelidos (`data/upcoming/aliases.csv`) | Nome usado na fonte → lutador da base | Cada linha com link da página do lutador |
+
+**Por que não o site do UFC:** os termos de uso do UFC.com proíbem robôs, scrapers e o uso do conteúdo para montar bancos de dados. O site pode ser consultado por uma pessoa para conferir uma troca, mas a confirmação registrada aponta para uma notícia pública.
+
+**Exemplo real:** em 03/12/2026 a Wikipédia ainda mostrava Adesanya vs. Magomedov para o UFC Fight Night 295. A troca por Roman Kopylov entrou por confirmação, com duas notícias como fonte, e o nome do evento foi ajustado.
+
+Ligação com a base: nome idêntico (sem acentos e maiúsculas) a um único lutador, ou apelido registrado. Sem isso, o lutador aparece como "sem dados" e a luta fica sem comparação. Nada é ligado por palpite.
+
+Como adicionar uma troca: uma linha em `confirmations.csv` com `evento,acao,lutador_a,lutador_b,substitui,categoria,observacao,fontes,data_confirmacao`. Ações: `substituir`, `adicionar`, `remover`, `nota`. O CI valida o arquivo.
+
 ## Fonte em uso: espelho público em CSV do UFCStats (adotada em 03/12/2026)
 
 | Item | Situação |

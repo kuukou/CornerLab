@@ -1,13 +1,12 @@
 import { Link } from "react-router";
 import { api } from "@/data/api";
-import type { Bout, EventSummary, FightEvent, FighterProfile } from "@/data/schema";
+import type { EventSummary, FightEvent, FighterProfile } from "@/data/schema";
 import { useData } from "@/data/useData";
 import { daysUntil, fmt, method, weightClass } from "@/lib/format";
 import { MatchupTape } from "@/components/tape/MatchupTape";
-import { FighterLink } from "@/components/fighter/FighterLink";
 import { Button, EmptyState, PageSkeleton, SectionHeader, TextLink } from "@/components/ui/primitives";
-import { Icon } from "@/components/ui/Icon";
 import { CardInsights } from "./home/CardInsights";
+import { BoutRow, resultLine } from "@/components/fight/BoutRow";
 
 function lastName(name: string) {
   const parts = name.trim().split(/\s+/);
@@ -60,22 +59,15 @@ function FeaturedEvent({ summary, recent }: { summary: EventSummary; recent: Eve
   );
 }
 
-function resultLine(b: Bout): string | null {
-  const r = b.result;
-  if (!r) return null;
-  const winner = r.winner_id === b.a_id ? b.a_name : r.winner_id === b.b_id ? b.b_name : null;
-  const head = winner ? `${winner} venceu` : r.outcome === "draw" ? "Empate" : "Sem resultado";
-  const how = r.method ? ` por ${method(r.method).toLowerCase()}` : "";
-  const when = r.round ? `, round ${r.round}${r.time ? ` (${r.time})` : ""}` : "";
-  return head + how + when;
-}
-
 function EventHero({ event }: { event: FightEvent }) {
   const main = event.bouts[0];
   const upcoming = event.status === "upcoming";
   const key = main ? `${main.a_id}-${main.b_id}` : "none";
   const pair = useData<[FighterProfile, FighterProfile] | null>(
-    () => (main ? Promise.all([api.fighter(main.a_id), api.fighter(main.b_id)]) : Promise.resolve(null)),
+    () =>
+      main?.a_id && main.b_id
+        ? Promise.all([api.fighter(main.a_id), api.fighter(main.b_id)])
+        : Promise.resolve(null),
     key,
   );
   const when = upcoming ? countdown(event.date) : null;
@@ -127,15 +119,19 @@ function EventHero({ event }: { event: FightEvent }) {
               )}
               {pair.status === "ready" && pair.data ? (
                 <MatchupTape a={pair.data[0]} b={pair.data[1]} variant="compact" />
-              ) : pair.status === "error" ? (
-                <p className="text-sm text-muted">Perfis desta luta ainda não foram publicados.</p>
+              ) : pair.status === "error" || (pair.status === "ready" && !pair.data) ? (
+                <p className="text-center text-sm text-muted">
+                  Um dos lutadores ainda não tem histórico no UFC na base, então não há comparação estatística.
+                </p>
               ) : (
                 <div className="h-80 animate-pulse rounded-md bg-raised" aria-hidden="true" />
               )}
             </div>
 
             <div className="mt-8 flex flex-wrap justify-center gap-3">
-              <Button to={`/comparar?a=${main.a_id}&b=${main.b_id}`}>Abrir comparação completa</Button>
+              {main.a_id && main.b_id && (
+                <Button to={`/comparar?a=${main.a_id}&b=${main.b_id}`}>Abrir comparação completa</Button>
+              )}
               <Button to={`/eventos/${event.id}`} variant="quiet">
                 Ver card completo
               </Button>
@@ -155,45 +151,14 @@ function EventCard({ event }: { event: FightEvent }) {
         title="Card do evento"
         description={
           event.status === "upcoming"
-            ? "Ordem divulgada pela fonte, da luta principal para as preliminares."
-            : "Resultados oficiais, da luta principal para as preliminares."
+            ? "Lutas anunciadas, da principal às preliminares. Abra a análise para comparar os dois lados com os dados da base."
+            : "Resultados oficiais. Abra a análise de qualquer luta para ver os números de carreira dos dois lados."
         }
         action={<TextLink to={`/eventos/${event.id}`}>Página do evento</TextLink>}
       />
       <ol className="border-t border-line">
         {event.bouts.map((b) => (
-          <li
-            key={b.id}
-            className="grid grid-cols-[1fr_auto] items-center gap-4 border-b border-line-soft py-4 transition-colors hover:bg-hover sm:grid-cols-[8.5rem_1fr_auto] sm:px-2"
-          >
-            <span className="hidden text-xs text-faint sm:block">
-              {weightClass(b.weight_class)}
-              {b.title_fight && (
-                <>
-                  <Icon name="belt" size={14} className="ml-1.5 inline text-accent" />
-                  <span className="sr-only">, disputa de cinturão</span>
-                </>
-              )}
-            </span>
-            <span className="min-w-0">
-              <span className="flex flex-wrap items-baseline gap-x-3 gap-y-0.5 text-base font-medium">
-                <FighterLink id={b.a_id} className={b.result?.winner_id && b.result.winner_id !== b.a_id ? "text-muted" : ""}>
-                  {b.a_name}
-                </FighterLink>
-                <span className="text-xs font-normal text-faint">vs</span>
-                <FighterLink id={b.b_id} className={b.result?.winner_id && b.result.winner_id !== b.b_id ? "text-muted" : ""}>
-                  {b.b_name}
-                </FighterLink>
-              </span>
-              {b.result && <span className="mt-0.5 block text-xs text-faint">{resultLine(b)}</span>}
-            </span>
-            <Link
-              to={`/comparar?a=${b.a_id}&b=${b.b_id}`}
-              className="inline-flex h-8 items-center rounded-sm px-3 text-sm text-muted transition-colors hover:bg-hover hover:text-text"
-            >
-              Comparar
-            </Link>
-          </li>
+          <BoutRow key={b.id} bout={b} />
         ))}
       </ol>
     </section>

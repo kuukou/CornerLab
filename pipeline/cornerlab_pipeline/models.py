@@ -25,7 +25,7 @@ class Strict(BaseModel):
 
 
 class Provenance(Strict):
-    source_id: Literal["ufcstats", "ufcstats_mirror", "fixture"]
+    source_id: Literal["ufcstats", "ufcstats_mirror", "wikipedia", "fixture"]
     source_url: str | None = None
     collected_at: dt.datetime
     content_sha256: str | None = Field(default=None, pattern=r"^[0-9a-f]{64}$")
@@ -131,6 +131,11 @@ class BoutResult(Strict):
     time: str | None = Field(default=None, pattern=r"^\d{1,2}:\d{2}$")
 
 
+class SourceRef(Strict):
+    label: str = Field(max_length=80)
+    url: str = Field(pattern=r"^https://")
+
+
 class Bout(Strict):
     id: str = Field(pattern=ID_PATTERN)
     order: int = Field(ge=0)
@@ -138,16 +143,22 @@ class Bout(Strict):
     title_fight: bool = False
     # A ordem A/B segue a fonte. Não representa o corner oficial (vermelho/azul):
     # em eventos concluídos o UFCStats lista o vencedor primeiro.
-    a_id: str = Field(pattern=ID_PATTERN)
+    # Em lutas anunciadas, o id é None quando o lutador não foi identificado na base.
+    a_id: str | None = Field(default=None, pattern=ID_PATTERN)
     a_name: str
-    b_id: str = Field(pattern=ID_PATTERN)
+    b_id: str | None = Field(default=None, pattern=ID_PATTERN)
     b_name: str
     result: BoutResult | None = None
+    segment: str | None = Field(default=None, max_length=80)
+    note: str | None = Field(default=None, max_length=400)
+    sources: list[SourceRef] = Field(default_factory=list)
 
     @model_validator(mode="after")
     def winner_in_bout(self) -> Bout:
-        if self.a_id == self.b_id:
+        if self.a_id is not None and self.a_id == self.b_id:
             raise ValueError("luta com o mesmo lutador nos dois lados")
+        if self.result is not None and (self.a_id is None or self.b_id is None):
+            raise ValueError("luta concluída precisa dos dois lutadores identificados")
         w = self.result.winner_id if self.result else None
         if w is not None and w not in (self.a_id, self.b_id):
             raise ValueError("vencedor não pertence à luta")
@@ -173,9 +184,9 @@ class Event(Strict):
 
 
 class MainBout(Strict):
-    a_id: str = Field(pattern=ID_PATTERN)
+    a_id: str | None = Field(default=None, pattern=ID_PATTERN)
     a_name: str
-    b_id: str = Field(pattern=ID_PATTERN)
+    b_id: str | None = Field(default=None, pattern=ID_PATTERN)
     b_name: str
     weight_class: str | None = None
     title_fight: bool = False

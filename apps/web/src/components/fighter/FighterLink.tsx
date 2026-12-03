@@ -12,7 +12,32 @@ const loadIndex = () =>
  * Link para o perfil com pré-visualização ao passar o mouse (após breve atraso).
  * Em toque, funciona como link simples: a prévia não atrapalha a navegação.
  */
-export function FighterLink({ id, children, className = "" }: { id: string; children: ReactNode; className?: string }) {
+export function FighterLink({
+  id,
+  children,
+  className = "",
+}: {
+  id: string | null;
+  children: ReactNode;
+  className?: string;
+}) {
+  if (!id) return <UnlinkedName className={className}>{children}</UnlinkedName>;
+  return <LinkedFighter id={id} className={className}>{children}</LinkedFighter>;
+}
+
+/** Lutador anunciado que não foi identificado na base: nome sem link e sem estatística. */
+function UnlinkedName({ children, className }: { children: ReactNode; className: string }) {
+  return (
+    <span className={`inline-flex items-baseline gap-1.5 ${className}`}>
+      <span>{children}</span>
+      <span className="text-2xs font-normal text-faint" title="Sem histórico no UFC na base do CornerLab">
+        sem dados
+      </span>
+    </span>
+  );
+}
+
+function LinkedFighter({ id, children, className }: { id: string; children: ReactNode; className: string }) {
   const [summary, setSummary] = useState<FighterSummary | null>(null);
   const [open, setOpen] = useState(false);
   const timer = useRef<number | undefined>(undefined);

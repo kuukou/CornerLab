@@ -427,7 +427,12 @@ function Sources({ f }: { f: FighterProfile }) {
       <dl className="grid max-w-2xl grid-cols-[10rem_1fr] gap-y-3 text-sm">
         <dt className="text-faint">Fonte</dt>
         <dd>
-          {{ ufcstats: "UFCStats", ufcstats_mirror: "UFCStats, via espelho público em CSV", fixture: "Dados de demonstração" }[
+          {{
+            ufcstats: "UFCStats",
+            ufcstats_mirror: "UFCStats, via espelho público em CSV",
+            wikipedia: "Wikipédia",
+            fixture: "Dados de demonstração",
+          }[
             f.provenance.source_id
           ]}
           {f.provenance.source_url && (

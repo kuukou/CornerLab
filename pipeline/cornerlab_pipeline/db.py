@@ -103,6 +103,13 @@ create table quarantine (
   reason   text not null
 );
 
+create table upcoming_events (
+  id          text primary key check (length(id) = 16),
+  payload     text not null,
+  fetched_at  text not null,
+  source      text not null
+);
+
 create table changes (
   load_id   integer not null,
   at        text not null,
@@ -214,6 +221,11 @@ def build(data: MirrorData, db_path: Path, max_drop_ratio: float = 0.01) -> Load
                     con.execute("insert into loads values (?,?,?,?,?,?,?)", tuple(row))
                 for row in prev.execute("select * from changes"):
                     con.execute("insert into changes values (?,?,?,?,?,?,?)", tuple(row))
+                has_upcoming = prev.execute(
+                    "select 1 from sqlite_master where name = 'upcoming_events'").fetchone()
+                if has_upcoming:
+                    for row in prev.execute("select * from upcoming_events"):
+                        con.execute("insert into upcoming_events values (?,?,?,?)", tuple(row))
                 cols = ", ".join(TRACKED_BOUT_FIELDS)
                 old_bouts = {r["id"]: r for r in prev.execute(f"select id, {cols} from bouts")}  # noqa: S608
                 for r in con.execute(f"select id, {cols} from bouts"):  # noqa: S608
@@ -250,3 +262,33 @@ def build(data: MirrorData, db_path: Path, max_drop_ratio: float = 0.01) -> Load
     os.replace(tmp, db_path)
     return LoadResult(load_id=load_id, counts=counts, quarantined=len(data.quarantine.items),
                       changes=len(changes))
+
+
+def fighters_by_name(db_path: Path) -> dict[str, list[str]]:
+    from .upcoming import norm
+
+    con = connect(db_path, readonly=True)
+    try:
+        out: dict[str, list[str]] = {}
+        for r in con.execute("select id, name from fighters"):
+            out.setdefault(norm(r["name"]), []).append(r["id"])
+        return out
+    finally:
+        con.close()
+
+
+def store_upcoming(db_path: Path, events: list, source: str) -> int:
+    """Substitui os cards futuros salvos (só quando a busca da fonte deu certo)."""
+    now = datetime.now(UTC).isoformat(timespec="seconds")
+    con = connect(db_path)
+    try:
+        with con:
+            con.execute("delete from upcoming_events")
+            con.executemany(
+                "insert into upcoming_events values (?,?,?,?)",
+                [(e.id, json.dumps(e.to_json(), ensure_ascii=False, sort_keys=True), now, source)
+                 for e in events],
+            )
+        return len(events)
+    finally:
+        con.close()

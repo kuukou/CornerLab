@@ -7,6 +7,7 @@ estatísticas ficam fora das médias por minuto, mas continuam no histórico.
 
 from __future__ import annotations
 
+import json
 import sqlite3
 from collections import defaultdict
 from datetime import UTC, date, datetime
@@ -14,8 +15,17 @@ from pathlib import Path
 
 from .db import connect
 from .metrics import derive
-from .models import Bout, BoutResult, CareerStats, Event, FighterProfile, Provenance
+from .models import (
+    Bout,
+    BoutResult,
+    CareerStats,
+    Event,
+    FighterProfile,
+    Provenance,
+    SourceRef,
+)
 from .publish import MIRROR_SOURCE, Snapshot
+from .upcoming import UpEvent
 
 UFCSTATS_FIGHTER = "https://www.ufcstats.com/fighter-details/{}"
 UFCSTATS_EVENT = "https://www.ufcstats.com/event-details/{}"
@@ -70,7 +80,31 @@ def _main_weight_class(rows: list[sqlite3.Row]) -> str | None:
     return rows[0]["weight_class"] if rows else None
 
 
-def export(db_path: Path) -> Snapshot:
+def _load_upcoming(con: sqlite3.Connection, today: date,
+                   completed: dict[str, sqlite3.Row],
+                   bouts_by_event: dict[str, list[sqlite3.Row]]) -> list[tuple[UpEvent, datetime]]:
+    has = con.execute("select 1 from sqlite_master where name = 'upcoming_events'").fetchone()
+    if not has:
+        return []
+    out = []
+    for r in con.execute("select payload, fetched_at from upcoming_events"):
+        ev = UpEvent.from_json(json.loads(r["payload"]))
+        if ev.date is not None and ev.date < today:
+            continue
+        # Se o evento já entrou na base oficial (mesma data e lutadores em comum), não duplica.
+        ids = {i for b in ev.bouts for i in (b.a_id, b.b_id) if i}
+        dup = any(
+            e["date"] == (ev.date.isoformat() if ev.date else None)
+            and ids & {x for b in bouts_by_event[eid] for x in (b["a_id"], b["b_id"])}
+            for eid, e in completed.items()
+        )
+        if not dup:
+            out.append((ev, datetime.fromisoformat(r["fetched_at"])))
+    return out
+
+
+def export(db_path: Path, today: date | None = None) -> Snapshot:
+    today = today or datetime.now(UTC).date()
     con = connect(db_path, readonly=True)
     try:
         last_load = con.execute("select * from loads order by id desc limit 1").fetchone()
@@ -94,6 +128,23 @@ def export(db_path: Path) -> Snapshot:
             by_fighter[b["a_id"]].append(b)
             by_fighter[b["b_id"]].append(b)
             by_event[b["event_id"]].append(b)
+        upcoming = _load_upcoming(con, today, events, by_event)
+        next_fights: dict[str, list[dict]] = defaultdict(list)
+        for ev, _ in upcoming:
+            for b in ev.bouts:
+                sides = ((b.a_id, b.b_id, b.b_name), (b.b_id, b.a_id, b.a_name))
+                for me, opp_id, opp_name in sides:
+                    if me:
+                        next_fights[me].append({
+                            "fight_id": b.id, "event_id": ev.id, "event_name": ev.name,
+                            "date": ev.date, "opponent_id": opp_id, "opponent_name": opp_name,
+                            "outcome": "upcoming", "method": None, "method_detail": None,
+                            "round": None, "time": None, "knockdowns": None,
+                            "knockdowns_against": None, "sig_strikes": None,
+                            "sig_strikes_against": None, "takedowns": None,
+                            "takedowns_against": None, "sub_attempts": None,
+                            "sub_attempts_against": None,
+                        })
 
         profiles: list[FighterProfile] = []
         for fid, rows in by_fighter.items():
@@ -133,9 +184,11 @@ def export(db_path: Path) -> Snapshot:
                     })
             career = career_from_totals(career_rows)
             raw = {"fights": fights, "career": career}
+            last_fight = fights[0]["date"] if fights else None
+            fights = next_fights.get(fid, []) + fights
             profiles.append(FighterProfile(
                 id=fid, name=f["name"], nickname=f["nickname"], record=rec, record_scope="ufc",
-                last_fight_date=fights[0]["date"] if fights else None,
+                last_fight_date=last_fight,
                 weight_class=_main_weight_class(rows), height_cm=f["height_cm"],
                 reach_cm=f["reach_cm"], stance=f["stance"],
                 date_of_birth=date.fromisoformat(f["dob"]) if f["dob"] else None,
@@ -163,6 +216,17 @@ def export(db_path: Path) -> Snapshot:
                 provenance=Provenance(source_id="ufcstats_mirror",
                                       source_url=UFCSTATS_EVENT.format(eid),
                                       collected_at=collected),
+            ))
+        for ev, fetched in upcoming:
+            out_events.append(Event(
+                id=ev.id, name=ev.name, date=ev.date, location=ev.location, status="upcoming",
+                bouts=[Bout(
+                    id=b.id, order=b.order, weight_class=b.weight_class, a_id=b.a_id,
+                    a_name=b.a_name, b_id=b.b_id, b_name=b.b_name, segment=b.segment,
+                    note=b.note, sources=[SourceRef(label=s.label, url=s.url) for s in b.sources],
+                ) for b in ev.bouts],
+                provenance=Provenance(source_id="wikipedia", source_url=ev.source_url,
+                                      collected_at=fetched),
             ))
     finally:
         con.close()

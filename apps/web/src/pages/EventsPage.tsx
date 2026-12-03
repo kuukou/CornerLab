@@ -3,10 +3,9 @@ import { Link, useParams } from "react-router";
 import { api } from "@/data/api";
 import type { Bout, EventSummary } from "@/data/schema";
 import { useData } from "@/data/useData";
-import { daysUntil, fmt, method, weightClass } from "@/lib/format";
-import { FighterLink } from "@/components/fighter/FighterLink";
+import { daysUntil, fmt } from "@/lib/format";
+import { BoutRow } from "@/components/fight/BoutRow";
 import { EmptyState, PageSkeleton, SectionHeader } from "@/components/ui/primitives";
-import { Icon } from "@/components/ui/Icon";
 import { NoData } from "./HomePage";
 
 function EventRow({ e }: { e: EventSummary }) {
@@ -124,18 +123,21 @@ export function EventsPage() {
   );
 }
 
-function ResultText({ b }: { b: Bout }) {
-  const r = b.result;
-  if (!r) return null;
-  const winner = r.winner_id === b.a_id ? b.a_name : r.winner_id === b.b_id ? b.b_name : null;
-  return (
-    <span className="text-sm text-muted">
-      {winner ? <span className="text-text">{winner}</span> : r.outcome === "draw" ? "Empate" : "Sem resultado"}
-      {r.method && <>, {method(r.method).toLowerCase()}</>}
-      {r.method_detail && <span className="text-faint"> ({r.method_detail})</span>}
-      {r.round && <span className="num">, R{r.round} {r.time}</span>}
-    </span>
-  );
+function segments(bouts: Bout[]): [string | null, Bout[]][] {
+  const out: [string | null, Bout[]][] = [];
+  for (const b of bouts) {
+    const last = out.at(-1);
+    if (last && last[0] === (b.segment ?? null)) last[1].push(b);
+    else out.push([b.segment ?? null, [b]]);
+  }
+  return out;
+}
+
+function segmentLabel(raw: string): string {
+  const s = raw.toLowerCase();
+  const tv = raw.match(/\(([^)]+)\)/)?.[1];
+  const base = s.includes("early") ? "Preliminares iniciais" : s.includes("prelim") ? "Preliminares" : s.includes("main") ? "Card principal" : raw;
+  return tv ? `${base} (${tv})` : base;
 }
 
 export function EventPage() {
@@ -164,34 +166,21 @@ export function EventPage() {
         <span>{e.status === "upcoming" ? "Agendado" : "Concluído"}</span>
       </p>
 
-      <ol className="mt-12 border-t border-line">
-        {e.bouts.map((b, i) => (
-          <li key={b.id} className="grid gap-3 border-b border-line-soft py-5 sm:grid-cols-[9rem_1fr_auto] sm:items-center sm:gap-6 sm:px-2">
-            <span className="text-xs text-faint">
-              {i === 0 ? "Luta principal" : weightClass(b.weight_class)}
-              {i === 0 && <span className="block">{weightClass(b.weight_class)}</span>}
-              {b.title_fight && (
-                <span className="mt-1 flex items-center gap-1 text-accent">
-                  <Icon name="belt" size={14} /> Cinturão
-                </span>
-              )}
-            </span>
-            <span className="min-w-0">
-              <span className="flex flex-wrap items-baseline gap-x-3 text-md font-semibold">
-                <FighterLink id={b.a_id}>{b.a_name}</FighterLink>
-                <span className="text-xs font-normal text-faint">vs</span>
-                <FighterLink id={b.b_id}>{b.b_name}</FighterLink>
-              </span>
-              <ResultText b={b} />
-            </span>
-            <Link to={`/comparar?a=${b.a_id}&b=${b.b_id}`} className="inline-flex h-9 w-fit items-center rounded-sm border border-line px-3 text-sm font-medium transition-colors hover:bg-hover">
-              Comparar
-            </Link>
-          </li>
-        ))}
-      </ol>
-      <p className="mt-6 text-xs text-faint">
-        Em lutas concluídas, a fonte lista o vencedor primeiro. Coletado em {fmt.date(e.provenance.collected_at.slice(0, 10))}.
+      {segments(e.bouts).map(([segment, bouts]) => (
+        <section key={segment ?? "card"} className="mt-12">
+          {segment && <h2 className="mb-3 text-sm font-semibold text-muted">{segmentLabel(segment)}</h2>}
+          <ol className="border-t border-line">
+            {bouts.map((b) => (
+              <BoutRow key={b.id} bout={b} label={b.order === 0 ? "Luta principal" : undefined} />
+            ))}
+          </ol>
+        </section>
+      ))}
+      <p className="mt-6 text-xs text-faint measure">
+        {e.status === "upcoming"
+          ? "Card anunciado, sujeito a mudanças. Estrutura do card pela Wikipédia; trocas de última hora confirmadas por notícias, com link em cada luta."
+          : "Em lutas concluídas, a fonte lista o vencedor primeiro."}{" "}
+        Atualizado em {fmt.date(e.provenance.collected_at.slice(0, 10))}.
       </p>
     </div>
   );

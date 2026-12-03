@@ -1,0 +1,234 @@
+"""Cards anunciados a partir da Wikipédia (API pública, conteúdo CC BY-SA 4.0).
+
+Por que Wikipédia: licença aberta, API oficial e histórico de revisões. O site do UFC
+proíbe robôs e o uso do conteúdo em bancos de dados (termos de uso), então não é coletado.
+Trocas de última hora que a Wikipédia ainda não refletiu entram pela camada de confirmações
+(`data/upcoming/confirmations.csv`), sempre com a notícia que comprova.
+
+Formato lido: páginas de evento usam os templates {{MMAevent card|...}} e
+{{MMAevent bout|categoria|lutador A|vs.|lutador B|...}}. Se o formato mudar, o parser falha de
+forma explícita e o snapshot anterior de cards futuros é mantido.
+"""
+
+from __future__ import annotations
+
+import json
+import re
+from dataclasses import dataclass, field
+from datetime import date
+from urllib.parse import quote
+
+from ..config import HttpPolicy
+from ..http import SafeClient
+
+API = "https://en.wikipedia.org/w/api.php"
+LIST_PAGE = "List of UFC events"
+ARTICLE = "https://en.wikipedia.org/wiki/{}"
+
+WIKI_POLICY = HttpPolicy(
+    allowed_hosts=frozenset({"en.wikipedia.org"}),
+    http_allowed_hosts=frozenset(),
+    user_agent="CornerLabBot/0.1 (https://github.com/kuukou/CornerLab; dados para análise estatística)",
+    max_response_bytes=6 * 1024 * 1024,
+    min_interval_seconds=1.0,
+    allowed_content_types=("application/json",),
+)
+
+MONTHS = {m: i for i, m in enumerate(
+    ["january", "february", "march", "april", "may", "june", "july", "august",
+     "september", "october", "november", "december"], start=1)}
+
+
+class WikiFormatError(ValueError):
+    pass
+
+
+@dataclass
+class WikiBout:
+    segment: str | None
+    weight_raw: str
+    a_name: str
+    b_name: str
+    note: str | None = None
+
+
+@dataclass
+class WikiEvent:
+    title: str
+    revid: int | None
+    name: str
+    date: date | None
+    venue: str | None
+    city: str | None
+    bouts: list[WikiBout] = field(default_factory=list)
+    completed: bool = False
+
+    @property
+    def url(self) -> str:
+        return ARTICLE.format(quote(self.title.replace(" ", "_")))
+
+
+# ------------------------------------------------------------------ limpeza de wikitext
+
+_REF = re.compile(r"<ref[^>/]*/>|<ref[^>]*>.*?</ref>", re.S | re.I)
+_COMMENT = re.compile(r"<!--.*?-->", re.S)
+_LINK = re.compile(r"\[\[(?:[^\]|]*\|)?([^\]]*)\]\]")
+_TAG = re.compile(r"<[^>]+>")
+
+
+def strip_wiki(s: str | None) -> str:
+    if not s:
+        return ""
+    s = _COMMENT.sub("", s)
+    s = _REF.sub("", s)
+    # Templates simples: {{small|x}} -> x ; {{flagicon|BRA}} -> ""
+    for _ in range(3):
+        s = re.sub(r"\{\{(?:flagicon|flag icon|flagathlete|efn|refn|sfn|cn|citation needed)[^{}]*\}\}",
+                   "", s, flags=re.I)
+        s = re.sub(r"\{\{(?:small|nowrap|nobr|sort)\|([^{}|]*)(?:\|[^{}]*)?\}\}", r"\1", s, flags=re.I)
+    s = _LINK.sub(r"\1", s)
+    s = _TAG.sub("", s)
+    s = s.replace("&nbsp;", " ").replace("'''", "").replace("''", "")
+    s = re.sub(r"\(\s*c\s*\)", "", s)  # marcador de campeão
+    return " ".join(s.split()).strip(" ,")
+
+
+def _split_params(body: str) -> list[str]:
+    """Separa parâmetros de template respeitando [[...]] e {{...}} aninhados."""
+    out, depth_l, depth_t, cur = [], 0, 0, []
+    i = 0
+    while i < len(body):
+        two = body[i:i + 2]
+        if two == "[[":
+            depth_l += 1; cur.append(two); i += 2; continue  # noqa: E702
+        if two == "]]":
+            depth_l -= 1; cur.append(two); i += 2; continue  # noqa: E702
+        if two == "{{":
+            depth_t += 1; cur.append(two); i += 2; continue  # noqa: E702
+        if two == "}}":
+            depth_t -= 1; cur.append(two); i += 2; continue  # noqa: E702
+        ch = body[i]
+        if ch == "|" and depth_l == 0 and depth_t == 0:
+            out.append("".join(cur)); cur = []  # noqa: E702
+        else:
+            cur.append(ch)
+        i += 1
+    out.append("".join(cur))
+    return out
+
+
+def _templates(text: str, name: str) -> list[tuple[int, list[str]]]:
+    """Encontra {{name|...}} (com aninhamento) e devolve (posição, parâmetros)."""
+    found = []
+    pattern = re.compile(r"\{\{\s*" + re.escape(name) + r"\s*\|", re.I)
+    for m in pattern.finditer(text):
+        depth, i = 0, m.start()
+        while i < len(text):
+            if text.startswith("{{", i):
+                depth += 1; i += 2; continue  # noqa: E702
+            if text.startswith("}}", i):
+                depth -= 1; i += 2  # noqa: E702
+                if depth == 0:
+                    break
+                continue
+            i += 1
+        body = text[m.end():i - 2]
+        found.append((m.start(), _split_params(body)))
+    return found
+
+
+def parse_date(raw: str | None) -> date | None:
+    raw = raw or ""
+    m = re.search(r"\{\{\s*(?:start date|dts|date)\s*\|\s*(\d{4})\s*\|\s*(\d{1,2})\s*\|\s*(\d{1,2})",
+                  raw, re.I)
+    if m:
+        return date(int(m.group(1)), int(m.group(2)), int(m.group(3)))
+    t = strip_wiki(raw).lower().replace(",", " ")
+    m = re.search(r"([a-z]+)\s+(\d{1,2})\s+(\d{4})", t) or None
+    if m and m.group(1) in MONTHS:
+        return date(int(m.group(3)), MONTHS[m.group(1)], int(m.group(2)))
+    m = re.search(r"(\d{1,2})\s+([a-z]+)\s+(\d{4})", t)
+    if m and m.group(2) in MONTHS:
+        return date(int(m.group(3)), MONTHS[m.group(2)], int(m.group(1)))
+    return None
+
+
+def _infobox_field(text: str, key: str) -> str | None:
+    m = re.search(r"^\s*\|\s*" + key + r"\s*=\s*(.*)$", text, re.M | re.I)
+    return m.group(1).strip() if m else None
+
+
+# ------------------------------------------------------------------ parsers
+
+def parse_scheduled_titles(list_wikitext: str) -> list[str]:
+    """Títulos das páginas de eventos na seção 'Scheduled events' da lista de eventos."""
+    m = re.search(r"^==+\s*Scheduled events\s*==+\s*$", list_wikitext, re.M | re.I)
+    if not m:
+        raise WikiFormatError("seção 'Scheduled events' não encontrada")
+    rest = list_wikitext[m.end():]
+    nxt = re.search(r"^==[^=].*==\s*$", rest, re.M)
+    section = rest[: nxt.start()] if nxt else rest
+    titles: list[str] = []
+    for link in re.finditer(r"\[\[([^\]|#]+)(?:\|[^\]]*)?\]\]", section):
+        title = link.group(1).strip()
+        if re.match(r"^UFC\b", title) and title not in titles:
+            titles.append(title)
+    return titles
+
+
+def parse_event(title: str, wikitext: str, revid: int | None = None) -> WikiEvent:
+    name = strip_wiki(_infobox_field(wikitext, "name")) or title
+    ev = WikiEvent(
+        title=title, revid=revid, name=name,
+        date=parse_date(_infobox_field(wikitext, "date")),
+        venue=strip_wiki(_infobox_field(wikitext, "venue")) or None,
+        city=strip_wiki(_infobox_field(wikitext, "city")) or None,
+    )
+    cards = [(pos, strip_wiki(p[0]) if p else None) for pos, p in _templates(wikitext, "MMAevent card")]
+    bouts = _templates(wikitext, "MMAevent bout")
+    for pos, params in bouts:
+        params = [p for p in params if "=" not in p.split("[[")[0]] + [""] * 8  # ignora nomeados
+        weight, a, sep, b = (strip_wiki(params[0]), strip_wiki(params[1]),
+                             strip_wiki(params[2]).lower(), strip_wiki(params[3]))
+        if sep.startswith("def") or sep.startswith("draw") or sep in ("nc", "no contest"):
+            ev.completed = True
+            continue
+        if not sep.startswith("vs") or not a or not b:
+            continue
+        segment = None
+        for cpos, cname in cards:
+            if cpos < pos:
+                segment = cname
+        note = strip_wiki(params[7]) or None
+        ev.bouts.append(WikiBout(segment=segment, weight_raw=weight, a_name=a, b_name=b, note=note))
+    return ev
+
+
+# ------------------------------------------------------------------ rede
+
+def fetch_wikitext(client: SafeClient, title: str) -> tuple[str, int | None]:
+    url = (f"{API}?action=parse&prop=wikitext%7Crevid&format=json&formatversion=2&redirects=1"
+           f"&page={quote(title)}")
+    res = client.get(url)
+    data = json.loads(res.text)
+    if "error" in data:
+        raise WikiFormatError(f"API: {data['error'].get('info', 'erro')}")
+    parse = data.get("parse") or {}
+    text = parse.get("wikitext")
+    if not isinstance(text, str):
+        raise WikiFormatError("resposta sem wikitext")
+    return text, parse.get("revid")
+
+
+def fetch_upcoming(client: SafeClient, today: date, max_events: int = 10) -> list[WikiEvent]:
+    list_text, _ = fetch_wikitext(client, LIST_PAGE)
+    events: list[WikiEvent] = []
+    for title in parse_scheduled_titles(list_text)[: max_events * 2]:
+        text, revid = fetch_wikitext(client, title)
+        ev = parse_event(title, text, revid)
+        if ev.completed or (ev.date and ev.date < today):
+            continue
+        events.append(ev)
+        if len(events) >= max_events:
+            break
+    return events

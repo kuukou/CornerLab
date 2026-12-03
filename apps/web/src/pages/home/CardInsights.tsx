@@ -19,8 +19,8 @@ export function buildInsights(event: FightEvent, byId: Map<string, FighterProfil
 
   let reach: { diff: number; a: FighterProfile; b: FighterProfile } | null = null;
   for (const bout of event.bouts) {
-    const a = byId.get(bout.a_id);
-    const b = byId.get(bout.b_id);
+    const a = bout.a_id ? byId.get(bout.a_id) : undefined;
+    const b = bout.b_id ? byId.get(bout.b_id) : undefined;
     if (!a?.reach_cm || !b?.reach_cm) continue;
     const diff = Math.abs(a.reach_cm - b.reach_cm);
     if (!reach || diff > reach.diff) reach = a.reach_cm >= b.reach_cm ? { diff, a, b } : { diff, a: b, b: a };
@@ -75,6 +75,19 @@ export function buildInsights(event: FightEvent, byId: Map<string, FighterProfil
     });
   }
 
+  const unknown = event.bouts.flatMap((b) => [
+    ...(b.a_id ? [] : [b.a_name]),
+    ...(b.b_id ? [] : [b.b_name]),
+  ]);
+  if (unknown.length) {
+    out.push({
+      key: "unknown",
+      value: String(unknown.length),
+      body: <>Sem histórico no UFC na base: {unknown.join(", ")}.</>,
+      note: "Estreantes ou nomes ainda não identificados; sem estatística para comparar",
+    });
+  }
+
   const debuts = fighters.filter((f) => f.derived.ufc_fights === 0);
   if (debuts.length) {
     out.push({
@@ -88,7 +101,7 @@ export function buildInsights(event: FightEvent, byId: Map<string, FighterProfil
 }
 
 export function CardInsights({ event }: { event: FightEvent }) {
-  const ids = [...new Set(event.bouts.flatMap((b) => [b.a_id, b.b_id]))];
+  const ids = [...new Set(event.bouts.flatMap((b) => [b.a_id, b.b_id]).filter((x): x is string => !!x))];
   const profiles = useData(
     () =>
       Promise.allSettled(ids.map((id) => api.fighter(id))).then(

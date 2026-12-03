@@ -10,7 +10,7 @@ const isoDate = z.string().regex(/^\d{4}-\d{2}-\d{2}$/).nullable();
 const outcome = z.enum(["win", "loss", "draw", "nc"]);
 
 export const ProvenanceSchema = z.object({
-  source_id: z.enum(["ufcstats", "ufcstats_mirror", "fixture"]),
+  source_id: z.enum(["ufcstats", "ufcstats_mirror", "wikipedia", "fixture"]),
   source_url: z.string().nullable(),
   collected_at: z.string(),
   content_sha256: z.string().nullable(),
@@ -105,11 +105,14 @@ export const BoutSchema = z.object({
   order: z.number().int(),
   weight_class: z.string().nullable(),
   title_fight: z.boolean(),
-  a_id: id,
+  a_id: id.nullable(),
   a_name: z.string(),
-  b_id: id,
+  b_id: id.nullable(),
   b_name: z.string(),
   result: BoutResultSchema.nullable(),
+  segment: z.string().nullable().optional().default(null),
+  note: z.string().nullable().optional().default(null),
+  sources: z.array(z.object({ label: z.string(), url: z.string().regex(/^https:\/\//) })).optional().default([]),
 });
 
 export const EventSchema = z.object({
@@ -131,9 +134,9 @@ export const EventSummarySchema = z.object({
   bout_count: z.number().int().min(0),
   main: z
     .object({
-      a_id: id,
+      a_id: id.nullable(),
       a_name: z.string(),
-      b_id: id,
+      b_id: id.nullable(),
       b_name: z.string(),
       weight_class: z.string().nullable(),
       title_fight: z.boolean(),
