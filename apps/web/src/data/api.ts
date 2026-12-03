@@ -26,7 +26,7 @@ async function load<T>(path: string, schema: z.ZodType<T>): Promise<T> {
   const hit = cache.get(path);
   if (hit) return hit as Promise<T>;
   const promise = (async () => {
-    const res = await fetch(`/data/${path}`, { headers: { Accept: "application/json" } });
+    const res = await fetch(`${import.meta.env.BASE_URL}data/${path}`, { headers: { Accept: "application/json" } });
     if (!res.ok) throw new DataUnavailableError(path, res.status);
     const type = res.headers.get("content-type") ?? "";
     if (!type.includes("json")) throw new DataUnavailableError(path, res.status);

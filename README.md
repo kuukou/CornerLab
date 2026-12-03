@@ -36,6 +36,11 @@ Princípios inegociáveis: nenhum dado inventado, ausência nunca vira zero, nen
 
 Sem backend permanente, sem banco exposto ao navegador na fase 1. Detalhes em [docs/architecture.md](docs/architecture.md).
 
+## Onde está no ar
+
+- GitHub Pages: https://kuukou.github.io/CornerLab/ (após ativar Pages com origem "GitHub Actions")
+- Cloudflare Pages: após configurar os segredos do ambiente `production` (ver [docs/security.md](docs/security.md))
+
 ## Estrutura
 
 | Caminho | Conteúdo |

@@ -1,0 +1,81 @@
+name: GitHub Pages
+
+# Hospedagem gratuita em https://kuukou.github.io/CornerLab/
+# Pré-requisito (uma vez): Settings → Pages → Source: "GitHub Actions".
+# Observação: o GitHub Pages não aplica public/_headers. A CSP vale pela meta tag do
+# index.html; HSTS/WAF/rate limiting completos exigem a Cloudflare (deploy.yml).
+
+on:
+  push:
+    branches: [main]
+  workflow_run:
+    workflows: ["Data refresh"]
+    types: [completed]
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: pages
+  cancel-in-progress: false
+
+jobs:
+  build:
+    if: github.event_name != 'workflow_run' || github.event.workflow_run.conclusion == 'success'
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: main
+          persist-credentials: false
+      - name: Snapshot publicado
+        run: |
+          if git fetch --depth=1 origin data 2>/dev/null; then
+            git archive FETCH_HEAD published | tar -x -C data
+          else
+            echo "::warning::Branch data ainda não existe; o site sai com estados vazios."
+          fi
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
+        with:
+          python-version: "3.12"
+      - name: Bloquear dado de demonstração ou adulterado
+        run: |
+          if [ -f data/published/manifest.json ]; then
+            pip install -q -e pipeline
+            python -m cornerlab_pipeline.cli verify --dir data/published --forbid-fixture
+          fi
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version-file: .nvmrc
+          cache: npm
+          cache-dependency-path: apps/web/package-lock.json
+      - name: Build
+        working-directory: apps/web
+        env:
+          VITE_BASE: /${{ github.event.repository.name }}/
+        run: |
+          npm ci --ignore-scripts
+          npm run build
+          # SPA: o Pages devolve 404.html para rotas como /lutadores/<id>
+          cp dist/index.html dist/404.html
+          touch dist/.nojekyll
+      - uses: actions/upload-pages-artifact@fc324d3547104276b827a68afc52ff2a11cc49c9 # v5.0.0
+        with:
+          path: apps/web/dist
+
+  deploy:
+    needs: build
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      pages: write
+      id-token: write
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - id: deployment
+        uses: actions/deploy-pages@368f82528645a54fb793d4d04e342629a3f51346 # v5.0.1

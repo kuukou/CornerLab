@@ -5,11 +5,21 @@
 | Rotina | Quando | Workflow |
 | --- | --- | --- |
 | Coleta e publicação | Diário 09:17 UTC; domingo 05:17 UTC (pós-evento) | `data-refresh.yml` |
-| Deploy | Push em `main`; após coleta bem-sucedida; manual | `deploy.yml` |
+| Deploy Cloudflare Pages | Push em `main`; após coleta bem-sucedida; manual (exige segredos) | `deploy.yml` |
+| Deploy GitHub Pages | Push em `main`; após coleta bem-sucedida; manual | `pages.yml` |
 | Testes, auditorias, RLS | Todo push e PR | `ci.yml` |
 | Análise estática | Push, PR e semanal | `codeql.yml` |
 | Segredos | Push e PR | `secret-scan.yml` |
 | Dependências | Semanal | Dependabot |
+
+## Hospedagem
+
+| Opção | Endereço | Configuração | Proteções |
+| --- | --- | --- | --- |
+| GitHub Pages | `https://kuukou.github.io/CornerLab/` | Settings → Pages → Source: GitHub Actions | HTTPS e CSP via meta tag. Sem HSTS customizado, WAF ou rate limiting |
+| Cloudflare Pages | `https://cornerlab.pages.dev` (ou domínio próprio) | Segredos no ambiente `production` (ver security.md) | Todos os cabeçalhos de `_headers`, WAF e rate limiting do plano |
+
+As duas podem ficar ativas ao mesmo tempo. Para produção definitiva, a recomendação é a Cloudflare.
 
 ## Backups e versionamento
 

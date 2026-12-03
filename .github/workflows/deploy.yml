@@ -61,6 +61,15 @@ jobs:
         run: |
           npm ci --ignore-scripts
           npm run build
+      - name: Criar projeto no Cloudflare Pages (só na primeira vez)
+        if: env.HAS_CF == 'true'
+        continue-on-error: true  # falha esperada quando o projeto já existe
+        uses: cloudflare/wrangler-action@da0e0dfe58b7a431659754fdf3f186c529afbe65 # v3.14.1
+        with:
+          apiToken: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          accountId: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+          workingDirectory: apps/web
+          command: pages project create ${{ vars.CLOUDFLARE_PROJECT || 'cornerlab' }} --production-branch=main
       - name: Publicar
         if: env.HAS_CF == 'true'
         uses: cloudflare/wrangler-action@da0e0dfe58b7a431659754fdf3f186c529afbe65 # v3.14.1

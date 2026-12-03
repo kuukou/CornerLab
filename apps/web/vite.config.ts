@@ -55,7 +55,11 @@ const securityHeaders = {
 
 export default defineConfig(({ mode }) => {
   const dataDir = process.env.VITE_DATA_DIR === "fixtures" ? "fixtures" : "published";
+  // GitHub Pages serve o site em /CornerLab/; Cloudflare e dev usam a raiz.
+  const base = process.env.VITE_BASE ?? "/";
+  if (!/^\/([A-Za-z0-9_-]+\/)*$/.test(base)) throw new Error(`VITE_BASE inválido: ${base}`);
   return {
+    base,
     plugins: [react(), tailwindcss(), cornerlabData(dataDir, mode)],
     resolve: { alias: { "@": resolve(import.meta.dirname, "src") } },
     build: {
