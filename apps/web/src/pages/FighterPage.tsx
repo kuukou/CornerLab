@@ -98,20 +98,33 @@ function Profile({ f }: { f: FighterProfile }) {
               <span className="text-xs text-faint">Forma recente no UFC</span>
               <FormStrip form={f.derived.recent_form} />
             </div>
-            {next && (
-              <p className="text-sm text-muted">
-                Próxima luta: contra{" "}
-                {next.opponent_id ? (
-                  <FighterLink id={next.opponent_id} className="text-text">
-                    {next.opponent_name}
-                  </FighterLink>
-                ) : (
-                  next.opponent_name
-                )}
-                , {next.event_name}
-              </p>
-            )}
           </div>
+          {next && (
+            <Link
+              to={
+                next.opponent_id
+                  ? `/comparar?a=${f.id}&b=${next.opponent_id}`
+                  : next.event_id
+                    ? `/eventos/${next.event_id}`
+                    : "/eventos"
+              }
+              className="press group mt-8 flex flex-wrap items-center justify-between gap-4 rounded-md border border-line px-5 py-4 hover:border-faint hover:bg-hover"
+            >
+              <span>
+                <span className="block text-xs font-medium text-accent">Próxima luta</span>
+                <span className="mt-1 block text-md font-semibold">
+                  contra {next.opponent_name}
+                </span>
+                <span className="mt-0.5 block text-sm text-muted">
+                  {next.event_name}
+                  {next.date && <span className="num">, {fmt.date(next.date)}</span>}
+                </span>
+              </span>
+              <span className="text-sm font-medium text-muted group-hover:text-text">
+                {next.opponent_id ? "Ver análise do confronto" : "Ver card do evento"}
+              </span>
+            </Link>
+          )}
         </div>
         <nav aria-label="Seções do perfil" className="container-page -mb-px flex gap-6 overflow-x-auto">
           {SECTIONS.map((s) => (

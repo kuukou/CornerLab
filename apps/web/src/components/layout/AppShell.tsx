@@ -1,4 +1,4 @@
-import { Link, Outlet, ScrollRestoration } from "react-router";
+import { Link, Outlet, ScrollRestoration, useLocation } from "react-router";
 import { api } from "@/data/api";
 import { useData } from "@/data/useData";
 import { fmt } from "@/lib/format";
@@ -6,6 +6,7 @@ import { Header, Logo } from "./Header";
 
 export function AppShell() {
   const manifest = useData(api.manifest, "manifest");
+  const location = useLocation();
   const isFixture = manifest.status === "ready" && manifest.data.is_fixture;
 
   return (
@@ -21,7 +22,10 @@ export function AppShell() {
         </div>
       )}
       <main id="conteudo" className="flex-1">
-        <Outlet />
+        {/* Uma única transição de página: a troca de rota é o momento de movimento do site. */}
+        <div key={location.pathname} className="animate-page">
+          <Outlet />
+        </div>
       </main>
       <footer className="mt-24 border-t border-line-soft">
         <div className="container-page flex flex-col gap-6 py-10 text-sm text-muted md:flex-row md:items-start md:justify-between">

@@ -51,8 +51,7 @@ export function Button({
   children: ReactNode;
   variant?: "primary" | "quiet";
 }) {
-  const base =
-    "inline-flex h-10 items-center gap-2 rounded-sm px-4 text-sm font-semibold transition-colors duration-150";
+  const base = "press inline-flex h-10 items-center gap-2 rounded-sm px-4 text-sm font-semibold";
   const styles =
     variant === "primary"
       ? "bg-accent text-on-accent hover:bg-accent-strong"
@@ -113,7 +112,7 @@ export function EmptyState({
 }
 
 export function Skeleton({ className = "" }: { className?: string }) {
-  return <div className={`animate-pulse rounded-sm bg-raised ${className}`} aria-hidden="true" />;
+  return <div className={`skeleton rounded-sm ${className}`} aria-hidden="true" />;
 }
 
 export function PageSkeleton() {
@@ -141,5 +140,83 @@ export function KindTag({ kind }: { kind: "objective" | "derived" }) {
     >
       {kind === "derived" ? "Calculado" : "Fonte"}
     </span>
+  );
+}
+
+/**
+ * Grupo de filtros em chips (seleção única). Rolagem horizontal no mobile, sem barra visível.
+ * A contagem ao lado ajuda a decidir antes de clicar.
+ */
+export function ChipGroup<T extends string>({
+  label,
+  options,
+  value,
+  onChange,
+}: {
+  label: string;
+  options: { value: T; label: string; count?: number }[];
+  value: T;
+  onChange: (v: T) => void;
+}) {
+  return (
+    <div role="radiogroup" aria-label={label} className="no-scrollbar fade-x -mx-1 flex gap-1.5 overflow-x-auto px-1 py-1">
+      {options.map((o) => {
+        const active = o.value === value;
+        return (
+          <button
+            key={o.value}
+            type="button"
+            role="radio"
+            aria-checked={active}
+            onClick={() => onChange(o.value)}
+            className={`press inline-flex h-8 shrink-0 items-center gap-1.5 rounded-full border px-3.5 text-sm ${
+              active
+                ? "border-text bg-text font-medium text-bg"
+                : "border-line text-muted hover:border-faint hover:text-text"
+            }`}
+          >
+            {o.label}
+            {o.count != null && (
+              <span className={`num text-xs ${active ? "text-bg/70" : "text-faint"}`}>{o.count}</span>
+            )}
+          </button>
+        );
+      })}
+    </div>
+  );
+}
+
+/** Controle segmentado (ordenação, abas curtas). */
+export function Segmented<T extends string>({
+  label,
+  options,
+  value,
+  onChange,
+}: {
+  label: string;
+  options: { value: T; label: string }[];
+  value: T;
+  onChange: (v: T) => void;
+}) {
+  return (
+    <div role="radiogroup" aria-label={label} className="inline-flex rounded-sm border border-line bg-surface p-0.5">
+      {options.map((o) => {
+        const active = o.value === value;
+        return (
+          <button
+            key={o.value}
+            type="button"
+            role="radio"
+            aria-checked={active}
+            onClick={() => onChange(o.value)}
+            className={`press h-8 rounded-[5px] px-3 text-sm ${
+              active ? "bg-raised font-medium text-text shadow-[0_0_0_1px_var(--c-line)]" : "text-muted hover:text-text"
+            }`}
+          >
+            {o.label}
+          </button>
+        );
+      })}
+    </div>
   );
 }

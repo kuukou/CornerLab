@@ -246,4 +246,4 @@ def build(wiki_events: list[WikiEvent], confirmations: list[Confirmation],
             b.a_id, b.b_id = resolve(b.a_name), resolve(b.b_name)
             if b.a_id and b.a_id == b.b_id:
                 b.b_id = None
-    return [e for e in events if e.bouts]
+    return events

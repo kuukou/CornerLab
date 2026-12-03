@@ -5,7 +5,7 @@ import type { Bout, EventSummary } from "@/data/schema";
 import { useData } from "@/data/useData";
 import { daysUntil, fmt } from "@/lib/format";
 import { BoutRow } from "@/components/fight/BoutRow";
-import { EmptyState, PageSkeleton, SectionHeader } from "@/components/ui/primitives";
+import { ChipGroup, EmptyState, PageSkeleton, SectionHeader } from "@/components/ui/primitives";
 import { NoData } from "./HomePage";
 
 function EventRow({ e }: { e: EventSummary }) {
@@ -21,12 +21,14 @@ function EventRow({ e }: { e: EventSummary }) {
         <span className="min-w-0">
           <span className="block text-md font-semibold">{e.name}</span>
           <span className="mt-0.5 block text-sm text-muted">
-            {main ? `${main.a_name} vs ${main.b_name}` : "Card a definir"}
+            {main ? `${main.a_name} vs ${main.b_name}` : <span className="text-faint">Card a definir</span>}
             {e.location && <span className="text-faint">, {e.location}</span>}
           </span>
         </span>
         <span className="text-sm text-faint num">
-          {d != null && d >= 0 ? (d === 0 ? "Hoje" : `Em ${d} dias`) : `${e.bout_count} lutas`}
+          {d != null && d >= 0
+            ? `${d === 0 ? "Hoje" : `Em ${d} dias`}${e.bout_count ? `, ${e.bout_count} lutas` : ""}`
+            : `${e.bout_count} lutas`}
         </span>
       </Link>
     </li>
@@ -53,7 +55,7 @@ export function EventsPage() {
     <div className="container-page pt-12">
       <h1 className="text-4xl font-extrabold tracking-tight wdth-condensed">Eventos</h1>
       <p className="mt-2 text-muted measure">
-        {completedAll.length} eventos do UFC com resultados oficiais, do mais recente ao mais antigo.
+        {upcoming.length} eventos anunciados e {completedAll.length} já realizados, com resultados oficiais.
       </p>
       <section aria-labelledby="futuros" className="mt-12">
         <SectionHeader id="futuros" title="Próximos" />
@@ -64,9 +66,8 @@ export function EventsPage() {
             ))}
           </ul>
         ) : (
-          <EmptyState title="Nenhum card futuro na base">
-            A fonte atual traz apenas eventos já realizados. Cards anunciados entram quando houver uma fonte confiável
-            para eles.
+          <EmptyState title="Nenhum evento anunciado no momento">
+            Os cards anunciados são atualizados duas vezes por dia.
           </EmptyState>
         )}
       </section>
@@ -74,27 +75,25 @@ export function EventsPage() {
         <SectionHeader
           id="concluidos"
           title="Concluídos"
-          action={
-            <label className="flex items-center gap-2 text-sm text-muted">
-              <span>Ano</span>
-              <select
-                value={year}
-                onChange={(e) => {
-                  setYear(e.target.value);
-                  setShown(PAGE);
-                }}
-                className="h-9 rounded-sm border border-line bg-surface px-2 text-sm text-text focus:border-text"
-              >
-                <option value="">Todos</option>
-                {years.map((y) => (
-                  <option key={y} value={y}>
-                    {y}
-                  </option>
-                ))}
-              </select>
-            </label>
-          }
         />
+        <div className="mb-4">
+          <ChipGroup
+            label="Filtrar por ano"
+            value={year}
+            onChange={(y) => {
+              setYear(y);
+              setShown(PAGE);
+            }}
+            options={[
+              { value: "", label: "Todos", count: completedAll.length },
+              ...years.map((y) => ({
+                value: y,
+                label: y,
+                count: completedAll.filter((e) => e.date?.startsWith(y)).length,
+              })),
+            ]}
+          />
+        </div>
         {completed.length ? (
           <>
             <ul className="border-t border-line">
@@ -106,7 +105,7 @@ export function EventsPage() {
               <button
                 type="button"
                 onClick={() => setShown((n) => n + PAGE)}
-                className="mt-6 h-10 rounded-sm border border-line px-4 text-sm font-medium transition-colors hover:bg-hover"
+                className="press mt-6 h-10 rounded-sm border border-line px-4 text-sm font-medium hover:border-faint hover:bg-hover"
               >
                 Mostrar mais eventos
                 <span className="ml-2 text-faint num">
@@ -166,6 +165,14 @@ export function EventPage() {
         <span>{e.status === "upcoming" ? "Agendado" : "Concluído"}</span>
       </p>
 
+      {e.bouts.length === 0 && (
+        <div className="mt-12">
+          <EmptyState title="Card ainda não anunciado">
+            O evento já está no calendário, mas nenhuma luta foi confirmada. As lutas aparecem aqui assim que forem
+            anunciadas, com a análise de cada uma.
+          </EmptyState>
+        </div>
+      )}
       {segments(e.bouts).map(([segment, bouts]) => (
         <section key={segment ?? "card"} className="mt-12">
           {segment && <h2 className="mb-3 text-sm font-semibold text-muted">{segmentLabel(segment)}</h2>}

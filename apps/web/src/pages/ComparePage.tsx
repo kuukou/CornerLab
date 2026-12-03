@@ -73,7 +73,7 @@ export function ComparePage() {
 
 function Comparison({ aId, bId }: { aId: string; bId: string }) {
   const pair = useData(() => Promise.all([api.fighter(aId), api.fighter(bId)]), `${aId}-${bId}`);
-  if (pair.status === "loading") return <div className="mt-14 h-96 animate-pulse rounded-md bg-raised" />;
+  if (pair.status === "loading") return <div className="mt-14 h-96 skeleton rounded-md" />;
   if (pair.status === "error")
     return (
       <div className="mt-14">

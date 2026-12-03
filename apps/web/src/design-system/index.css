@@ -92,7 +92,71 @@
   }
 }
 
+/* ---------------- movimento ----------------
+ * Regras (docs/design-system.md): uma transição de página, barras que crescem do centro,
+ * respostas a hover/clique. Nada pisca, nada entra sozinho em cada seção.
+ */
+@keyframes page-in {
+  from {
+    opacity: 0;
+    transform: translateY(6px);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+@keyframes shimmer {
+  from {
+    background-position: 120% 0;
+  }
+  to {
+    background-position: -20% 0;
+  }
+}
+@keyframes expand-in {
+  from {
+    opacity: 0;
+    transform: translateY(-4px);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+
 @layer utilities {
+  .animate-page {
+    animation: page-in var(--dur-slow) var(--ease-out) both;
+  }
+  .animate-expand {
+    animation: expand-in var(--dur-base) var(--ease-out) both;
+  }
+  .skeleton {
+    background: linear-gradient(90deg, var(--c-raised) 0%, var(--c-line-soft) 50%, var(--c-raised) 100%);
+    background-size: 220% 100%;
+    animation: shimmer 1.4s linear infinite;
+  }
+  .press {
+    transition:
+      transform var(--dur-fast) var(--ease-out),
+      background-color var(--dur-fast) var(--ease-out),
+      border-color var(--dur-fast) var(--ease-out),
+      color var(--dur-fast) var(--ease-out);
+  }
+  .press:active {
+    transform: scale(0.97);
+  }
+  /* Indica rolagem horizontal com um esmaecimento nas bordas, sem setas nem barras. */
+  .fade-x {
+    mask-image: linear-gradient(90deg, transparent 0, #000 12px, #000 calc(100% - 40px), transparent 100%);
+  }
+  .no-scrollbar {
+    scrollbar-width: none;
+  }
+  .no-scrollbar::-webkit-scrollbar {
+    display: none;
+  }
   /* Larguras do Archivo: o eixo wdth é parte da identidade (condensado para títulos e números). */
   .wdth-condensed {
     font-variation-settings: "wdth" 72;

@@ -1,4 +1,4 @@
-import type { ReactNode } from "react";
+import { useEffect, useState, type ReactNode } from "react";
 import { InfoTip } from "@/components/ui/InfoTip";
 import { KindTag } from "@/components/ui/primitives";
 import type { MetricDef } from "@/lib/metrics";
@@ -76,16 +76,30 @@ export function TaleOfTheTape({
         </div>
       </div>
       <div role="rowgroup">
-        {rows.map((row) => (
-          <TapeLine key={row.key} row={row} dense={dense} />
+        {rows.map((row, i) => (
+          <TapeLine key={row.key} row={row} dense={dense} index={i} />
         ))}
       </div>
     </div>
   );
 }
 
-function TapeLine({ row, dense }: { row: TapeRow; dense: boolean }) {
+function useMounted() {
+  const [mounted, setMounted] = useState(false);
+  useEffect(() => {
+    const id = requestAnimationFrame(() => setMounted(true));
+    return () => cancelAnimationFrame(id);
+  }, []);
+  return mounted;
+}
+
+function TapeLine({ row, dense, index }: { row: TapeRow; dense: boolean; index: number }) {
   const e = edgeOf(row);
+  const mounted = useMounted();
+  const barStyle = (v: number | null) => ({
+    width: `${mounted ? share(v, row.scaleMax) * 100 : 0}%`,
+    transitionDelay: `${Math.min(index, 12) * 35}ms`,
+  });
   const hasBars = row.scaleMax != null;
   const valueCls = (side: "a" | "b") =>
     `num wdth-condensed font-semibold leading-none ${dense ? "text-lg" : "text-xl sm:text-2xl"} ${
@@ -123,18 +137,18 @@ function TapeLine({ row, dense }: { row: TapeRow; dense: boolean }) {
           <div className="grid grid-cols-2 gap-px" aria-hidden="true">
             <div className="flex h-1.5 justify-end overflow-hidden rounded-l-full bg-line-soft">
               <span
-                className={`h-full rounded-l-full transition-[width] duration-300 ease-out ${
+                className={`h-full rounded-l-full transition-[width] duration-700 ease-out motion-reduce:transition-none ${
                   e === "b" ? "bg-side-a-soft" : "bg-side-a"
                 }`}
-                style={{ width: `${share(row.a, row.scaleMax) * 100}%` }}
+                style={barStyle(row.a)}
               />
             </div>
             <div className="flex h-1.5 overflow-hidden rounded-r-full bg-line-soft">
               <span
-                className={`h-full rounded-r-full transition-[width] duration-300 ease-out ${
+                className={`h-full rounded-r-full transition-[width] duration-700 ease-out motion-reduce:transition-none ${
                   e === "a" ? "bg-side-b-soft" : "bg-side-b"
                 }`}
-                style={{ width: `${share(row.b, row.scaleMax) * 100}%` }}
+                style={barStyle(row.b)}
               />
             </div>
           </div>

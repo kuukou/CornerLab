@@ -36,16 +36,72 @@ export function HomePage() {
   const recent = completed.filter((e) => e.id !== featured?.id).slice(0, 6);
 
   if (!featured) return <NoData />;
-  return <FeaturedEvent summary={featured} recent={recent} />;
+  return <FeaturedEvent summary={featured} recent={recent} upcoming={upcoming.filter((e) => e.id !== featured.id)} />;
 }
 
-function FeaturedEvent({ summary, recent }: { summary: EventSummary; recent: EventSummary[] }) {
+/** Faixa dos próximos eventos: datas grandes, nome e luta principal (ou card a definir). */
+function UpcomingStrip({ events }: { events: EventSummary[] }) {
+  if (!events.length) return null;
+  const month = new Intl.DateTimeFormat("pt-BR", { month: "short", timeZone: "UTC" });
+  return (
+    <section aria-labelledby="proximos" className="border-b border-line-soft">
+      <div className="container-page py-8">
+        <div className="mb-4 flex items-baseline justify-between">
+          <h2 id="proximos" className="text-sm font-semibold text-muted">
+            Depois deste
+          </h2>
+          <TextLink to="/eventos">Calendário completo</TextLink>
+        </div>
+        <ol className="no-scrollbar fade-x -mx-1 flex snap-x gap-3 overflow-x-auto px-1 pb-1">
+          {events.map((e) => {
+            const d = e.date ? new Date(`${e.date}T00:00:00Z`) : null;
+            return (
+              <li key={e.id} className="w-72 shrink-0 snap-start">
+                <Link
+                  to={`/eventos/${e.id}`}
+                  className="press group flex h-full gap-4 rounded-md border border-line-soft p-4 hover:border-line hover:bg-hover"
+                >
+                  <span className="w-11 shrink-0 text-center">
+                    <span className="block text-2xl font-bold leading-none num wdth-condensed">
+                      {d ? d.getUTCDate() : "—"}
+                    </span>
+                    <span className="mt-1 block text-xs text-faint">{d ? month.format(d).replace(".", "") : ""}</span>
+                  </span>
+                  <span className="min-w-0">
+                    <span className="line-clamp-2 text-sm font-medium leading-snug group-hover:text-text">{e.name}</span>
+                    <span className="mt-1 block truncate text-xs text-muted">
+                      {e.main ? `${e.main.a_name} vs ${e.main.b_name}` : "Card a definir"}
+                    </span>
+                    <span className="mt-1 block text-xs text-faint num">
+                      {e.bout_count ? `${e.bout_count} lutas anunciadas` : (e.location ?? "")}
+                    </span>
+                  </span>
+                </Link>
+              </li>
+            );
+          })}
+        </ol>
+      </div>
+    </section>
+  );
+}
+
+function FeaturedEvent({
+  summary,
+  recent,
+  upcoming,
+}: {
+  summary: EventSummary;
+  recent: EventSummary[];
+  upcoming: EventSummary[];
+}) {
   const event = useData(() => api.event(summary.id), `event-${summary.id}`);
   if (event.status === "loading") return <PageSkeleton />;
   if (event.status === "error") return <NoData />;
   return (
     <>
       <EventHero event={event.data} />
+      <UpcomingStrip events={upcoming} />
       <div className="container-page mt-20 grid gap-20 lg:grid-cols-[minmax(0,1fr)_20rem] lg:gap-16">
         <div className="min-w-0">
           <EventCard event={event.data} />
@@ -124,7 +180,7 @@ function EventHero({ event }: { event: FightEvent }) {
                   Um dos lutadores ainda não tem histórico no UFC na base, então não há comparação estatística.
                 </p>
               ) : (
-                <div className="h-80 animate-pulse rounded-md bg-raised" aria-hidden="true" />
+                <div className="h-80 skeleton rounded-md" aria-hidden="true" />
               )}
             </div>
 

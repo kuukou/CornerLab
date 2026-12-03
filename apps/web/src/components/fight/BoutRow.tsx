@@ -23,7 +23,7 @@ function Analysis({ a, b }: { a: string; b: string }) {
     () => Promise.all([api.fighter(a), api.fighter(b)]),
     `${a}-${b}`,
   );
-  if (pair.status === "loading") return <div className="h-72 animate-pulse rounded-md bg-raised" aria-hidden="true" />;
+  if (pair.status === "loading") return <div className="skeleton h-72 rounded-md" aria-hidden="true" />;
   if (pair.status === "error") return <p className="text-sm text-muted">Perfis indisponíveis no momento.</p>;
   return (
     <>
@@ -96,7 +96,7 @@ export function BoutRow({ bout, label }: { bout: Bout; label?: string }) {
             onClick={() => setOpen((v) => !v)}
             aria-expanded={open}
             aria-controls={panel}
-            className="inline-flex h-9 items-center gap-1.5 rounded-sm border border-line px-3 text-sm font-medium transition-colors hover:bg-hover"
+            className="press inline-flex h-9 items-center gap-1.5 rounded-sm border border-line px-3 text-sm font-medium hover:border-faint hover:bg-hover"
           >
             {open ? "Fechar análise" : "Ver análise"}
             <Icon name="chevronDown" size={16} className={`transition-transform duration-200 ${open ? "rotate-180" : ""}`} />
@@ -111,7 +111,7 @@ export function BoutRow({ bout, label }: { bout: Bout; label?: string }) {
         )}
       </div>
       {open && canAnalyze && (
-        <div id={panel} className="pb-8 pt-2 sm:px-2">
+        <div id={panel} className="animate-expand pb-8 pt-2 sm:px-2">
           <div className="mx-auto max-w-3xl">
             <Analysis a={bout.a_id!} b={bout.b_id!} />
           </div>

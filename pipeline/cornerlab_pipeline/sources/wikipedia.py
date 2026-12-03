@@ -36,9 +36,11 @@ WIKI_POLICY = HttpPolicy(
     accept_encoding="identity",
 )
 
-MONTHS = {m: i for i, m in enumerate(
-    ["january", "february", "march", "april", "may", "june", "july", "august",
-     "september", "october", "november", "december"], start=1)}
+_MONTH_NAMES = ["january", "february", "march", "april", "may", "june", "july", "august",
+                "september", "october", "november", "december"]
+MONTHS = {m: i for i, m in enumerate(_MONTH_NAMES, start=1)}
+MONTHS.update({m[:3]: i for i, m in enumerate(_MONTH_NAMES, start=1)})
+MONTHS["sept"] = 9
 
 
 class WikiFormatError(ValueError):
@@ -67,7 +69,9 @@ class WikiEvent:
 
     @property
     def url(self) -> str:
-        return ARTICLE.format(quote(self.title.replace(" ", "_")))
+        page, _, anchor = self.title.partition("#")
+        url = ARTICLE.format(quote(page.replace(" ", "_")))
+        return f"{url}#Scheduled_events" if anchor else url
 
 
 # ------------------------------------------------------------------ limpeza de wikitext
@@ -145,7 +149,8 @@ def parse_date(raw: str | None) -> date | None:
                   raw, re.I)
     if m:
         return date(int(m.group(1)), int(m.group(2)), int(m.group(3)))
-    t = strip_wiki(raw).lower().replace(",", " ")
+    raw = re.sub(r"\{\{\s*(?:dts|date|nowrap)\s*\|([^{}]*)\}\}", r"\1", raw, flags=re.I)
+    t = strip_wiki(raw).lower().replace(",", " ").replace(".", " ")
     m = re.search(r"([a-z]+)\s+(\d{1,2})\s+(\d{4})", t) or None
     if m and m.group(1) in MONTHS:
         return date(int(m.group(3)), MONTHS[m.group(1)], int(m.group(2)))
@@ -161,6 +166,51 @@ def _infobox_field(text: str, key: str) -> str | None:
 
 
 # ------------------------------------------------------------------ parsers
+
+@dataclass
+class ScheduledRow:
+    name: str
+    title: str | None  # página do evento, quando existe
+    date: date | None
+    venue: str | None
+    location: str | None
+
+
+def _scheduled_section(list_wikitext: str) -> str:
+    m = re.search(r"^==+\s*Scheduled events\s*==+\s*$", list_wikitext, re.M | re.I)
+    if not m:
+        raise WikiFormatError("seção 'Scheduled events' não encontrada")
+    rest = list_wikitext[m.end():]
+    nxt = re.search(r"^==[^=].*==\s*$", rest, re.M)
+    return rest[: nxt.start()] if nxt else rest
+
+
+def parse_scheduled_rows(list_wikitext: str) -> list[ScheduledRow]:
+    """Linhas da tabela 'Scheduled events': nome, página (se houver), data, local.
+    Inclui eventos anunciados que ainda não têm página nem card."""
+    rows: list[ScheduledRow] = []
+    for chunk in re.split(r"^\s*\|-.*$", _scheduled_section(list_wikitext), flags=re.M):
+        lines = [ln for ln in chunk.splitlines() if ln.strip().startswith("|") and not ln.strip().startswith("|}")]
+        cells: list[str] = []
+        for ln in lines:
+            body = ln.strip()[1:]
+            cells.extend(c.strip() for c in body.split("||"))
+        # descarta atributos de célula ("style=... | conteúdo")
+        cells = [c.split("|", 1)[1].strip() if re.match(r"^[a-z-]+\s*=", c) and "|" in c and "[[" not in c.split("|", 1)[0] else c
+                 for c in cells]
+        if len(cells) < 2:
+            continue
+        link = re.search(r"\[\[([^\]|#]+)(?:\|[^\]]*)?\]\]", cells[0])
+        name = strip_wiki(cells[0])
+        if not name.upper().startswith("UFC"):
+            continue
+        rows.append(ScheduledRow(
+            name=name, title=link.group(1).strip() if link else None, date=parse_date(cells[1]),
+            venue=strip_wiki(cells[2]) if len(cells) > 2 else None,
+            location=strip_wiki(cells[3]) if len(cells) > 3 else None,
+        ))
+    return rows
+
 
 def parse_scheduled_titles(list_wikitext: str) -> list[str]:
     """Títulos das páginas de eventos na seção 'Scheduled events' da lista de eventos."""
@@ -222,14 +272,30 @@ def fetch_wikitext(client: SafeClient, title: str) -> tuple[str, int | None]:
     return text, parse.get("revid")
 
 
-def fetch_upcoming(client: SafeClient, today: date, max_events: int = 10) -> list[WikiEvent]:
-    list_text, _ = fetch_wikitext(client, LIST_PAGE)
+def fetch_upcoming(client: SafeClient, today: date, max_events: int = 14) -> list[WikiEvent]:
+    """Todos os eventos agendados da lista. Os que têm página trazem o card; os demais entram
+    com data e local, sem lutas ("card a definir")."""
+    list_text, list_rev = fetch_wikitext(client, LIST_PAGE)
+    rows = parse_scheduled_rows(list_text)
+    if not rows:  # tabela em formato inesperado: cai para os links da seção
+        rows = [ScheduledRow(name=t, title=t, date=None, venue=None, location=None)
+                for t in parse_scheduled_titles(list_text)]
+    rows.sort(key=lambda r: (r.date is None, r.date or date.max))
     events: list[WikiEvent] = []
-    for title in parse_scheduled_titles(list_text)[: max_events * 2]:
-        text, revid = fetch_wikitext(client, title)
-        ev = parse_event(title, text, revid)
-        if ev.completed or (ev.date and ev.date < today):
+    for row in rows:
+        if row.date and row.date < today:
             continue
+        if row.title:
+            text, revid = fetch_wikitext(client, row.title)
+            ev = parse_event(row.title, text, revid)
+            ev.date = ev.date or row.date
+            ev.venue = ev.venue or row.venue
+            ev.city = ev.city or row.location
+            if ev.completed:
+                continue
+        else:
+            ev = WikiEvent(title=LIST_PAGE + "#" + row.name, revid=list_rev, name=row.name,
+                           date=row.date, venue=row.venue, city=row.location)
         events.append(ev)
         if len(events) >= max_events:
             break

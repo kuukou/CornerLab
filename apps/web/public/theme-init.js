@@ -3,8 +3,8 @@
   var theme = "dark";
   try {
     var saved = localStorage.getItem("cornerlab:theme");
+    // Escuro é o padrão da marca; o claro vale só quando a pessoa escolhe no botão do topo.
     if (saved === "light" || saved === "dark") theme = saved;
-    else if (window.matchMedia("(prefers-color-scheme: light)").matches) theme = "light";
   } catch (e) {
     /* armazenamento indisponível: segue o padrão */
   }

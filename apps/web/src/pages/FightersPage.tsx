@@ -4,7 +4,7 @@ import { api } from "@/data/api";
 import type { FighterSummary } from "@/data/schema";
 import { useData } from "@/data/useData";
 import { ageFrom, fmt, stance, weightClass } from "@/lib/format";
-import { EmptyState, PageSkeleton } from "@/components/ui/primitives";
+import { ChipGroup, EmptyState, PageSkeleton, Segmented } from "@/components/ui/primitives";
 import { Icon } from "@/components/ui/Icon";
 import { NoData } from "./HomePage";
 
@@ -56,8 +56,14 @@ export function FightersPage() {
   if (state.status === "loading") return <PageSkeleton />;
   if (state.status === "error") return <NoData />;
 
-  const classes = [...new Set(state.data.map((f) => f.weight_class).filter((x): x is string => !!x))].sort((a, b) =>
-    weightClass(a).localeCompare(weightClass(b), "pt-BR"),
+  const ORDER = [
+    "Strawweight", "Flyweight", "Bantamweight", "Featherweight", "Lightweight", "Welterweight", "Middleweight",
+    "Light Heavyweight", "Heavyweight", "Women's Strawweight", "Women's Flyweight", "Women's Bantamweight",
+    "Women's Featherweight", "Catch Weight", "Open Weight",
+  ];
+  const rank = (c: string) => (ORDER.indexOf(c) === -1 ? 99 : ORDER.indexOf(c));
+  const classes = [...new Set(state.data.map((f) => f.weight_class).filter((x): x is string => !!x))].sort(
+    (a, b) => rank(a) - rank(b),
   );
 
   return (
@@ -68,49 +74,43 @@ export function FightersPage() {
         mais ativos recentemente aparecem primeiro.
       </p>
 
-      <div className="mt-10 flex flex-wrap items-center gap-3 border-b border-line pb-4">
-        <label className="flex h-10 min-w-[16rem] flex-1 items-center gap-2 rounded-sm border border-line bg-surface px-3 focus-within:border-text sm:flex-none">
-          <Icon name="search" size={16} className="text-faint" />
-          <span className="sr-only">Buscar por nome</span>
-          <input
-            type="search"
-            value={q}
-            maxLength={60}
-            onChange={(e) => update("q", e.target.value)}
-            placeholder="Buscar por nome ou apelido"
-            className="h-full flex-1 bg-transparent text-sm outline-none placeholder:text-faint"
-          />
-        </label>
-        <label className="flex h-10 items-center gap-2 text-sm text-muted">
-          <span>Categoria</span>
-          <select
+      <div className="sticky top-15 z-20 -mx-5 mt-10 border-b border-line bg-bg/90 px-5 pb-3 pt-3 backdrop-blur-md md:-mx-8 md:px-8">
+        <div className="flex flex-wrap items-center gap-3">
+          <label className="flex h-10 min-w-[16rem] flex-1 items-center gap-2 rounded-sm border border-line bg-surface px-3 transition-colors focus-within:border-text sm:max-w-sm">
+            <Icon name="search" size={16} className="text-faint" />
+            <span className="sr-only">Buscar por nome</span>
+            <input
+              type="search"
+              value={q}
+              maxLength={60}
+              onChange={(e) => update("q", e.target.value)}
+              placeholder="Buscar por nome ou apelido"
+              className="h-full flex-1 bg-transparent text-sm outline-none placeholder:text-faint"
+            />
+          </label>
+          <div className="ml-auto">
+            <Segmented
+              label="Ordenar por"
+              value={sort}
+              onChange={(v) => update("ordem", v === "recent" ? "" : v)}
+              options={SORTS.map((s) => ({ value: s.key, label: s.label }))}
+            />
+          </div>
+        </div>
+        <div className="mt-3">
+          <ChipGroup
+            label="Categoria"
             value={wc}
-            onChange={(e) => update("categoria", e.target.value)}
-            className="h-10 rounded-sm border border-line bg-surface px-2 text-sm text-text focus:border-text"
-          >
-            <option value="">Todas</option>
-            {classes.map((c) => (
-              <option key={c} value={c}>
-                {weightClass(c)}
-              </option>
-            ))}
-          </select>
-        </label>
-        <div className="ml-auto flex items-center gap-1 text-sm" role="group" aria-label="Ordenar por">
-          <span className="mr-1 text-faint">Ordenar</span>
-          {SORTS.map((s) => (
-            <button
-              key={s.key}
-              type="button"
-              aria-pressed={sort === s.key}
-              onClick={() => update("ordem", s.key === "recent" ? "" : s.key)}
-              className={`h-8 rounded-sm px-2.5 transition-colors ${
-                sort === s.key ? "bg-raised font-medium text-text" : "text-muted hover:text-text"
-              }`}
-            >
-              {s.label}
-            </button>
-          ))}
+            onChange={(v) => update("categoria", v)}
+            options={[
+              { value: "", label: "Todas", count: state.data.length },
+              ...classes.map((c) => ({
+                value: c,
+                label: weightClass(c),
+                count: state.data.filter((f) => f.weight_class === c).length,
+              })),
+            ]}
+          />
         </div>
       </div>
 
@@ -160,7 +160,7 @@ export function FightersPage() {
             <button
               type="button"
               onClick={() => setLimit({ key: viewKey, n: shown + 60 })}
-              className="mt-6 h-10 rounded-sm border border-line px-4 text-sm font-medium transition-colors hover:bg-hover"
+              className="press mt-6 h-10 rounded-sm border border-line px-4 text-sm font-medium hover:border-faint hover:bg-hover"
             >
               Mostrar mais lutadores
               <span className="ml-2 text-faint num">

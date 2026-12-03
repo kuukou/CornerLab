@@ -9,6 +9,7 @@ from cornerlab_pipeline.sources.wikipedia import (
     WikiFormatError,
     parse_date,
     parse_event,
+    parse_scheduled_rows,
     parse_scheduled_titles,
     strip_wiki,
 )
@@ -76,6 +77,48 @@ def test_parse_dates():
     assert parse_date("December 5, 2026") == date(2026, 12, 5)
     assert parse_date("5 December 2026") == date(2026, 12, 5)
     assert parse_date("") is None
+    assert parse_date("{{dts|Mar 6, 2027}}") == date(2027, 3, 6)
+    assert parse_date("Feb. 20, 2027") == date(2027, 2, 20)
+
+
+LIST_ROWS = """== Scheduled events ==
+{| class="wikitable sortable"
+! Event !! Date !! Venue !! Location !! Ref.
+|-
+|UFC Fight Night 300
+|{{dts|Mar 6, 2027}}
+|[[Meta Apex]]
+|[[Las Vegas, Nevada|Las Vegas]], Nevada, U.S.
+|<ref>x</ref>
+|-
+|[[UFC 337]]
+|Feb 20, 2027
+|[[Kia Center]]
+|[[Orlando, Florida|Orlando]], Florida, U.S.
+|
+|-
+|[[UFC Fight Night 295|UFC Fight Night: Adesanya vs. Kopylov]] || {{dts|2026|12|05}} || [[anb Arena]] || [[Riyadh]], Saudi Arabia ||
+|}
+"""
+
+
+def test_scheduled_rows_include_events_without_page():
+    rows = parse_scheduled_rows(LIST_ROWS)
+    assert [(r.name, r.title, r.date) for r in rows] == [
+        ("UFC Fight Night 300", None, date(2027, 3, 6)),
+        ("UFC 337", "UFC 337", date(2027, 2, 20)),
+        ("UFC Fight Night: Adesanya vs. Kopylov", "UFC Fight Night 295", date(2026, 12, 5)),
+    ]
+    assert rows[0].venue == "Meta Apex" and rows[0].location == "Las Vegas, Nevada, U.S."
+
+
+def test_event_without_card_is_kept():
+    from cornerlab_pipeline.sources.wikipedia import WikiEvent
+
+    tba = WikiEvent(title="List of UFC events#UFC Fight Night 300", revid=1, name="UFC Fight Night 300",
+                    date=date(2027, 3, 6), venue="Meta Apex", city="Las Vegas")
+    ev = build([tba], [], {}, NAMES)[0]
+    assert ev.bouts == [] and ev.source_url.endswith("List_of_UFC_events#Scheduled_events")
 
 
 def test_scheduled_titles():
