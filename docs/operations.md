@@ -4,7 +4,7 @@
 
 | Rotina | Quando | Workflow |
 | --- | --- | --- |
-| Coleta e publicação | Diário 09:17 UTC; domingo 05:17 UTC (pós-evento) | `data-refresh.yml` |
+| Carga do espelho no banco e publicação | Diário 09:17 UTC (sem mudança na fonte, sem commit) | `data-refresh.yml` |
 | Deploy Cloudflare Pages | Push em `main`; após coleta bem-sucedida; manual (exige segredos) | `deploy.yml` |
 | Deploy GitHub Pages | Push em `main`; após coleta bem-sucedida; manual | `pages.yml` |
 | Testes, auditorias, RLS | Todo push e PR | `ci.yml` |
@@ -72,6 +72,12 @@ A fonte respondeu com verificação anti-robô. Não há o que reexecutar: o sna
 
 **Coleta encerrou com código 6 ("Estrutura da fonte mudou")**
 Layout novo na lista de eventos. Atualize os seletores em `sources/ufcstats.py` e adicione o HTML real como teste.
+
+**Corrigir uma luta em quarentena por nome ambíguo**
+Confira na página da luta no UFCStats qual atleta é o certo e adicione uma linha em `data/overrides/fighter_links.csv` (`fight_id,fighter_name,fighter_id,justificativa`). A correção entra na próxima carga e fica registrada no Git.
+
+**Atualizar o site logo após uma carga**
+Com o segredo `CLOUDFLARE_DEPLOY_HOOK` configurado, o workflow dispara o build da Cloudflare sozinho. Sem ele, use Cloudflare → projeto cornerlab → Deployments → "Retry deployment".
 
 **Muitos itens em quarentena**
 Provável mudança de layout no UFCStats. Rode localmente com `--save-raw`, compare o HTML com os seletores em `sources/ufcstats.py`.

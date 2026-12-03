@@ -1,0 +1,170 @@
+"""Exporta o banco (SQLite) para o snapshot público (contrato em models.py).
+
+Médias de carreira são RECALCULADAS a partir das estatísticas por round, com as mesmas
+definições do UFCStats (ver docs/methodology.md). Lutas sem duração conhecida ou sem
+estatísticas ficam fora das médias por minuto, mas continuam no histórico.
+"""
+
+from __future__ import annotations
+
+import sqlite3
+from collections import defaultdict
+from datetime import UTC, date, datetime
+from pathlib import Path
+
+from .db import connect
+from .metrics import derive
+from .models import Bout, BoutResult, CareerStats, Event, FighterProfile, Provenance
+from .publish import MIRROR_SOURCE, Snapshot
+
+UFCSTATS_FIGHTER = "https://www.ufcstats.com/fighter-details/{}"
+UFCSTATS_EVENT = "https://www.ufcstats.com/event-details/{}"
+
+_RECORD_KEY = {"win": "wins", "loss": "losses", "draw": "draws", "nc": "no_contests"}
+_SUM_COLS = ("kd", "sig_l", "sig_a", "td_l", "td_a", "sub_att")
+
+
+def _ratio(num: float, den: float, digits: int = 4) -> float | None:
+    return None if den <= 0 else round(num / den, digits)
+
+
+def career_from_totals(rows: list[dict]) -> dict[str, float | None]:
+    """rows: uma entrada por luta com totais do lutador ('me_*'), do adversário ('op_*')
+    e a duração em segundos. Só lutas com estatística e duração entram."""
+    usable = [r for r in rows if r["duration_s"] and r["me_sig_a"] is not None]
+    minutes = sum(r["duration_s"] for r in usable) / 60
+    if minutes <= 0:
+        return {k: None for k in CareerStats.model_fields}
+    s = lambda k: sum(r[k] or 0 for r in usable)  # noqa: E731
+    def per_min(v: float) -> float:
+        return round(v / minutes, 2)
+    def per15(v: float) -> float:
+        return round(v / minutes * 15, 2)
+    op_sig_a, op_td_a = s("op_sig_a"), s("op_td_a")
+    return {
+        "sig_strikes_landed_per_min": per_min(s("me_sig_l")),
+        "sig_strike_accuracy": _ratio(s("me_sig_l"), s("me_sig_a"), 2),
+        "sig_strikes_absorbed_per_min": per_min(s("op_sig_l")),
+        "sig_strike_defense": (None if op_sig_a <= 0
+                               else round(1 - s("op_sig_l") / op_sig_a, 2)),
+        "takedowns_per_15": per15(s("me_td_l")),
+        "takedown_accuracy": _ratio(s("me_td_l"), s("me_td_a"), 2),
+        "takedown_defense": (None if op_td_a <= 0 else round(1 - s("op_td_l") / op_td_a, 2)),
+        "submissions_per_15": per15(s("me_sub_att")),
+    }
+
+
+def _totals(con: sqlite3.Connection) -> dict[tuple[str, str], dict[str, int | None]]:
+    cols = ", ".join(f"sum({c}) as {c}" for c in _SUM_COLS)
+    out: dict[tuple[str, str], dict[str, int | None]] = {}
+    q = f"select bout_id, fighter_id, {cols} from round_stats group by bout_id, fighter_id"  # noqa: S608
+    for r in con.execute(q):
+        out[(r["bout_id"], r["fighter_id"])] = {c: r[c] for c in _SUM_COLS}
+    return out
+
+
+def _main_weight_class(rows: list[sqlite3.Row]) -> str | None:
+    for r in rows:  # mais recente primeiro
+        if r["weight_class"] and r["weight_class"] not in ("Catch Weight", "Open Weight"):
+            return r["weight_class"]
+    return rows[0]["weight_class"] if rows else None
+
+
+def export(db_path: Path) -> Snapshot:
+    con = connect(db_path, readonly=True)
+    try:
+        last_load = con.execute("select * from loads order by id desc limit 1").fetchone()
+        revision = last_load["revision"] if last_load else None
+        collected = (datetime.fromisoformat(last_load["loaded_at"]) if last_load
+                     else datetime.now(UTC))
+        quarantined = [f"{r['entity']}:{r['key']}:{r['reason']}"[:200] for r in con.execute(
+            "select entity, key, reason from quarantine where load_id = ?",
+            (last_load["id"] if last_load else -1,))]
+
+        events = {r["id"]: r for r in con.execute("select * from events")}
+        fighters = {r["id"]: r for r in con.execute("select * from fighters")}
+        totals = _totals(con)
+        bouts = list(con.execute(
+            "select b.*, e.date as event_date, e.name as event_name from bouts b "
+            "join events e on e.id = b.event_id order by e.date desc, b.bout_order"))
+
+        by_fighter: dict[str, list[sqlite3.Row]] = defaultdict(list)
+        by_event: dict[str, list[sqlite3.Row]] = defaultdict(list)
+        for b in bouts:
+            by_fighter[b["a_id"]].append(b)
+            by_fighter[b["b_id"]].append(b)
+            by_event[b["event_id"]].append(b)
+
+        profiles: list[FighterProfile] = []
+        for fid, rows in by_fighter.items():
+            f = fighters[fid]
+            fights, career_rows = [], []
+            rec = {"wins": 0, "losses": 0, "draws": 0, "no_contests": 0}
+            for b in rows:
+                opp = b["b_id"] if b["a_id"] == fid else b["a_id"]
+                if b["outcome"] == "win":
+                    outcome = "win" if b["winner_id"] == fid else "loss"
+                else:
+                    outcome = b["outcome"]
+                rec[_RECORD_KEY[outcome]] += 1
+                me = totals.get((b["id"], fid))
+                op = totals.get((b["id"], opp))
+                has = me is not None and op is not None
+                fights.append({
+                    "fight_id": b["id"], "event_id": b["event_id"], "event_name": b["event_name"],
+                    "date": date.fromisoformat(b["event_date"]) if b["event_date"] else None,
+                    "opponent_id": opp, "opponent_name": fighters[opp]["name"],
+                    "outcome": outcome, "method": b["method"], "method_detail": b["method_detail"],
+                    "round": b["end_round"], "time": b["end_time"],
+                    "knockdowns": me["kd"] if has else None,
+                    "knockdowns_against": op["kd"] if has else None,
+                    "sig_strikes": me["sig_l"] if has else None,
+                    "sig_strikes_against": op["sig_l"] if has else None,
+                    "takedowns": me["td_l"] if has else None,
+                    "takedowns_against": op["td_l"] if has else None,
+                    "sub_attempts": me["sub_att"] if has else None,
+                    "sub_attempts_against": op["sub_att"] if has else None,
+                })
+                if has:
+                    career_rows.append({
+                        "duration_s": b["duration_s"],
+                        **{f"me_{k}": v for k, v in me.items()},
+                        **{f"op_{k}": v for k, v in op.items()},
+                    })
+            career = career_from_totals(career_rows)
+            raw = {"fights": fights, "career": career}
+            profiles.append(FighterProfile(
+                id=fid, name=f["name"], nickname=f["nickname"], record=rec, record_scope="ufc",
+                last_fight_date=fights[0]["date"] if fights else None,
+                weight_class=_main_weight_class(rows), height_cm=f["height_cm"],
+                reach_cm=f["reach_cm"], stance=f["stance"],
+                date_of_birth=date.fromisoformat(f["dob"]) if f["dob"] else None,
+                weight_kg=f["weight_kg"], career=career, fights=fights, derived=derive(raw),
+                provenance=Provenance(source_id="ufcstats_mirror",
+                                      source_url=UFCSTATS_FIGHTER.format(fid),
+                                      collected_at=collected),
+            ))
+
+        out_events: list[Event] = []
+        for eid, e in events.items():
+            out_events.append(Event(
+                id=eid, name=e["name"],
+                date=date.fromisoformat(e["date"]) if e["date"] else None,
+                location=e["location"], status=e["status"],
+                bouts=[Bout(
+                    id=b["id"], order=b["bout_order"], weight_class=b["weight_class"],
+                    title_fight=bool(b["title_fight"]), a_id=b["a_id"],
+                    a_name=fighters[b["a_id"]]["name"], b_id=b["b_id"],
+                    b_name=fighters[b["b_id"]]["name"],
+                    result=BoutResult(winner_id=b["winner_id"], outcome=b["outcome"],
+                                      method=b["method"], method_detail=b["method_detail"],
+                                      round=b["end_round"], time=b["end_time"]),
+                ) for b in sorted(by_event[eid], key=lambda r: r["bout_order"])],
+                provenance=Provenance(source_id="ufcstats_mirror",
+                                      source_url=UFCSTATS_EVENT.format(eid),
+                                      collected_at=collected),
+            ))
+    finally:
+        con.close()
+    return Snapshot(fighters=profiles, events=out_events, quarantined=quarantined,
+                    source=MIRROR_SOURCE, revision=revision)

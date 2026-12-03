@@ -21,14 +21,14 @@ export interface MetricDef {
   scaleMax?: number;
 }
 
-export const METRICS: MetricDef[] = [
+const BASE_METRICS: MetricDef[] = [
   {
     key: "slpm",
     label: "Golpes significativos conectados por minuto",
     short: "Golpes conectados / min",
     description:
-      "Média de golpes significativos acertados por minuto de luta no UFC, conforme o UFCStats. Volume alto não significa, sozinho, striking superior: depende de adversários e precisão.",
-    kind: "objective",
+      "Golpes significativos acertados por minuto de luta no UFC. Volume alto não significa, sozinho, striking superior: depende de adversários e precisão.",
+    kind: "derived",
     higherIsBetter: true,
     format: fmt.dec2,
     get: (f) => f.career.sig_strikes_landed_per_min,
@@ -39,7 +39,7 @@ export const METRICS: MetricDef[] = [
     label: "Precisão de golpes significativos",
     short: "Precisão no striking",
     description: "Percentual dos golpes significativos tentados que conectaram.",
-    kind: "objective",
+    kind: "derived",
     higherIsBetter: true,
     format: fmt.pct,
     get: (f) => f.career.sig_strike_accuracy,
@@ -50,7 +50,7 @@ export const METRICS: MetricDef[] = [
     label: "Golpes significativos absorvidos por minuto",
     short: "Golpes absorvidos / min",
     description: "Média de golpes significativos recebidos por minuto. Aqui, menor é melhor.",
-    kind: "objective",
+    kind: "derived",
     higherIsBetter: false,
     format: fmt.dec2,
     get: (f) => f.career.sig_strikes_absorbed_per_min,
@@ -61,7 +61,7 @@ export const METRICS: MetricDef[] = [
     label: "Defesa de golpes significativos",
     short: "Defesa no striking",
     description: "Percentual dos golpes significativos do adversário que não conectaram.",
-    kind: "objective",
+    kind: "derived",
     higherIsBetter: true,
     format: fmt.pct,
     get: (f) => f.career.sig_strike_defense,
@@ -84,7 +84,7 @@ export const METRICS: MetricDef[] = [
     label: "Quedas por 15 minutos",
     short: "Quedas / 15 min",
     description: "Média de quedas conectadas a cada 15 minutos de luta.",
-    kind: "objective",
+    kind: "derived",
     higherIsBetter: true,
     format: fmt.dec2,
     get: (f) => f.career.takedowns_per_15,
@@ -95,7 +95,7 @@ export const METRICS: MetricDef[] = [
     label: "Precisão de quedas",
     short: "Precisão de quedas",
     description: "Percentual das tentativas de queda que foram bem-sucedidas.",
-    kind: "objective",
+    kind: "derived",
     higherIsBetter: true,
     format: fmt.pct,
     get: (f) => f.career.takedown_accuracy,
@@ -106,7 +106,7 @@ export const METRICS: MetricDef[] = [
     label: "Defesa de quedas",
     short: "Defesa de quedas",
     description: "Percentual das tentativas de queda do adversário que foram defendidas.",
-    kind: "objective",
+    kind: "derived",
     higherIsBetter: true,
     format: fmt.pct,
     get: (f) => f.career.takedown_defense,
@@ -117,7 +117,7 @@ export const METRICS: MetricDef[] = [
     label: "Tentativas de finalização por 15 minutos",
     short: "Finalizações tentadas / 15 min",
     description: "Média de tentativas de finalização a cada 15 minutos de luta.",
-    kind: "objective",
+    kind: "derived",
     higherIsBetter: true,
     format: fmt.dec2,
     get: (f) => f.career.submissions_per_15,
@@ -136,6 +136,16 @@ export const METRICS: MetricDef[] = [
     scaleMax: 1,
   },
 ];
+
+/** Nota comum às médias de carreira, exibida junto da explicação de cada métrica. */
+export const CAREER_NOTE =
+  "Calculado pelo CornerLab a partir das estatísticas oficiais por round, com a mesma definição usada pelo UFCStats.";
+
+const CAREER_KEYS = new Set(["slpm", "acc", "sapm", "sdef", "td", "tdacc", "tddef", "sub"]);
+
+export const METRICS: MetricDef[] = BASE_METRICS.map((m) =>
+  CAREER_KEYS.has(m.key) ? { ...m, description: `${m.description} ${CAREER_NOTE}` } : m,
+);
 
 export const metricByKey = Object.fromEntries(METRICS.map((m) => [m.key, m])) as Record<string, MetricDef>;
 

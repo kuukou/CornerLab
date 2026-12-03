@@ -1,9 +1,11 @@
 import { z } from "zod";
 import {
   EventSchema,
+  EventSummarySchema,
   FighterProfileSchema,
   FighterSummarySchema,
   ManifestSchema,
+  type EventSummary,
   type FightEvent,
   type FighterProfile,
   type FighterSummary,
@@ -43,7 +45,11 @@ async function load<T>(path: string, schema: z.ZodType<T>): Promise<T> {
 
 export const api = {
   manifest: (): Promise<Manifest> => load("manifest.json", ManifestSchema),
-  events: (): Promise<FightEvent[]> => load("events.json", z.array(EventSchema)),
+  events: (): Promise<EventSummary[]> => load("events.json", z.array(EventSummarySchema)),
+  event: (id: string): Promise<FightEvent> => {
+    if (!/^[0-9a-f]{16}$/.test(id)) return Promise.reject(new DataUnavailableError(id, 404));
+    return load(`events/${id}.json`, EventSchema);
+  },
   fighters: (): Promise<FighterSummary[]> => load("fighters/index.json", z.array(FighterSummarySchema)),
   fighter: (id: string): Promise<FighterProfile> => {
     if (!/^[0-9a-f]{16}$/.test(id)) return Promise.reject(new DataUnavailableError(id, 404));

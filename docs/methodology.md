@@ -11,6 +11,25 @@
 
 Regras: ausência é `null` e aparece como "—"; nada é imputado; toda média mostra o tamanho da amostra por perto.
 
+## Médias de carreira (recalculadas)
+
+Calculadas pelo CornerLab a partir das estatísticas por round, só com lutas no UFC que têm estatística e duração conhecida (`pipeline/cornerlab_pipeline/export.py`). Mesmas definições do UFCStats:
+
+| Métrica | Fórmula |
+| --- | --- |
+| Golpes conectados/min | golpes significativos acertados ÷ minutos de luta |
+| Precisão no striking | acertados ÷ tentados |
+| Golpes absorvidos/min | acertados pelo adversário ÷ minutos |
+| Defesa no striking | 1 − acertados pelo adversário ÷ tentados pelo adversário |
+| Quedas/15 min | quedas conectadas ÷ minutos × 15 |
+| Precisão de quedas | quedas conectadas ÷ tentadas |
+| Defesa de quedas | 1 − quedas do adversário ÷ tentativas do adversário |
+| Finalizações tentadas/15 min | tentativas ÷ minutos × 15 |
+
+Minutos de luta = rounds completos pela duração do formato (ex.: 3 × 5 min) + tempo do round final. Conferência na carga inicial: Khabib Nurmagomedov 4,10 / 48% / 1,75 / 65% / 5,32 quedas — idêntico ao UFCStats. Pequenas diferenças em outros atletas vêm de lutas sem estatística ou formato sem limite de tempo, que ficam fora das médias.
+
+Uma linha de round inválida descarta todas as estatísticas daquela luta: média nunca usa luta parcial.
+
 ## Indicadores da fase 1
 
 Implementação: `pipeline/cornerlab_pipeline/metrics.py` (gravado no snapshot) e `apps/web/src/lib/metrics.ts` (catálogo de exibição).

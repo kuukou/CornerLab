@@ -60,7 +60,7 @@ export function FighterLink({ id, children, className = "" }: { id: string; chil
           <span className="block text-sm font-semibold text-text">{summary.name}</span>
           {summary.nickname && <span className="block text-xs text-muted">“{summary.nickname}”</span>}
           <span className="mt-3 grid grid-cols-2 gap-x-3 gap-y-1.5 text-xs">
-            <span className="text-faint">Cartel</span>
+            <span className="text-faint">{summary.record_scope === "ufc" ? "Cartel no UFC" : "Cartel"}</span>
             <span className="num text-text">{fmt.record(summary.record)}</span>
             <span className="text-faint">Categoria</span>
             <span className="text-text">{weightClass(summary.weight_class)}</span>

@@ -10,7 +10,7 @@ const isoDate = z.string().regex(/^\d{4}-\d{2}-\d{2}$/).nullable();
 const outcome = z.enum(["win", "loss", "draw", "nc"]);
 
 export const ProvenanceSchema = z.object({
-  source_id: z.enum(["ufcstats", "fixture"]),
+  source_id: z.enum(["ufcstats", "ufcstats_mirror", "fixture"]),
   source_url: z.string().nullable(),
   collected_at: z.string(),
   content_sha256: z.string().nullable(),
@@ -74,6 +74,8 @@ export const FighterSummarySchema = z.object({
   name: z.string(),
   nickname: z.string().nullable(),
   record: RecordSchema,
+  record_scope: z.enum(["professional", "ufc"]).default("professional"),
+  last_fight_date: isoDate.optional().default(null),
   weight_class: z.string().nullable(),
   height_cm: z.number().nullable(),
   reach_cm: z.number().nullable(),
@@ -89,6 +91,15 @@ export const FighterProfileSchema = FighterSummarySchema.extend({
   provenance: ProvenanceSchema,
 });
 
+const BoutResultSchema = z.object({
+  winner_id: id.nullable(),
+  outcome: z.enum(["win", "draw", "nc"]),
+  method: z.string().nullable(),
+  method_detail: z.string().nullable(),
+  round: z.number().int().nullable(),
+  time: z.string().nullable(),
+});
+
 export const BoutSchema = z.object({
   id,
   order: z.number().int(),
@@ -98,16 +109,7 @@ export const BoutSchema = z.object({
   a_name: z.string(),
   b_id: id,
   b_name: z.string(),
-  result: z
-    .object({
-      winner_id: id.nullable(),
-      outcome: z.enum(["win", "draw", "nc"]),
-      method: z.string().nullable(),
-      method_detail: z.string().nullable(),
-      round: z.number().int().nullable(),
-      time: z.string().nullable(),
-    })
-    .nullable(),
+  result: BoutResultSchema.nullable(),
 });
 
 export const EventSchema = z.object({
@@ -120,6 +122,26 @@ export const EventSchema = z.object({
   provenance: ProvenanceSchema,
 });
 
+export const EventSummarySchema = z.object({
+  id,
+  name: z.string(),
+  date: isoDate,
+  location: z.string().nullable(),
+  status: z.enum(["upcoming", "completed"]),
+  bout_count: z.number().int().min(0),
+  main: z
+    .object({
+      a_id: id,
+      a_name: z.string(),
+      b_id: id,
+      b_name: z.string(),
+      weight_class: z.string().nullable(),
+      title_fight: z.boolean(),
+      result: BoutResultSchema.nullable(),
+    })
+    .nullable(),
+});
+
 export const ManifestSchema = z.object({
   schema_version: z.string(),
   generated_at: z.string(),
@@ -128,6 +150,7 @@ export const ManifestSchema = z.object({
   counts: z.record(z.string(), z.number()),
   files: z.record(z.string(), z.string()),
   quarantined: z.array(z.string()),
+  source_revision: z.string().nullable().optional(),
 });
 
 export type Provenance = z.infer<typeof ProvenanceSchema>;
@@ -137,5 +160,6 @@ export type FighterSummary = z.infer<typeof FighterSummarySchema>;
 export type FighterProfile = z.infer<typeof FighterProfileSchema>;
 export type Bout = z.infer<typeof BoutSchema>;
 export type FightEvent = z.infer<typeof EventSchema>;
+export type EventSummary = z.infer<typeof EventSummarySchema>;
 export type Manifest = z.infer<typeof ManifestSchema>;
 export type Outcome = z.infer<typeof outcome>;

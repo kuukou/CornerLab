@@ -1,6 +1,6 @@
 import { Link } from "react-router";
 import { api } from "@/data/api";
-import type { FightEvent, FighterProfile } from "@/data/schema";
+import type { Bout, EventSummary, FightEvent, FighterProfile } from "@/data/schema";
 import { useData } from "@/data/useData";
 import { daysUntil, fmt, method, weightClass } from "@/lib/format";
 import { MatchupTape } from "@/components/tape/MatchupTape";
@@ -24,50 +24,72 @@ function countdown(iso: string | null) {
 }
 
 export function HomePage() {
-  const events = useData(api.events, "events");
+  const index = useData(api.events, "events");
 
-  if (events.status === "loading") return <PageSkeleton />;
-  if (events.status === "error") return <NoData />;
+  if (index.status === "loading") return <PageSkeleton />;
+  if (index.status === "error") return <NoData />;
 
-  const upcoming = events.data
+  const upcoming = index.data
     .filter((e) => e.status === "upcoming")
     .sort((x, y) => (x.date ?? "").localeCompare(y.date ?? ""));
-  const next = upcoming[0];
-  const recent = events.data.filter((e) => e.status === "completed").slice(0, 5);
+  const completed = index.data.filter((e) => e.status === "completed");
+  const featured = upcoming[0] ?? completed[0];
+  const recent = completed.filter((e) => e.id !== featured?.id).slice(0, 6);
 
+  if (!featured) return <NoData />;
+  return <FeaturedEvent summary={featured} recent={recent} />;
+}
+
+function FeaturedEvent({ summary, recent }: { summary: EventSummary; recent: EventSummary[] }) {
+  const event = useData(() => api.event(summary.id), `event-${summary.id}`);
+  if (event.status === "loading") return <PageSkeleton />;
+  if (event.status === "error") return <NoData />;
   return (
     <>
-      {next ? <NextEventHero event={next} /> : <NoUpcoming />}
+      <EventHero event={event.data} />
       <div className="container-page mt-20 grid gap-20 lg:grid-cols-[minmax(0,1fr)_20rem] lg:gap-16">
         <div className="min-w-0">
-          {next && <EventCard event={next} />}
+          <EventCard event={event.data} />
           {recent.length > 0 && <RecentResults events={recent} />}
         </div>
-        <aside className="min-w-0">{next && <CardInsights event={next} />}</aside>
+        <aside className="min-w-0">
+          <CardInsights event={event.data} />
+        </aside>
       </div>
     </>
   );
 }
 
-function NextEventHero({ event }: { event: FightEvent }) {
+function resultLine(b: Bout): string | null {
+  const r = b.result;
+  if (!r) return null;
+  const winner = r.winner_id === b.a_id ? b.a_name : r.winner_id === b.b_id ? b.b_name : null;
+  const head = winner ? `${winner} venceu` : r.outcome === "draw" ? "Empate" : "Sem resultado";
+  const how = r.method ? ` por ${method(r.method).toLowerCase()}` : "";
+  const when = r.round ? `, round ${r.round}${r.time ? ` (${r.time})` : ""}` : "";
+  return head + how + when;
+}
+
+function EventHero({ event }: { event: FightEvent }) {
   const main = event.bouts[0];
+  const upcoming = event.status === "upcoming";
   const key = main ? `${main.a_id}-${main.b_id}` : "none";
   const pair = useData<[FighterProfile, FighterProfile] | null>(
     () => (main ? Promise.all([api.fighter(main.a_id), api.fighter(main.b_id)]) : Promise.resolve(null)),
     key,
   );
-  const when = countdown(event.date);
+  const when = upcoming ? countdown(event.date) : null;
 
   return (
-    <section aria-labelledby="proximo-evento" className="border-b border-line-soft">
+    <section aria-labelledby="evento-destaque" className="border-b border-line-soft">
       <div className="container-page pb-14 pt-12 sm:pt-16">
         <div className="flex flex-wrap items-baseline gap-x-5 gap-y-1 text-sm text-muted">
-          <span className="font-medium text-accent">Próximo evento</span>
+          <span className="font-medium text-accent">{upcoming ? "Próximo evento" : "Último evento"}</span>
           <span className="first-letter:uppercase">{fmt.dateLong(event.date)}</span>
           {event.location && <span>{event.location}</span>}
           {when && <span className="num text-text">{when}</span>}
         </div>
-        <h1 id="proximo-evento" className="mt-3 text-lg font-medium text-muted wdth-semi">
+        <h1 id="evento-destaque" className="mt-3 text-lg font-medium text-muted wdth-semi">
           <Link to={`/eventos/${event.id}`} className="hover:text-text">
             {event.name}
           </Link>
@@ -90,13 +112,19 @@ function NextEventHero({ event }: { event: FightEvent }) {
               </span>
             </div>
             <div className="mt-4 text-center text-sm text-muted">
-              <span>
-                {weightClass(main.weight_class)}
-                {main.title_fight && ", disputa de cinturão"}
-              </span>
+              {weightClass(main.weight_class)}
+              {main.title_fight && ", disputa de cinturão"}
             </div>
+            {!upcoming && resultLine(main) && (
+              <p className="mt-2 text-center text-md font-medium">{resultLine(main)}</p>
+            )}
 
             <div className="mx-auto mt-12 max-w-3xl">
+              {!upcoming && (
+                <p className="mb-4 text-center text-xs text-faint">
+                  Números de carreira no UFC atualizados até o snapshot mais recente, incluindo esta luta.
+                </p>
+              )}
               {pair.status === "ready" && pair.data ? (
                 <MatchupTape a={pair.data[0]} b={pair.data[1]} variant="compact" />
               ) : pair.status === "error" ? (
@@ -125,7 +153,11 @@ function EventCard({ event }: { event: FightEvent }) {
       <SectionHeader
         id="card"
         title="Card do evento"
-        description="Ordem divulgada pela fonte, da luta principal para as preliminares."
+        description={
+          event.status === "upcoming"
+            ? "Ordem divulgada pela fonte, da luta principal para as preliminares."
+            : "Resultados oficiais, da luta principal para as preliminares."
+        }
         action={<TextLink to={`/eventos/${event.id}`}>Página do evento</TextLink>}
       />
       <ol className="border-t border-line">
@@ -143,10 +175,17 @@ function EventCard({ event }: { event: FightEvent }) {
                 </>
               )}
             </span>
-            <span className="flex min-w-0 flex-wrap items-baseline gap-x-3 gap-y-0.5 text-base font-medium">
-              <FighterLink id={b.a_id}>{b.a_name}</FighterLink>
-              <span className="text-xs font-normal text-faint">vs</span>
-              <FighterLink id={b.b_id}>{b.b_name}</FighterLink>
+            <span className="min-w-0">
+              <span className="flex flex-wrap items-baseline gap-x-3 gap-y-0.5 text-base font-medium">
+                <FighterLink id={b.a_id} className={b.result?.winner_id && b.result.winner_id !== b.a_id ? "text-muted" : ""}>
+                  {b.a_name}
+                </FighterLink>
+                <span className="text-xs font-normal text-faint">vs</span>
+                <FighterLink id={b.b_id} className={b.result?.winner_id && b.result.winner_id !== b.b_id ? "text-muted" : ""}>
+                  {b.b_name}
+                </FighterLink>
+              </span>
+              {b.result && <span className="mt-0.5 block text-xs text-faint">{resultLine(b)}</span>}
             </span>
             <Link
               to={`/comparar?a=${b.a_id}&b=${b.b_id}`}
@@ -161,13 +200,13 @@ function EventCard({ event }: { event: FightEvent }) {
   );
 }
 
-function RecentResults({ events }: { events: FightEvent[] }) {
+function RecentResults({ events }: { events: EventSummary[] }) {
   return (
     <section aria-labelledby="resultados" className="mt-20">
-      <SectionHeader id="resultados" title="Resultados recentes" action={<TextLink to="/eventos">Todos os eventos</TextLink>} />
+      <SectionHeader id="resultados" title="Eventos anteriores" action={<TextLink to="/eventos">Todos os eventos</TextLink>} />
       <ul className="border-t border-line">
         {events.map((e) => {
-          const main = e.bouts[0];
+          const main = e.main;
           const winner = main?.result?.winner_id
             ? main.result.winner_id === main.a_id
               ? main.a_name
@@ -199,25 +238,12 @@ function RecentResults({ events }: { events: FightEvent[] }) {
   );
 }
 
-function NoUpcoming() {
-  return (
-    <div className="container-page pt-14">
-      <EmptyState title="Nenhum evento futuro publicado">
-        Assim que a próxima coleta encontrar um card anunciado, ele aparece aqui com a comparação da luta principal.
-      </EmptyState>
-    </div>
-  );
-}
-
 export function NoData() {
   return (
     <div className="container-page pt-16">
       <h1 className="mb-6 text-3xl font-bold tracking-tight wdth-condensed">CornerLab</h1>
-      <EmptyState title="Os dados ainda não foram publicados">
-        A interface está pronta, mas nenhum snapshot validado foi publicado neste ambiente. A primeira coleta roda
-        pelo workflow <span className="font-medium text-text">Data refresh</span> no GitHub Actions. Em
-        desenvolvimento, use <span className="font-medium text-text">npm run dev:fixtures</span> para ver a
-        interface com dados de demonstração.
+      <EmptyState title="Os dados não estão disponíveis agora">
+        Nenhum snapshot validado foi publicado nesta versão do site. Tente novamente mais tarde.
       </EmptyState>
     </div>
   );

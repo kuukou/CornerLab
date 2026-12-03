@@ -25,7 +25,7 @@ class Strict(BaseModel):
 
 
 class Provenance(Strict):
-    source_id: Literal["ufcstats", "fixture"]
+    source_id: Literal["ufcstats", "ufcstats_mirror", "fixture"]
     source_url: str | None = None
     collected_at: dt.datetime
     content_sha256: str | None = Field(default=None, pattern=r"^[0-9a-f]{64}$")
@@ -93,6 +93,9 @@ class FighterSummary(Strict):
     name: str = Field(min_length=1, max_length=120)
     nickname: str | None = Field(default=None, max_length=120)
     record: Record
+    # "ufc": cartel calculado só com lutas no UFC; "professional": cartel de carreira da fonte.
+    record_scope: Literal["professional", "ufc"] = "professional"
+    last_fight_date: dt.date | None = None
     weight_class: str | None = None
     height_cm: float | None = Field(default=None, ge=140, le=230)
     reach_cm: float | None = Field(default=None, ge=130, le=240)
@@ -169,6 +172,39 @@ class Event(Strict):
         return v
 
 
+class MainBout(Strict):
+    a_id: str = Field(pattern=ID_PATTERN)
+    a_name: str
+    b_id: str = Field(pattern=ID_PATTERN)
+    b_name: str
+    weight_class: str | None = None
+    title_fight: bool = False
+    result: BoutResult | None = None
+
+
+class EventSummary(Strict):
+    """Linha do índice de eventos (events.json). O evento completo fica em events/<id>.json."""
+
+    id: str = Field(pattern=ID_PATTERN)
+    name: str
+    date: dt.date | None = None
+    location: str | None = None
+    status: Literal["upcoming", "completed"]
+    bout_count: int = Field(ge=0)
+    main: MainBout | None = None
+
+    @classmethod
+    def of(cls, ev: Event) -> EventSummary:
+        b = ev.bouts[0] if ev.bouts else None
+        main = None
+        if b:
+            main = MainBout(a_id=b.a_id, a_name=b.a_name, b_id=b.b_id, b_name=b.b_name,
+                            weight_class=b.weight_class, title_fight=b.title_fight,
+                            result=b.result)
+        return cls(id=ev.id, name=ev.name, date=ev.date, location=ev.location,
+                   status=ev.status, bout_count=len(ev.bouts), main=main)
+
+
 class SourceInfo(Strict):
     id: str
     name: str
@@ -184,3 +220,4 @@ class Manifest(Strict):
     counts: dict[str, int]
     files: dict[str, str]  # caminho relativo -> sha256
     quarantined: list[str] = Field(default_factory=list)
+    source_revision: str | None = None

@@ -1,5 +1,28 @@
 # Fontes de dados
 
+## Fonte em uso: espelho público em CSV do UFCStats (adotada em 03/12/2026)
+
+| Item | Situação |
+| --- | --- |
+| Repositório | [Greco1899/scrape_ufc_stats](https://github.com/Greco1899/scrape_ufc_stats) |
+| Conteúdo | Eventos, resultados, estatísticas por round e medidas de todos os lutadores do UFCStats |
+| Volume (carga inicial) | 798 eventos, 8.949 lutas publicadas, 2.774 lutadores, 42.030 linhas de estatística por round |
+| Atualização | Mantida pelo autor, normalmente dias após cada evento (última revisão na carga inicial: 22/11/2026) |
+| Licença | O código do repositório é GPL-3.0. O CornerLab usa só os arquivos de dados e não executa nada dele |
+| Limitação | Sem cards futuros. Sem cartel profissional completo: o CornerLab mostra o **cartel no UFC** |
+
+Como a carga funciona: o workflow **Data refresh** clona o espelho, registra o commit usado, valida cada linha, monta o banco `db/cornerlab.sqlite` e publica o snapshot no branch `data`. O banco guarda o histórico de cargas e cada alteração em resultado já existente (tabela `changes`). Se o espelho parar, a base salva continua íntegra.
+
+### Riscos e mitigação
+
+| Risco | Mitigação |
+| --- | --- |
+| Terceiro altera ou corrompe os dados | Validação por célula, acertos ≤ tentativas, faixas plausíveis, queda > 1% em eventos/lutas bloqueia a carga, alterações registradas e versionadas |
+| Nome ambíguo (dois atletas com o mesmo nome) | Luta vai para a quarentena; correção manual revisada em `data/overrides/fighter_links.csv` |
+| Evento ausente no arquivo de eventos | Lutas dele vão para a quarentena (3 eventos na carga inicial) |
+| Espelho para de atualizar | Base histórica preservada; avaliar provedor licenciado |
+
+
 ## UFCStats (fonte primária)
 
 | Item | Situação |

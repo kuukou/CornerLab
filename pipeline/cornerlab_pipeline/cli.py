@@ -58,6 +58,26 @@ def _cmd_collect(args: argparse.Namespace) -> int:
     return 0
 
 
+def _cmd_build(args: argparse.Namespace) -> int:
+    """Carrega o espelho CSV no banco SQLite e publica o snapshot a partir do banco."""
+    from .db import DatabaseBlockedError, build
+    from .export import export
+    from .sources.mirror_csv import MirrorError, load
+
+    try:
+        data = load(Path(args.mirror_dir), args.revision,
+                    Path(args.overrides) if args.overrides else None)
+        result = build(data, Path(args.db))
+        snap = export(Path(args.db))
+        manifest = write_snapshot(snap, Path(args.out))
+    except (MirrorError, DatabaseBlockedError, PublishBlockedError) as exc:
+        print(f"Carga bloqueada: {exc}", file=sys.stderr)
+        return 3
+    print(json.dumps({"load": result.load_id, **result.counts, "changes": result.changes,
+                      "quarantined": result.quarantined, "published": manifest.counts}))
+    return 0
+
+
 def _cmd_fixtures(args: argparse.Namespace) -> int:
     from .fixtures import build
 
@@ -95,6 +115,14 @@ def main(argv: list[str] | None = None) -> int:
     c.add_argument("--max-fighters", type=int, default=400)
     c.add_argument("--save-raw", action="store_true")
     c.set_defaults(fn=_cmd_collect)
+
+    b = sub.add_parser("build", help="carrega o espelho CSV no banco e publica o snapshot")
+    b.add_argument("--mirror-dir", required=True)
+    b.add_argument("--revision", required=True, help="commit do espelho usado na carga")
+    b.add_argument("--db", default="../data/db/cornerlab.sqlite")
+    b.add_argument("--out", default="../data/published")
+    b.add_argument("--overrides", default="../data/overrides/fighter_links.csv")
+    b.set_defaults(fn=_cmd_build)
 
     f = sub.add_parser("fixtures", help="gera dados de demonstração")
     f.add_argument("--out", default="../data/fixtures")

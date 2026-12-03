@@ -1,6 +1,7 @@
+import { useState } from "react";
 import { Link, useParams } from "react-router";
 import { api } from "@/data/api";
-import type { Bout, FightEvent } from "@/data/schema";
+import type { Bout, EventSummary } from "@/data/schema";
 import { useData } from "@/data/useData";
 import { daysUntil, fmt, method, weightClass } from "@/lib/format";
 import { FighterLink } from "@/components/fighter/FighterLink";
@@ -8,47 +9,116 @@ import { EmptyState, PageSkeleton, SectionHeader } from "@/components/ui/primiti
 import { Icon } from "@/components/ui/Icon";
 import { NoData } from "./HomePage";
 
+function EventRow({ e }: { e: EventSummary }) {
+  const main = e.main;
+  const d = e.status === "upcoming" ? daysUntil(e.date) : null;
+  return (
+    <li className="border-b border-line-soft">
+      <Link
+        to={`/eventos/${e.id}`}
+        className="grid gap-1 py-5 transition-colors hover:bg-hover sm:grid-cols-[9rem_1fr_auto] sm:items-baseline sm:gap-6 sm:px-2"
+      >
+        <span className="text-sm text-muted num">{fmt.date(e.date)}</span>
+        <span className="min-w-0">
+          <span className="block text-md font-semibold">{e.name}</span>
+          <span className="mt-0.5 block text-sm text-muted">
+            {main ? `${main.a_name} vs ${main.b_name}` : "Card a definir"}
+            {e.location && <span className="text-faint">, {e.location}</span>}
+          </span>
+        </span>
+        <span className="text-sm text-faint num">
+          {d != null && d >= 0 ? (d === 0 ? "Hoje" : `Em ${d} dias`) : `${e.bout_count} lutas`}
+        </span>
+      </Link>
+    </li>
+  );
+}
+
+const PAGE = 30;
+
 export function EventsPage() {
   const state = useData(api.events, "events");
+  const [shown, setShown] = useState(PAGE);
+  const [year, setYear] = useState("");
   if (state.status === "loading") return <PageSkeleton />;
   if (state.status === "error") return <NoData />;
 
-  const upcoming = state.data.filter((e) => e.status === "upcoming").sort((a, b) => (a.date ?? "").localeCompare(b.date ?? ""));
-  const completed = state.data.filter((e) => e.status === "completed");
-
-  const Row = ({ e }: { e: FightEvent }) => {
-    const main = e.bouts[0];
-    const d = e.status === "upcoming" ? daysUntil(e.date) : null;
-    return (
-      <li className="border-b border-line-soft">
-        <Link to={`/eventos/${e.id}`} className="grid gap-1 py-5 transition-colors hover:bg-hover sm:grid-cols-[9rem_1fr_auto] sm:items-baseline sm:gap-6 sm:px-2">
-          <span className="text-sm text-muted num">{fmt.date(e.date)}</span>
-          <span className="min-w-0">
-            <span className="block text-md font-semibold">{e.name}</span>
-            <span className="mt-0.5 block text-sm text-muted">
-              {main ? `${main.a_name} vs ${main.b_name}` : "Card a definir"}
-              {e.location && <span className="text-faint">, {e.location}</span>}
-            </span>
-          </span>
-          <span className="text-sm text-faint num">
-            {d != null && d >= 0 ? (d === 0 ? "Hoje" : `Em ${d} dias`) : `${e.bouts.length} lutas`}
-          </span>
-        </Link>
-      </li>
-    );
-  };
+  const upcoming = state.data
+    .filter((e) => e.status === "upcoming")
+    .sort((a, b) => (a.date ?? "").localeCompare(b.date ?? ""));
+  const completedAll = state.data.filter((e) => e.status === "completed");
+  const years = [...new Set(completedAll.map((e) => e.date?.slice(0, 4)).filter((y): y is string => !!y))];
+  const completed = year ? completedAll.filter((e) => e.date?.startsWith(year)) : completedAll;
 
   return (
     <div className="container-page pt-12">
       <h1 className="text-4xl font-extrabold tracking-tight wdth-condensed">Eventos</h1>
-      <p className="mt-2 text-muted measure">Cards anunciados e resultados recentes do UFC.</p>
+      <p className="mt-2 text-muted measure">
+        {completedAll.length} eventos do UFC com resultados oficiais, do mais recente ao mais antigo.
+      </p>
       <section aria-labelledby="futuros" className="mt-12">
         <SectionHeader id="futuros" title="Próximos" />
-        {upcoming.length ? <ul className="border-t border-line">{upcoming.map((e) => <Row key={e.id} e={e} />)}</ul> : <EmptyState title="Nenhum evento futuro publicado" />}
+        {upcoming.length ? (
+          <ul className="border-t border-line">
+            {upcoming.map((e) => (
+              <EventRow key={e.id} e={e} />
+            ))}
+          </ul>
+        ) : (
+          <EmptyState title="Nenhum card futuro na base">
+            A fonte atual traz apenas eventos já realizados. Cards anunciados entram quando houver uma fonte confiável
+            para eles.
+          </EmptyState>
+        )}
       </section>
       <section aria-labelledby="concluidos" className="mt-16">
-        <SectionHeader id="concluidos" title="Concluídos" />
-        {completed.length ? <ul className="border-t border-line">{completed.map((e) => <Row key={e.id} e={e} />)}</ul> : <EmptyState title="Nenhum resultado publicado" />}
+        <SectionHeader
+          id="concluidos"
+          title="Concluídos"
+          action={
+            <label className="flex items-center gap-2 text-sm text-muted">
+              <span>Ano</span>
+              <select
+                value={year}
+                onChange={(e) => {
+                  setYear(e.target.value);
+                  setShown(PAGE);
+                }}
+                className="h-9 rounded-sm border border-line bg-surface px-2 text-sm text-text focus:border-text"
+              >
+                <option value="">Todos</option>
+                {years.map((y) => (
+                  <option key={y} value={y}>
+                    {y}
+                  </option>
+                ))}
+              </select>
+            </label>
+          }
+        />
+        {completed.length ? (
+          <>
+            <ul className="border-t border-line">
+              {completed.slice(0, shown).map((e) => (
+                <EventRow key={e.id} e={e} />
+              ))}
+            </ul>
+            {completed.length > shown && (
+              <button
+                type="button"
+                onClick={() => setShown((n) => n + PAGE)}
+                className="mt-6 h-10 rounded-sm border border-line px-4 text-sm font-medium transition-colors hover:bg-hover"
+              >
+                Mostrar mais eventos
+                <span className="ml-2 text-faint num">
+                  {shown} de {completed.length}
+                </span>
+              </button>
+            )}
+          </>
+        ) : (
+          <EmptyState title="Nenhum resultado publicado" />
+        )}
       </section>
     </div>
   );
@@ -70,10 +140,9 @@ function ResultText({ b }: { b: Bout }) {
 
 export function EventPage() {
   const { id = "" } = useParams();
-  const state = useData(api.events, "events");
+  const state = useData(() => api.event(id), `event-${id}`);
   if (state.status === "loading") return <PageSkeleton />;
-  if (state.status === "error") return <NoData />;
-  const e = state.data.find((x) => x.id === id);
+  const e = state.status === "ready" ? state.data : null;
   if (!e)
     return (
       <div className="container-page pt-16">

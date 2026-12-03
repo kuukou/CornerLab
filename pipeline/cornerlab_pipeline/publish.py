@@ -15,7 +15,7 @@ from pydantic import BaseModel
 
 from . import SCHEMA_VERSION
 from .config import PublishGuards
-from .models import Event, FighterProfile, Manifest, SourceInfo
+from .models import Event, EventSummary, FighterProfile, Manifest, SourceInfo
 
 UFCSTATS_SOURCE = SourceInfo(
     id="ufcstats",
@@ -25,6 +25,17 @@ UFCSTATS_SOURCE = SourceInfo(
         "Estatísticas oficiais do UFC publicadas pela FightMetric/UFCStats. Coleta com "
         "baixa frequência, identificação do robô e cache. Os termos de uso devem ser "
         "revisados antes de uso comercial (ver docs/data-sources.md)."
+    ),
+)
+
+MIRROR_SOURCE = SourceInfo(
+    id="ufcstats_mirror",
+    name="UFCStats (via espelho público em CSV)",
+    url="https://github.com/Greco1899/scrape_ufc_stats",
+    usage_notes=(
+        "Estatísticas oficiais do UFCStats, obtidas do espelho público em CSV mantido por "
+        "terceiros. Somente os dados são usados; cada linha é validada e as médias de carreira "
+        "são recalculadas pelo CornerLab a partir das estatísticas por round."
     ),
 )
 
@@ -46,6 +57,8 @@ class Snapshot:
     events: list[Event]
     is_fixture: bool = False
     quarantined: list[str] = field(default_factory=list)
+    source: SourceInfo | None = None
+    revision: str | None = None
 
 
 def cross_validate(snap: Snapshot) -> list[str]:
@@ -109,7 +122,7 @@ def apply_guards(new: Snapshot, previous: Snapshot | None, guards: PublishGuards
     events.extend(e for eid, e in prev_events.items()
                   if eid not in new_event_ids and e.status == "completed")
     return Snapshot(fighters=fighters, events=events, is_fixture=new.is_fixture,
-                    quarantined=quarantined)
+                    quarantined=quarantined, source=new.source, revision=new.revision)
 
 
 def _dump(model: BaseModel | list | dict) -> bytes:
@@ -128,8 +141,10 @@ def write_snapshot(snap: Snapshot, out_dir: Path) -> Manifest:
         raise PublishBlockedError("; ".join(errors[:20]))
 
     files: dict[str, bytes] = {}
-    events = sorted(snap.events, key=lambda e: (e.date is None, e.date), reverse=True)
-    files["events.json"] = _dump(events)
+    events = sorted(snap.events, key=lambda e: (e.date is not None, e.date), reverse=True)
+    files["events.json"] = _dump([EventSummary.of(e) for e in events])
+    for e in events:
+        files[f"events/{e.id}.json"] = _dump(e)
     summaries = sorted((f.summary() for f in snap.fighters), key=lambda s: s.name)
     files["fighters/index.json"] = _dump(summaries)
     for f in snap.fighters:
@@ -139,11 +154,12 @@ def write_snapshot(snap: Snapshot, out_dir: Path) -> Manifest:
         schema_version=SCHEMA_VERSION,
         generated_at=datetime.now(UTC),
         is_fixture=snap.is_fixture,
-        sources=[FIXTURE_SOURCE if snap.is_fixture else UFCSTATS_SOURCE],
+        sources=[FIXTURE_SOURCE if snap.is_fixture else (snap.source or UFCSTATS_SOURCE)],
         counts={"fighters": len(snap.fighters), "events": len(snap.events),
                 "bouts": sum(len(e.bouts) for e in snap.events)},
         files={k: hashlib.sha256(v).hexdigest() for k, v in sorted(files.items())},
         quarantined=sorted(set(snap.quarantined)),
+        source_revision=snap.revision,
     )
     files["manifest.json"] = _dump(manifest)
 
@@ -179,12 +195,15 @@ def load_snapshot(dir_: Path) -> Snapshot | None:
         actual = hashlib.sha256((dir_ / rel).read_bytes()).hexdigest()
         if actual != digest:
             raise PublishBlockedError(f"integridade violada em {rel}")
-    events = [Event.model_validate(e)
-              for e in json.loads((dir_ / "events.json").read_text("utf-8"))]
+    events = [
+        Event.model_validate_json((dir_ / rel).read_text("utf-8"))
+        for rel in manifest.files
+        if rel.startswith("events/")
+    ]
     fighters = [
         FighterProfile.model_validate_json((dir_ / rel).read_text("utf-8"))
         for rel in manifest.files
         if rel.startswith("fighters/") and rel != "fighters/index.json"
     ]
     return Snapshot(fighters=fighters, events=events, is_fixture=manifest.is_fixture,
-                    quarantined=list(manifest.quarantined))
+                    quarantined=list(manifest.quarantined), revision=manifest.source_revision)

@@ -68,10 +68,11 @@ function Profile({ f }: { f: FighterProfile }) {
             <div className="text-right">
               <p className="text-3xl font-bold leading-none num wdth-condensed">{fmt.record(f.record)}</p>
               <p className="mt-1.5 flex items-center justify-end gap-1 text-xs text-faint">
-                Cartel profissional
-                <InfoTip label="Cartel profissional" align="end">
-                  Vitórias, derrotas e empates em toda a carreira profissional, incluindo outras organizações,
-                  conforme a fonte.
+                {f.record_scope === "ufc" ? "Cartel no UFC" : "Cartel profissional"}
+                <InfoTip label={f.record_scope === "ufc" ? "Cartel no UFC" : "Cartel profissional"} align="end">
+                  {f.record_scope === "ufc"
+                    ? "Vitórias, derrotas, empates e lutas sem resultado no UFC registradas na base. Lutas em outras organizações não entram."
+                    : "Vitórias, derrotas e empates em toda a carreira profissional, incluindo outras organizações, conforme a fonte."}
                 </InfoTip>
               </p>
             </div>
@@ -426,10 +427,12 @@ function Sources({ f }: { f: FighterProfile }) {
       <dl className="grid max-w-2xl grid-cols-[10rem_1fr] gap-y-3 text-sm">
         <dt className="text-faint">Fonte</dt>
         <dd>
-          {f.provenance.source_id === "ufcstats" ? "UFCStats" : "Dados de demonstração"}
+          {{ ufcstats: "UFCStats", ufcstats_mirror: "UFCStats, via espelho público em CSV", fixture: "Dados de demonstração" }[
+            f.provenance.source_id
+          ]}
           {f.provenance.source_url && (
             <a
-              href={f.provenance.source_url}
+              href={f.provenance.source_url.replace(/^http:\/\/(www\.)?ufcstats\.com/, "https://www.ufcstats.com")}
               rel="noopener noreferrer nofollow"
               target="_blank"
               className="ml-3 text-muted underline underline-offset-4 hover:text-text"
@@ -438,7 +441,7 @@ function Sources({ f }: { f: FighterProfile }) {
             </a>
           )}
         </dd>
-        <dt className="text-faint">Coletado em</dt>
+        <dt className="text-faint">Atualizado em</dt>
         <dd className="num">{fmt.date(f.provenance.collected_at.slice(0, 10))}</dd>
         <dt className="text-faint">Assinatura do conteúdo</dt>
         <dd className="truncate font-normal text-muted num" title={f.provenance.content_sha256 ?? undefined}>

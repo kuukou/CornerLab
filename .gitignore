@@ -16,6 +16,7 @@ __pycache__/
 # dados operacionais (o snapshot oficial vive no branch `data`)
 .staging/
 data/published/
+data/db/
 data/published.previous/
 data/.snapshot-*
 
