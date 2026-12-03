@@ -1,0 +1,33 @@
+# dependências e builds
+node_modules/
+dist/
+*.tsbuildinfo
+.vite/
+coverage/
+
+# python
+__pycache__/
+*.py[cod]
+*.egg-info/
+.venv/
+.pytest_cache/
+.ruff_cache/
+
+# dados operacionais (o snapshot oficial vive no branch `data`)
+.staging/
+data/published/
+data/published.previous/
+data/.snapshot-*
+
+# segredos e ambiente local — nunca versionar
+.env
+.env.*
+!.env.example
+*.pem
+*.key
+supabase/.temp/
+supabase/.branches/
+
+# sistema
+.DS_Store
+Thumbs.db

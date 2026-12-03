@@ -1,0 +1,67 @@
+# Operação
+
+## Rotinas automáticas
+
+| Rotina | Quando | Workflow |
+| --- | --- | --- |
+| Coleta e publicação | Diário 09:17 UTC; domingo 05:17 UTC (pós-evento) | `data-refresh.yml` |
+| Deploy | Push em `main`; após coleta bem-sucedida; manual | `deploy.yml` |
+| Testes, auditorias, RLS | Todo push e PR | `ci.yml` |
+| Análise estática | Push, PR e semanal | `codeql.yml` |
+| Segredos | Push e PR | `secret-scan.yml` |
+| Dependências | Semanal | Dependabot |
+
+## Backups e versionamento
+
+**Fase 1 (snapshots estáticos)**
+
+- Cada snapshot publicado é um commit no branch `data`. O histórico do Git é o backup versionado.
+- Logs de staging (`run.jsonl`) ficam 30 dias como artefato do Actions.
+- Cópia fora do GitHub: recomenda-se um job mensal que envie `published/` para um bucket privado (Cloudflare R2, plano gratuito). Ainda não implementado — depende de credenciais da conta.
+
+**Fase 3 (Supabase)**
+
+- O plano gratuito do Supabase não inclui backups diários com restauração. Implementar `pg_dump` semanal via Actions para R2 privado, com retenção de 8 semanas e criptografia (age) antes do upload. Nunca no repositório.
+
+## Restauração
+
+### Voltar o site para um snapshot anterior
+
+```bash
+git fetch origin data
+git log origin/data --oneline          # escolha o commit bom
+git checkout -b restore origin/data
+git revert --no-edit <commit-ruim>..HEAD   # ou: git reset --hard <commit-bom>
+git push origin restore:data --force-with-lease
+```
+
+Depois, rode **Deploy** manualmente. O deploy sempre verifica a integridade (sha256) antes de publicar.
+
+### Teste de restauração (obrigatório antes de produção)
+
+1. Em um clone local, extraia um snapshot antigo: `git archive <commit> published | tar -x -C /tmp/r`.
+2. `python -m cornerlab_pipeline.cli verify --dir /tmp/r/published --forbid-fixture` deve passar.
+3. `VITE_DATA_DIR` não é necessário: copie para `data/published` e rode `npm run build && npm run preview`.
+4. Registre data e resultado na tabela abaixo.
+
+| Data | Commit | Resultado | Responsável |
+| --- | --- | --- | --- |
+| — | — | Pendente | — |
+
+### Rollback de deploy
+
+Cloudflare Pages mantém deploys anteriores: Pages → projeto → Deployments → "Rollback to this deployment".
+
+## Runbooks
+
+**Coleta falhou com "Publicação bloqueada: queda suspeita"**
+A fonte devolveu muito menos dados que antes. Abra o artefato `staging-log`, veja as entradas `quarantine`. Se for mudança legítima (ex.: menos eventos na janela), rode manualmente com ajuste; se for layout novo, corrija o parser e adicione o HTML como teste de regressão.
+
+**Muitos itens em quarentena**
+Provável mudança de layout no UFCStats. Rode localmente com `--save-raw`, compare o HTML com os seletores em `sources/ufcstats.py`.
+
+**Deploy publicou com estados vazios**
+O branch `data` não existe ou está vazio. Rode **Data refresh** manualmente.
+
+**Dado errado reportado**
+Confirme na página original (link em "Fontes" no perfil). Se a fonte estiver certa e o CornerLab errado, é bug de parser: corrija e adicione teste. Se a fonte estiver errada, registre e aguarde correção da fonte — não editamos dados à mão.

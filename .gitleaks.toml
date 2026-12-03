@@ -1,0 +1,7 @@
+[extend]
+useDefault = true
+
+[allowlist]
+description = "Senha descartável do PostgreSQL efêmero do CI e hashes de conteúdo públicos"
+paths = ['''data/fixtures/.*\.json''']
+regexes = ['''ci-only-not-a-secret''']
