@@ -8,6 +8,10 @@ Fonte da verdade: `apps/web/src/design-system/tokens.css` e `index.css`. Compone
 
 O elemento-assinatura é o **tale of the tape**: comparação espelhada a partir de um eixo central, com barras nascendo do centro. Ele aparece na home (luta principal) e no Fight Center.
 
+## Tema
+
+O **escuro é o padrão** da marca, independentemente da preferência do sistema. O claro vale quando a pessoa escolhe no botão do topo, e a escolha fica salva no navegador.
+
 ## Cor
 
 | Token | Escuro | Claro | Uso |
@@ -80,9 +84,22 @@ Medida de leitura: `measure` (68ch).
 
 ## Movimento
 
-- Só em resposta a ação (abrir, expandir, trocar valor). Barras animam largura em 300 ms.
-- Sem animação de entrada em seções.
+| Momento | Efeito | Duração |
+| --- | --- | --- |
+| Troca de página | Esmaece e sobe 6 px (`animate-page`), uma única vez por rota | 360 ms |
+| Comparação (tale of the tape) | Barras crescem a partir do eixo central, em cascata de 35 ms por linha | 700 ms |
+| Abrir análise de uma luta | Painel desce 4 px e aparece (`animate-expand`) | 200 ms |
+| Clique em botões e chips | Leve compressão (`press`, escala 0,97) | 120 ms |
+| Carregamento | Brilho que atravessa o bloco (`skeleton`), sem piscar | 1,4 s em loop |
+
+- Sem animação de entrada em cada seção nem efeitos decorativos.
 - `prefers-reduced-motion` zera transições e desliga animação dos gráficos.
+
+## Filtros
+
+- `ChipGroup`: seleção única em chips arredondados, com contagem ao lado; rola na horizontal com esmaecimento nas bordas (`fade-x`).
+- `Segmented`: ordenação e abas curtas.
+- Barra de filtros fixa no topo da lista (lutadores), com fundo translúcido.
 
 ## Gráficos
 

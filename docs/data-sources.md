@@ -12,6 +12,8 @@
 
 **Exemplo real:** em 03/12/2026 a Wikipédia ainda mostrava Adesanya vs. Magomedov para o UFC Fight Night 295. A troca por Roman Kopylov entrou por confirmação, com duas notícias como fonte, e o nome do evento foi ajustado.
 
+Eventos já agendados mas ainda sem página ou sem lutas confirmadas entram com data e local e aparecem como "Card a definir".
+
 Ligação com a base: nome idêntico (sem acentos e maiúsculas) a um único lutador, ou apelido registrado. Sem isso, o lutador aparece como "sem dados" e a luta fica sem comparação. Nada é ligado por palpite.
 
 Como adicionar uma troca: uma linha em `confirmations.csv` com `evento,acao,lutador_a,lutador_b,substitui,categoria,observacao,fontes,data_confirmacao`. Ações: `substituir`, `adicionar`, `remover`, `nota`. O CI valida o arquivo.
