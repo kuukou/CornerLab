@@ -99,4 +99,8 @@ Contribuições: [CONTRIBUTING.md](CONTRIBUTING.md). Vulnerabilidades: [SECURITY
 
 ## Aviso
 
-Projeto independente, sem vínculo com o UFC, a Zuffa LLC ou a FightMetric. As marcas pertencem aos seus titulares. Todos os direitos sobre o código são reservados, salvo indicação em contrário.
+Projeto independente, sem vínculo com o UFC, a Zuffa LLC ou a FightMetric. As marcas pertencem aos seus titulares.
+
+## Licença
+
+**Todos os direitos reservados.** O código está público só para consulta: reutilizá-lo depende de autorização por escrito. Os dados de luta vêm de fontes de terceiros e não fazem parte dessa declaração. Ver [LICENSE](LICENSE).

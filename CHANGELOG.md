@@ -10,6 +10,7 @@ Mudanças relevantes em cada etapa do projeto. Datas no fuso de Brasília.
 - Removidos os gatilhos `workflow_run` e o cache npm dos jobs de publicação; `deploy.yml` e `pages.yml` viraram manuais.
 - Fixtures de demonstração regenerados para o modelo atual (o CI estava vermelho por isso).
 - CI passa a rodar bandit e zizmor em todo push.
+- `LICENSE`: todos os direitos reservados (código público só para consulta).
 - Templates de issue em formulário (dado incorreto, problema no site, ideia) e canal privado para vulnerabilidades.
 
 ## Etapa 6 — Deploy automático (03/12/2026)
