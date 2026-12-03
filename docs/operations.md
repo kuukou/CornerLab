@@ -8,7 +8,7 @@
 | Deploy Cloudflare (Git) | Todo push em `main` | integração Git da Cloudflare |
 | Deploy após carga | Logo após cada carga que muda a base | `data-refresh.yml` (segredo `CLOUDFLARE_DEPLOY_HOOK`) |
 | Deploy de garantia | A cada 28 horas exatas | `scheduled-deploy.yml` (mesmo segredo) |
-| Deploy GitHub Pages (opcional) | Push em `main`; 09:47 e 21:47 UTC; manual | `pages.yml` |
+| Deploy GitHub Pages (opcional) | Só manual, depois de ativar Pages | `pages.yml` |
 | Deploy via API (plano B) | Só manual | `deploy.yml` |
 | Testes, auditorias (npm audit, pip-audit, bandit, zizmor), RLS | Todo push e PR | `ci.yml` |
 | Análise estática | Push, PR e semanal | `codeql.yml` |

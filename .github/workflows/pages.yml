@@ -5,11 +5,9 @@ name: GitHub Pages
 # Observação: o GitHub Pages não aplica public/_headers. A CSP vale pela meta tag do
 # index.html; HSTS/WAF/rate limiting completos exigem a Cloudflare (deploy.yml).
 
+# Opcional e manual: a produção é a Cloudflare. Para usar, ative Settings → Pages →
+# Source: "GitHub Actions" e rode este workflow (ou volte a incluir push/schedule).
 on:
-  push:
-    branches: [main]
-  schedule:
-    - cron: "47 9,21 * * *"  # 30 min depois das cargas de dados
   workflow_dispatch:
 
 permissions:

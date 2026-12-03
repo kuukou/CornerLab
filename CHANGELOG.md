@@ -7,7 +7,8 @@ Mudanças relevantes em cada etapa do projeto. Datas no fuso de Brasília.
 - Guia passo a passo em `docs/getting-started.md`; README refeito com o estado atual do projeto.
 - Checklist de configuração da conta, item por item, em `docs/security.md`.
 - Auditoria: npm audit, pip-audit, bandit, gitleaks (histórico completo), zizmor e cabeçalhos HTTP do site no ar.
-- Removidos os gatilhos `workflow_run` e o cache npm dos jobs de publicação; `deploy.yml` virou plano B manual.
+- Removidos os gatilhos `workflow_run` e o cache npm dos jobs de publicação; `deploy.yml` e `pages.yml` viraram manuais.
+- Fixtures de demonstração regenerados para o modelo atual (o CI estava vermelho por isso).
 - CI passa a rodar bandit e zizmor em todo push.
 - Templates de issue em formulário (dado incorreto, problema no site, ideia) e canal privado para vulnerabilidades.
 
