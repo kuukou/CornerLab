@@ -65,7 +65,7 @@ Ajustes que dependem da conta e não podem ser feitos por código (a API de conf
 | 1 | MFA na conta | Pendente |
 | 2 | Code security | Parcial: secret scanning e push protection ativos |
 | 3 | Permissões do Actions | Pendente |
-| 4 | Proteção do branch `main` | Pendente |
+| 4 | Proteção dos branches `main` e `data` | Feito (rulesets `proteger-main` e `proteger-data`) |
 | 5 | Descrição e tópicos do repositório | Pendente |
 | 6 | Visibilidade | Público (decisão consciente) |
 | 7 | Cloudflare: HTTPS e regras | Pendente |
