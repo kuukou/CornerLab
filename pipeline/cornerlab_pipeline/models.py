@@ -1,0 +1,186 @@
+"""Contrato de dados publicado. É a única coisa que o frontend recebe.
+
+Regras:
+- Ausência de dado é ``None`` e nunca vira ``0``.
+- Percentuais são frações em [0, 1].
+- Medidas em unidades métricas (cm, kg).
+- Todo arquivo publicado carrega proveniência (fonte, URL, data de coleta).
+"""
+
+from __future__ import annotations
+
+import datetime as dt
+from typing import Literal
+
+from pydantic import BaseModel, ConfigDict, Field, field_validator, model_validator
+
+FighterId = str
+ID_PATTERN = r"^[0-9a-f]{16}$"
+
+Fraction = Field(default=None, ge=0, le=1)
+
+
+class Strict(BaseModel):
+    model_config = ConfigDict(extra="forbid", frozen=True)
+
+
+class Provenance(Strict):
+    source_id: Literal["ufcstats", "fixture"]
+    source_url: str | None = None
+    collected_at: dt.datetime
+    content_sha256: str | None = Field(default=None, pattern=r"^[0-9a-f]{64}$")
+
+
+class Record(Strict):
+    wins: int = Field(ge=0)
+    losses: int = Field(ge=0)
+    draws: int = Field(ge=0)
+    no_contests: int = Field(default=0, ge=0)
+
+
+class CareerStats(Strict):
+    """Estatísticas de carreira no UFC conforme publicadas pela fonte."""
+
+    sig_strikes_landed_per_min: float | None = Field(default=None, ge=0, le=60)
+    sig_strike_accuracy: float | None = Fraction
+    sig_strikes_absorbed_per_min: float | None = Field(default=None, ge=0, le=60)
+    sig_strike_defense: float | None = Fraction
+    takedowns_per_15: float | None = Field(default=None, ge=0, le=60)
+    takedown_accuracy: float | None = Fraction
+    takedown_defense: float | None = Fraction
+    submissions_per_15: float | None = Field(default=None, ge=0, le=60)
+
+
+class FightLine(Strict):
+    """Uma luta do histórico do lutador, do ponto de vista dele."""
+
+    fight_id: str = Field(pattern=ID_PATTERN)
+    event_id: str | None = Field(default=None, pattern=ID_PATTERN)
+    event_name: str
+    date: dt.date | None = None
+    opponent_id: str | None = Field(default=None, pattern=ID_PATTERN)
+    opponent_name: str
+    outcome: Literal["win", "loss", "draw", "nc", "upcoming"]
+    method: str | None = None
+    method_detail: str | None = None
+    round: int | None = Field(default=None, ge=1, le=5)
+    time: str | None = Field(default=None, pattern=r"^\d{1,2}:\d{2}$")
+    knockdowns: int | None = Field(default=None, ge=0)
+    knockdowns_against: int | None = Field(default=None, ge=0)
+    sig_strikes: int | None = Field(default=None, ge=0)
+    sig_strikes_against: int | None = Field(default=None, ge=0)
+    takedowns: int | None = Field(default=None, ge=0)
+    takedowns_against: int | None = Field(default=None, ge=0)
+    sub_attempts: int | None = Field(default=None, ge=0)
+    sub_attempts_against: int | None = Field(default=None, ge=0)
+
+
+class Derived(Strict):
+    """Indicadores calculados pelo CornerLab Engine (ver docs/methodology.md)."""
+
+    ufc_fights: int = Field(ge=0)
+    ufc_wins: int = Field(ge=0)
+    ufc_losses: int = Field(ge=0)
+    finish_rate: float | None = Fraction
+    finished_rate: float | None = Fraction
+    striking_differential: float | None = None
+    recent_form: list[Literal["win", "loss", "draw", "nc"]] = Field(default_factory=list)
+    avg_final_round: float | None = Field(default=None, ge=1, le=5)
+
+
+class FighterSummary(Strict):
+    id: FighterId = Field(pattern=ID_PATTERN)
+    name: str = Field(min_length=1, max_length=120)
+    nickname: str | None = Field(default=None, max_length=120)
+    record: Record
+    weight_class: str | None = None
+    height_cm: float | None = Field(default=None, ge=140, le=230)
+    reach_cm: float | None = Field(default=None, ge=130, le=240)
+    stance: str | None = None
+    date_of_birth: dt.date | None = None
+
+
+class FighterProfile(FighterSummary):
+    weight_kg: float | None = Field(default=None, ge=45, le=180)
+    career: CareerStats
+    fights: list[FightLine]
+    derived: Derived
+    provenance: Provenance
+
+    @field_validator("fights")
+    @classmethod
+    def unique_fights(cls, v: list[FightLine]) -> list[FightLine]:
+        ids = [f.fight_id for f in v]
+        if len(ids) != len(set(ids)):
+            raise ValueError("lutas duplicadas no histórico")
+        return v
+
+    def summary(self) -> FighterSummary:
+        return FighterSummary(**self.model_dump(include=set(FighterSummary.model_fields)))
+
+
+class BoutResult(Strict):
+    winner_id: str | None = Field(default=None, pattern=ID_PATTERN)
+    outcome: Literal["win", "draw", "nc"]
+    method: str | None = None
+    method_detail: str | None = None
+    round: int | None = Field(default=None, ge=1, le=5)
+    time: str | None = Field(default=None, pattern=r"^\d{1,2}:\d{2}$")
+
+
+class Bout(Strict):
+    id: str = Field(pattern=ID_PATTERN)
+    order: int = Field(ge=0)
+    weight_class: str | None = None
+    title_fight: bool = False
+    # A ordem A/B segue a fonte. Não representa o corner oficial (vermelho/azul):
+    # em eventos concluídos o UFCStats lista o vencedor primeiro.
+    a_id: str = Field(pattern=ID_PATTERN)
+    a_name: str
+    b_id: str = Field(pattern=ID_PATTERN)
+    b_name: str
+    result: BoutResult | None = None
+
+    @model_validator(mode="after")
+    def winner_in_bout(self) -> Bout:
+        if self.a_id == self.b_id:
+            raise ValueError("luta com o mesmo lutador nos dois lados")
+        w = self.result.winner_id if self.result else None
+        if w is not None and w not in (self.a_id, self.b_id):
+            raise ValueError("vencedor não pertence à luta")
+        return self
+
+
+class Event(Strict):
+    id: str = Field(pattern=ID_PATTERN)
+    name: str
+    date: dt.date | None = None
+    location: str | None = None
+    status: Literal["upcoming", "completed"]
+    bouts: list[Bout]
+    provenance: Provenance
+
+    @field_validator("bouts")
+    @classmethod
+    def unique_bouts(cls, v: list[Bout]) -> list[Bout]:
+        ids = [b.id for b in v]
+        if len(ids) != len(set(ids)):
+            raise ValueError("lutas duplicadas no evento")
+        return v
+
+
+class SourceInfo(Strict):
+    id: str
+    name: str
+    url: str
+    usage_notes: str
+
+
+class Manifest(Strict):
+    schema_version: str
+    generated_at: dt.datetime
+    is_fixture: bool
+    sources: list[SourceInfo]
+    counts: dict[str, int]
+    files: dict[str, str]  # caminho relativo -> sha256
+    quarantined: list[str] = Field(default_factory=list)

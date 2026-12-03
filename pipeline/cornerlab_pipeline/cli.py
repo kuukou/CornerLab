@@ -1,0 +1,102 @@
+"""Linha de comando do pipeline.
+
+    cornerlab-pipeline collect   --out ../data/published --staging ../.staging
+    cornerlab-pipeline fixtures  --out ../data/fixtures
+    cornerlab-pipeline verify    --dir ../data/published
+"""
+
+from __future__ import annotations
+
+import argparse
+import json
+import logging
+import sys
+from dataclasses import replace
+from datetime import UTC, datetime
+from pathlib import Path
+
+from .collect import Staging, collect
+from .config import Settings
+from .http import SafeClient
+from .publish import PublishBlockedError, apply_guards, load_snapshot, write_snapshot
+
+
+def _cmd_collect(args: argparse.Namespace) -> int:
+    settings = Settings()
+    settings = replace(settings, plan=replace(
+        settings.plan, recent_completed_events=args.recent_events, max_fighters=args.max_fighters,
+    ))
+    out = Path(args.out)
+    previous = load_snapshot(out) if out.exists() else None
+    run_id = datetime.now(UTC).strftime("%Y%m%dT%H%M%SZ")
+    staging = Staging(Path(args.staging), run_id)
+    with SafeClient(settings.http) as client:
+        snap = collect(settings, client, staging, save_raw=args.save_raw)
+    if not snap.fighters:
+        print("Nenhum lutador válido coletado; publicação bloqueada.", file=sys.stderr)
+        return 2
+    try:
+        merged = apply_guards(snap, previous, settings.guards)
+        manifest = write_snapshot(merged, out)
+    except PublishBlockedError as exc:
+        staging.record("blocked", error=str(exc))
+        print(f"Publicação bloqueada: {exc}", file=sys.stderr)
+        return 3
+    print(json.dumps({"run": run_id, **manifest.counts,
+                      "quarantined": len(manifest.quarantined)}))
+    return 0
+
+
+def _cmd_fixtures(args: argparse.Namespace) -> int:
+    from .fixtures import build
+
+    manifest = write_snapshot(build(), Path(args.out))
+    print(json.dumps(manifest.counts))
+    return 0
+
+
+def _cmd_verify(args: argparse.Namespace) -> int:
+    try:
+        snap = load_snapshot(Path(args.dir))
+    except PublishBlockedError as exc:
+        print(f"Falha de integridade: {exc}", file=sys.stderr)
+        return 3
+    if snap is None:
+        print("Nenhum snapshot encontrado.", file=sys.stderr)
+        return 1
+    if args.forbid_fixture and snap.is_fixture:
+        print("Snapshot de demonstração não pode ir para produção.", file=sys.stderr)
+        return 4
+    print(json.dumps({"fighters": len(snap.fighters), "events": len(snap.events),
+                      "fixture": snap.is_fixture}))
+    return 0
+
+
+def main(argv: list[str] | None = None) -> int:
+    logging.basicConfig(level=logging.INFO, format="%(levelname)s %(name)s: %(message)s")
+    p = argparse.ArgumentParser(prog="cornerlab-pipeline")
+    sub = p.add_subparsers(dest="cmd", required=True)
+
+    c = sub.add_parser("collect", help="coleta, valida e publica snapshot")
+    c.add_argument("--out", default="../data/published")
+    c.add_argument("--staging", default="../.staging")
+    c.add_argument("--recent-events", type=int, default=6)
+    c.add_argument("--max-fighters", type=int, default=400)
+    c.add_argument("--save-raw", action="store_true")
+    c.set_defaults(fn=_cmd_collect)
+
+    f = sub.add_parser("fixtures", help="gera dados de demonstração")
+    f.add_argument("--out", default="../data/fixtures")
+    f.set_defaults(fn=_cmd_fixtures)
+
+    v = sub.add_parser("verify", help="verifica integridade de um snapshot")
+    v.add_argument("--dir", default="../data/published")
+    v.add_argument("--forbid-fixture", action="store_true")
+    v.set_defaults(fn=_cmd_verify)
+
+    args = p.parse_args(argv)
+    return int(args.fn(args))
+
+
+if __name__ == "__main__":
+    raise SystemExit(main())

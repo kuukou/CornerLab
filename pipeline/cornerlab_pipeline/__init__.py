@@ -1,0 +1,3 @@
+"""CornerLab pipeline: COLETA → VALIDAÇÃO → NORMALIZAÇÃO → STAGING → PUBLICAÇÃO."""
+
+SCHEMA_VERSION = "1.0.0"
