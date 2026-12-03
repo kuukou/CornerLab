@@ -75,3 +75,11 @@ def test_retries_then_succeeds():
     with client(handler) as c:
         res = c.get("https://www.ufcstats.com/x")
     assert res.text == "<html>ok</html>" and len(res.sha256) == 64 and calls["n"] == 2
+
+
+def test_protocol_errors_become_fetch_error():
+    def handler(request):
+        raise httpx.DecodingError("incorrect header check")
+
+    with client(handler) as c, pytest.raises(FetchError):
+        c.get("https://www.ufcstats.com/x")

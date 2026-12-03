@@ -69,7 +69,8 @@ class SafeClient:
             transport=transport,
             timeout=policy.timeout_seconds,
             follow_redirects=False,
-            headers={"User-Agent": policy.user_agent, "Accept": "text/html"},
+            headers={"User-Agent": policy.user_agent, "Accept": policy.accept,
+                     "Accept-Encoding": policy.accept_encoding},
         )
 
     def close(self) -> None:
@@ -118,7 +119,7 @@ class SafeClient:
                             content=body,
                             request=response.request,
                         )
-            except httpx.TransportError as exc:
+            except httpx.HTTPError as exc:  # rede, protocolo, descompressão...
                 last_exc = exc
             if attempt < self.policy.max_retries:
                 self._sleep(delay)

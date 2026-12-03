@@ -62,9 +62,8 @@ def _cmd_build(args: argparse.Namespace) -> int:
     """Carrega o espelho CSV no banco SQLite e publica o snapshot a partir do banco."""
     from .db import DatabaseBlockedError, build, fighters_by_name, store_upcoming
     from .export import export
-    from .http import FetchError
     from .sources.mirror_csv import MirrorError, load
-    from .sources.wikipedia import WIKI_POLICY, WikiFormatError, fetch_upcoming
+    from .sources.wikipedia import WIKI_POLICY, fetch_upcoming
     from .upcoming import ConfirmationError, load_aliases, load_confirmations
     from .upcoming import build as build_upcoming
 
@@ -82,8 +81,9 @@ def _cmd_build(args: argparse.Namespace) -> int:
                 names = fighters_by_name(Path(args.db))
                 events = build_upcoming(wiki, confirmations, aliases, names)
                 upcoming_info = f"{store_upcoming(Path(args.db), events, 'wikipedia')} eventos"
-            except (FetchError, WikiFormatError, ValueError, KeyError) as exc:
-                # Falha na fonte de cards futuros não derruba a carga: mantém os cards anteriores.
+            except Exception as exc:
+                # Qualquer falha na fonte de cards futuros não derruba a carga da base histórica:
+                # os cards salvos anteriormente são mantidos e o motivo fica registrado.
                 upcoming_info = f"mantidos os anteriores ({type(exc).__name__}: {str(exc)[:160]})"
                 print(f"Aviso: cards futuros não atualizados: {exc}", file=sys.stderr)
         snap = export(Path(args.db))

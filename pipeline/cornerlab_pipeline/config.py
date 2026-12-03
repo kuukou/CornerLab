@@ -18,6 +18,9 @@ class HttpPolicy:
     max_retries: int = 3
     max_redirects: int = 3
     allowed_content_types: tuple[str, ...] = ("text/html",)
+    accept: str = "text/html"
+    # "identity" pede resposta sem compressão (evita falhas de descompressão em proxies/CDNs).
+    accept_encoding: str = "gzip, deflate"
 
 
 @dataclass(frozen=True)

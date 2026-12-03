@@ -32,6 +32,8 @@ WIKI_POLICY = HttpPolicy(
     max_response_bytes=6 * 1024 * 1024,
     min_interval_seconds=1.0,
     allowed_content_types=("application/json",),
+    accept="application/json",
+    accept_encoding="identity",
 )
 
 MONTHS = {m: i for i, m in enumerate(
