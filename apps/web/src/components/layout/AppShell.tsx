@@ -53,6 +53,21 @@ export function AppShell() {
             </dd>
           </dl>
         </div>
+        <div className="container-page flex items-center justify-between gap-4 border-t border-line-soft py-5 text-xs text-faint">
+          <span>© {new Date().getFullYear()} CornerLab</span>
+          <a
+            href="https://github.com/kuukou"
+            target="_blank"
+            rel="noopener noreferrer"
+            className="group inline-flex items-baseline gap-1.5 transition-colors hover:text-muted"
+            aria-label="Desenvolvido por ASR (abre o GitHub do autor)"
+          >
+            Desenvolvido por
+            <span className="font-bold tracking-wide text-muted wdth-condensed transition-colors group-hover:text-accent">
+              ASR
+            </span>
+          </a>
+        </div>
       </footer>
       <ScrollRestoration />
     </div>
