@@ -45,6 +45,14 @@ def make_fixture():
         "snapshot_counts": raw_manifest["counts"],
         "photo_count": 490,
     }
+    raw_lab = {
+        "schema_version": 1,
+        "source_generated_at": generated,
+        "source_index_sha256": raw_manifest["files"]["fighters/index.json"],
+        "is_fixture": False,
+        "total_fighters": len(fighters),
+        "rows": [{"id": r["id"], "metrics": {}} for r in fighters],
+    }
     pages = {
         "/": (
             b'<!doctype html><title>CornerLab</title><div id="root"></div>',
@@ -53,6 +61,7 @@ def make_fixture():
              "x-content-type-options": "nosniff"},
         ),
         "/ops/build.json": (blob(raw_build), {"content-type": "application/json"}),
+        "/lab/index.json": (blob(raw_lab), {"content-type": "application/json"}),
         "/data/manifest.json": (blob(raw_manifest), {"content-type": "application/json"}),
         "/data/fighters/index.json": (index_f, {"content-type": "application/json"}),
         "/data/events.json": (index_e, {"content-type": "application/json"}),
@@ -81,6 +90,7 @@ class ProductionMonitorTest(unittest.TestCase):
         self.assertEqual(states["Snapshot íntegro"], "PASS")
         self.assertEqual(states["Build x dados"], "PASS")
         self.assertEqual(states["Fotos incluídas"], "PASS")
+        self.assertEqual(states["Data Lab"], "PASS")
         self.assertNotIn("FAIL", states.values())
 
     def test_old_deployed_commit_fails_after_grace(self):
@@ -132,9 +142,28 @@ class ProductionMonitorTest(unittest.TestCase):
         pages["/ops/build.json"] = (blob(build), {"content-type": "application/json"})
         self.assertEqual(statuses(self.monitor(pages))["Build x dados"], "FAIL")
 
+    def test_missing_or_stale_lab_index_fails_monitor(self):
+        pages = make_fixture()
+        pages.pop("/lab/index.json")
+        self.assertEqual(statuses(self.monitor(pages))["Data Lab"], "FAIL")
+
+        pages = make_fixture()
+        lab = json.loads(pages["/lab/index.json"][0])
+        lab["source_index_sha256"] = "f" * 64
+        pages["/lab/index.json"] = (blob(lab), {"content-type": "application/json"})
+        self.assertEqual(statuses(self.monitor(pages))["Data Lab"], "FAIL")
+
+    def test_duplicate_lab_ids_are_not_silently_accepted(self):
+        pages = make_fixture()
+        lab = json.loads(pages["/lab/index.json"][0])
+        lab["rows"][1]["id"] = lab["rows"][0]["id"]
+        pages["/lab/index.json"] = (blob(lab), {"content-type": "application/json"})
+        self.assertEqual(statuses(self.monitor(pages))["Data Lab"], "FAIL")
+
     def test_only_allowlisted_cornerlab_paths_and_wikimedia_hosts(self):
         self.assertIsNotNone(SAFE_PATH.fullmatch("/data/fighters/" + "a" * 16 + ".json"))
         self.assertIsNone(SAFE_PATH.fullmatch("/data/../../.env"))
+        self.assertIsNotNone(SAFE_PATH.fullmatch("/lab/index.json"))
         with self.assertRaises(ValueError):
             fetch_public("/admin/secret")
         self.assertTrue(permitted_image_url("https://thumb.wikimedia.org/commons/foo.jpg"))
