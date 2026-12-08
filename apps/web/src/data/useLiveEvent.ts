@@ -25,6 +25,7 @@ export function useLiveEvent(event: FightEvent | null) {
     if (!key || !eligible) return;
     let cancelled = false;
     let timer: ReturnType<typeof setTimeout> | undefined;
+    let interval: ReturnType<typeof setInterval> | undefined;
     let latest: LiveEvent | null = null;
     let inFlight = false;
     setState({ key, status: "checking", observation: null, provider: null });
@@ -38,6 +39,7 @@ export function useLiveEvent(event: FightEvent | null) {
         return;
       }
       const provider = availability.provider;
+      interval = setInterval(() => setClockTick((i) => i + 1), POLL_MS);
       const refresh = async () => {
         if (cancelled || inFlight) return;
         inFlight = true;
@@ -62,11 +64,10 @@ export function useLiveEvent(event: FightEvent | null) {
       if (!cancelled) setState({ key, status: "unavailable", observation: null, provider: null });
     });
 
-    const interval = setInterval(() => setClockTick((i) => i + 1), POLL_MS);
     return () => {
       cancelled = true;
       if (timer) clearTimeout(timer);
-      clearInterval(interval);
+      if (interval) clearInterval(interval);
     };
   }, [key, eligible]);
 
