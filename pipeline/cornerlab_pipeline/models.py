@@ -12,7 +12,7 @@ from __future__ import annotations
 import datetime as dt
 from typing import Literal
 
-from pydantic import BaseModel, ConfigDict, Field, field_validator, model_validator
+from pydantic import BaseModel, ConfigDict, Field, field_validator, model_serializer, model_validator
 
 FighterId = str
 ID_PATTERN = r"^[0-9a-f]{16}$"
@@ -112,6 +112,15 @@ class FightLine(Strict):
         if len(numbers) != len(set(numbers)):
             raise ValueError("round duplicado no histórico")
         return value
+
+    @model_serializer(mode="wrap")
+    def serialize_rounds_if_available(self, handler):
+        # Keep existing signed fixtures and historical profiles byte-compatible.
+        # Only serialize the new field when verified round rows are present.
+        data = handler(self)
+        if not data.get("rounds"):
+            data.pop("rounds", None)
+        return data
 
 
 class Derived(Strict):
