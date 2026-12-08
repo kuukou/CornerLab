@@ -31,6 +31,16 @@ O CornerLab exibe somente **fotografias reais, com fonte verificável**. O catá
 - Para o destaque de 12 de dezembro de 2026, selecionamos **Charles Oliveira com o cinturão** (Renan Silva, CC0) e **Diego Lopes no octógono em junho de 2026** (foto da Casa Branca, domínio público nos EUA), substituindo imagens casuais que destoavam da identidade esportiva. Fotografias usadas editorialmente, sem vínculo ou endosso dos retratados, da Casa Branca ou do UFC.
 
 
+## Critério editorial e busca ampliada
+
+A qualidade é uma **heurística transparente**, não reconhecimento de rostos: o processo favorece fotos verticais ou quadradas, maior resolução e palavras de contexto esportivo como `portrait`, `headshot`, `media day`, `weigh-in` e `octagon`. Desvaloriza `selfie`, `group photo`, `screenshot`, `poster`, `crowd`, etc. O resultado é um escore de 0–100 para **ordenar candidatos**, não uma garantia de que a pessoa esteja em close ou que a imagem seja um retrato oficial. Imagens claramente inadequadas são rejeitadas.
+
+Para aumentar a cobertura sem abrir mão da identidade, a coleta procura pessoas com **nome único e data de nascimento completa idênticos** no Wikidata, mesmo que não tenham imagem P18. Após verificar essa identidade, consulta imagens do Commons com a afirmação estruturada `depicts (P180) = QID exato`, além das P18. **Não existe busca por nome aproximado** ou uso da imagem de um atleta por semelhança.
+
+As buscas complementares são limitadas a **220 atletas por execução**, com cursor rotativo armazenado no `catalog.json`: a coleta semanal passa por outros atletas sem repetir indefinidamente a mesma primeira página. O melhor arquivo já validado é preservado quando houver nova fotografia de pontuação inferior. O catálogo manual continua prevalecendo em todas as telas. Uma queda abrupta no número de imagens bloqueia a substituição do catálogo, mantendo a versão anterior.
+
+A busca e o escore não substituem revisão humana: fotos oficiais de estúdio exigem autorização quando não têm licença de reutilização. As principais lutas continuam sendo revisadas manualmente quando há melhores alternativas legais.
+
 ## Cobertura e confiabilidade
 
 - O processo examina toda a lista de atletas do snapshot, mas **só publica fotografias verificadas**. Cobertura parcial é esperada. As datas de nascimento presentes na base ajudam na associação; atletas sem data de nascimento não recebem match automático.
