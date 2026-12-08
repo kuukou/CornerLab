@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState, type ReactNode } from "react";
 import { Link } from "react-router";
 import { api } from "@/data/api";
+import { FighterPhoto } from "./FighterPhoto";
 import type { FighterSummary } from "@/data/schema";
 import { fmt, stance, weightClass } from "@/lib/format";
 
@@ -82,8 +83,13 @@ function LinkedFighter({ id, children, className }: { id: string; children: Reac
           role="tooltip"
           className="absolute left-0 top-full z-40 mt-2 block w-60 rounded-md bg-raised p-3.5 text-left shadow-pop"
         >
-          <span className="block text-sm font-semibold text-text">{summary.name}</span>
-          {summary.nickname && <span className="block text-xs text-muted">“{summary.nickname}”</span>}
+          <span className="flex items-center gap-3">
+            <FighterPhoto id={summary.id} name={summary.name} />
+            <span className="min-w-0">
+              <span className="block text-sm font-semibold text-text">{summary.name}</span>
+              {summary.nickname && <span className="block text-xs text-muted">“{summary.nickname}”</span>}
+            </span>
+          </span>
           <span className="mt-3 grid grid-cols-2 gap-x-3 gap-y-1.5 text-xs">
             <span className="text-faint">{summary.record_scope === "ufc" ? "Cartel no UFC" : "Cartel"}</span>
             <span className="num text-text">{fmt.record(summary.record)}</span>

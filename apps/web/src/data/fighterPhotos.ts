@@ -1,3 +1,5 @@
+import generatedPhotos from "./generatedPhotos.json";
+
 /**
  * Fotos curadas manualmente, vinculadas ao ID estável do atleta (nunca só ao nome).
  * Fonte: Wikimedia Commons, com licença e autoria verificadas por arquivo.
@@ -10,7 +12,8 @@ export type FighterPhotoCredit = {
   src: string;
   source: string;
   author: string;
-  license: "CC0 1.0" | "CC BY 3.0" | "Domínio público (EUA)";
+  license: string;
+  wikidataId?: string;
   /** Original opcional para contingência se o thumbnail falhar. */
   backupSrc?: string;
   /** Enquadramento editorial seguro sem editar o arquivo licenciado. */
@@ -23,7 +26,7 @@ const CC_BY = "https://creativecommons.org/licenses/by/3.0/";
 const CC0 = "https://creativecommons.org/publicdomain/zero/1.0/";
 const PUBLIC_DOMAIN = "https://creativecommons.org/publicdomain/mark/1.0/";
 
-export const fighterPhotos: FighterPhotoCredit[] = [
+export const curatedFighterPhotos: FighterPhotoCredit[] = [
   {
     id: "07225ba28ae309b6",
     name: "Charles Oliveira",
@@ -112,6 +115,16 @@ export const fighterPhotos: FighterPhotoCredit[] = [
     license: "CC BY 3.0",
     licenseUrl: CC_BY,
   },
+];
+
+// A lista gerada e assinada pelo pipeline de fotos é opcional. Em desenvolvimento
+// e em falhas de rede, o arquivo versionado é []. Itens curados manualmente
+// sempre têm precedência sobre a carga automática.
+export const fighterPhotos: FighterPhotoCredit[] = [
+  ...new Map(
+    [...(generatedPhotos as FighterPhotoCredit[]), ...curatedFighterPhotos]
+      .map((photo) => [photo.id, photo] as const),
+  ).values(),
 ];
 
 const byId = new Map(fighterPhotos.map((photo) => [photo.id, photo]));

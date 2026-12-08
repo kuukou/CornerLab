@@ -6,7 +6,7 @@
   "scripts": {
     "dev": "vite",
     "dev:fixtures": "VITE_DATA_DIR=fixtures vite",
-    "prebuild": "node scripts/fetch-snapshot.mjs",
+    "prebuild": "node scripts/fetch-snapshot.mjs && node scripts/fetch-photos.mjs",
     "build": "tsc --noEmit && vite build",
     "preview": "vite preview",
     "typecheck": "tsc --noEmit",

@@ -1,0 +1,90 @@
+name: Fighter photo refresh
+
+# Separate from the signed statistics snapshot and data branch.
+on:
+  push:
+    branches: [main]
+    paths:
+      - "scripts/refresh_fighter_photos.py"
+      - "scripts/test_photos.py"
+      - ".github/workflows/photo-refresh.yml"
+  schedule:
+    - cron: "19 5 * * 1"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: fighter-photo-refresh
+  cancel-in-progress: false
+
+jobs:
+  images:
+    name: Validar licencas e atualizar catalogo
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
+        with:
+          python-version: "3.12"
+      - name: Testes offline de identificacao e licenca
+        run: python -m unittest discover -s scripts -p 'test_photos.py' -v
+      - name: Buscar indice da base integra publicada
+        run: |
+          set -euo pipefail
+          git fetch --quiet --depth=1 origin data
+          git show FETCH_HEAD:published/fighters/index.json > "$RUNNER_TEMP/fighters.json"
+          python - "$RUNNER_TEMP/fighters.json" <<'PY'
+          import json, sys
+          with open(sys.argv[1], encoding="utf-8") as stream:
+              rows = json.load(stream)
+          assert isinstance(rows, list) and len(rows) > 100
+          assert all(isinstance(x.get("id"), str) for x in rows)
+          print(f"[photos] Base atual: {len(rows)} atletas")
+          PY
+      - name: Resolver identidades e validar arquivos Commons
+        run: |
+          python scripts/refresh_fighter_photos.py \
+            --index "$RUNNER_TEMP/fighters.json" \
+            --output "$RUNNER_TEMP/catalog.json"
+      - name: Publicar apenas no branch photos
+        id: publish
+        env:
+          GH_TOKEN: ${{ github.token }}
+          REPO: ${{ github.repository }}
+        run: |
+          set -euo pipefail
+          git config --global user.name "cornerlab-bot"
+          git config --global user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          url="https://x-access-token:${GH_TOKEN}@github.com/${REPO}.git"
+          git clone -q --depth 1 --branch photos "$url" "$RUNNER_TEMP/photos-branch"
+          cp "$RUNNER_TEMP/catalog.json" "$RUNNER_TEMP/photos-branch/catalog.json"
+          cd "$RUNNER_TEMP/photos-branch"
+          git add catalog.json
+          if git diff --cached --quiet; then
+            echo "changed=false" >> "$GITHUB_OUTPUT"
+            exit 0
+          fi
+          git commit -q -m "photos: refresh Commons licensed fighter portraits"
+          git push -q origin photos
+          echo "changed=true" >> "$GITHUB_OUTPUT"
+          echo "[photos] Catalogo publicado sem alterar o banco."
+      - name: Atualizar site na Cloudflare
+        if: steps.publish.outputs.changed == 'true'
+        env:
+          HOOK: ${{ secrets.CLOUDFLARE_DEPLOY_HOOK }}
+        run: |
+          if [ -z "$HOOK" ]; then
+            echo "::notice::Sem deploy hook: fotos novas aparecem no proximo deploy da Cloudflare."
+            exit 0
+          fi
+          HOOK=$(printf '%s' "$HOOK" | grep -oE 'https://api\.cloudflare\.com/client/v4/pages/webhooks/deploy_hooks/[A-Za-z0-9-]+' | head -n1 || true)
+          if [ -z "$HOOK" ]; then echo "::error::Deploy hook da Cloudflare invalido."; exit 1; fi
+          curl -fsS --retry 2 --max-time 20 -X POST "$HOOK" > /dev/null
+          echo "Novo build disparado com catalogo de fotos publicado."

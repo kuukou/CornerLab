@@ -1,3 +1,4 @@
+import { useState } from "react";
 import { api } from "@/data/api";
 import { useData } from "@/data/useData";
 import { fmt } from "@/lib/format";
@@ -7,6 +8,7 @@ import { fighterPhotos } from "@/data/fighterPhotos";
 
 export function MethodologyPage() {
   const manifest = useData(api.manifest, "manifest");
+  const [creditsLimit, setCreditsLimit] = useState(40);
   return (
     <div className="container-page pt-12">
       <div className="max-w-3xl">
@@ -62,13 +64,18 @@ export function MethodologyPage() {
         <section aria-labelledby="imagens" className="mt-14">
           <h2 id="imagens" className="scroll-mt-24 text-xl font-semibold wdth-semi">Créditos das fotografias</h2>
           <p className="mt-3 leading-relaxed text-muted">
-            Os retratos vêm de arquivos selecionados do Wikimedia Commons, conferidos individualmente.
-            As imagens são exibidas em miniaturas, com enquadramento adaptado à tela por CSS;
-            o CornerLab não tem vínculo com seus autores. Sem licença verificável ou identidade confirmada,
-            usamos as iniciais do atleta em vez de atribuir uma foto por palpite.
+            Os retratos vêm do Wikimedia Commons. Há imagens selecionadas manualmente e uma
+            seleção automática conservadora, que exige nome completo e data de nascimento iguais
+            entre a base e o Wikidata, além de licença de reutilização identificada pelo Commons.
+            Sem foto confirmada, o CornerLab mostra iniciais. Os créditos de cada imagem
+            incluem autoria, arquivo original e licença, sem vínculo com os retratados ou o UFC.
+          </p>
+          <p className="mt-3 text-sm text-faint num">
+            {fighterPhotos.length.toLocaleString("pt-BR")} atletas com foto identificada no catálogo.
+            A cobertura varia conforme a disponibilidade e a licença da imagem.
           </p>
           <ul className="mt-5 divide-y divide-line-soft border-t border-line text-sm">
-            {fighterPhotos.map((photo) => (
+            {fighterPhotos.slice(0, creditsLimit).map((photo) => (
               <li key={photo.id} className="flex flex-wrap items-baseline justify-between gap-x-4 gap-y-1 py-3">
                 <span className="font-medium">{photo.name}</span>
                 <span className="text-muted">
@@ -84,6 +91,16 @@ export function MethodologyPage() {
               </li>
             ))}
           </ul>
+          {creditsLimit < fighterPhotos.length && (
+            <button
+              type="button"
+              className="press mt-4 h-9 rounded-sm border border-line px-4 text-sm font-medium hover:bg-hover"
+              onClick={() => setCreditsLimit((n) => n + 40)}
+            >
+              Mostrar mais créditos
+              <span className="ml-2 text-faint num">{creditsLimit} de {fighterPhotos.length}</span>
+            </button>
+          )}
         </section>
 
         <h2 className="mt-14 text-xl font-semibold wdth-semi">Leitura responsável</h2>

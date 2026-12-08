@@ -1,7 +1,13 @@
 import { describe, expect, it } from "vitest";
-import { fighterPhotos, getFighterPhoto } from "./fighterPhotos";
+import { curatedFighterPhotos, fighterPhotos, getFighterPhoto } from "./fighterPhotos";
 
 describe("fotografias curadas", () => {
+  it("prioriza fotos curadas manualmente em vez de correspondências automáticas", () => {
+    for (const photo of curatedFighterPhotos) {
+      expect(getFighterPhoto(photo.id)).toEqual(photo);
+    }
+  });
+
   it("registra fotos esportivas e créditos corretos dos dois protagonistas", () => {
     const charles = getFighterPhoto("07225ba28ae309b6")!;
     const diego = getFighterPhoto("f166e93d04a8c274")!;
@@ -25,12 +31,12 @@ describe("fotografias curadas", () => {
     for (const photo of fighterPhotos) {
       expect(photo.id).toMatch(/^[0-9a-f]{16}$/);
       expect(photo.name.length).toBeGreaterThan(3);
-      expect(new URL(photo.src).hostname).toBe("thumb.wikimedia.org");
+      expect(["thumb.wikimedia.org", "upload.wikimedia.org"]).toContain(new URL(photo.src).hostname);
       expect(photo.src).toContain("/wikipedia/commons/thumb/");
-      expect(photo.src).toMatch(/\/(250|330)px-[^/]+\.(jpg|png)$/);
+      expect(photo.src.startsWith("https://")).toBe(true);
       expect(photo.source.startsWith("https://commons.wikimedia.org/wiki/File:")).toBe(true);
-      expect(["CC BY 3.0", "CC0 1.0", "Domínio público (EUA)"]).toContain(photo.license);
-      expect(new URL(photo.licenseUrl).hostname).toBe("creativecommons.org");
+      expect(photo.license.length).toBeGreaterThan(2);
+      expect(["creativecommons.org", "commons.wikimedia.org"]).toContain(new URL(photo.licenseUrl).hostname);
       expect(photo.author.length).toBeGreaterThan(2);
       if (photo.backupSrc) expect(new URL(photo.backupSrc).hostname).toBe("upload.wikimedia.org");
     }
