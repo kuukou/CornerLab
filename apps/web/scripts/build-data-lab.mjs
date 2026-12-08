@@ -109,6 +109,10 @@ export function buildDataLabIndex(sourceDir, { allowFixtures = false } = {}) {
     if (!Number.isSafeInteger(fights) || fights < 0 || fights > 1000) {
       throw new Error("Contagem de lutas inválida: " + id);
     }
+    const wins = profile.derived?.ufc_wins;
+    if (!Number.isSafeInteger(wins) || wins < 0 || wins > fights) {
+      throw new Error("Contagem de vitórias inválida: " + id);
+    }
     const lastFight = profile.last_fight_date;
     if (lastFight !== null && (typeof lastFight !== "string" || !ISO_DAY.test(lastFight) ||
         !Number.isFinite(Date.parse(lastFight + "T00:00:00Z")))) {
@@ -127,6 +131,7 @@ export function buildDataLabIndex(sourceDir, { allowFixtures = false } = {}) {
       weight_class: typeof profile.weight_class === "string" ? profile.weight_class : null,
       last_fight_date: lastFight,
       ufc_fights: fights,
+      ufc_wins: wins,
       metrics,
     });
   }
