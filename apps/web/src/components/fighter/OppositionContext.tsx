@@ -113,11 +113,11 @@ function FinishingRounds({ f }: { f: FighterProfile }) {
                 <div className="flex h-28 items-end justify-center gap-1 border-b border-line-soft pb-1" aria-hidden="true">
                   <div
                     className="w-3 rounded-t-xs bg-text"
-                    style={{ height: Math.max(3, 94 * entry.wins / max) + "px" }}
+                    style={{ height: (entry.wins === 0 ? 0 : Math.max(3, 94 * entry.wins / max)) + "px" }}
                   />
                   <div
                     className="w-3 rounded-t-xs bg-faint"
-                    style={{ height: Math.max(3, 94 * entry.losses / max) + "px" }}
+                    style={{ height: (entry.losses === 0 ? 0 : Math.max(3, 94 * entry.losses / max)) + "px" }}
                   />
                 </div>
                 <p className="mt-2 text-center text-xs font-semibold">R{entry.round}</p>
