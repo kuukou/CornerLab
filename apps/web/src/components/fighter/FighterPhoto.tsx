@@ -35,16 +35,22 @@ export function FighterPhoto({
 }) {
   const photo = getFighterPhoto(id);
   const [failedSrc, setFailedSrc] = useState<string | null>(null);
-  const hasImage = !!photo && photo.src !== failedSrc;
+  const [failedBackup, setFailedBackup] = useState<string | null>(null);
+  // A Wikimedia publica miniaturas em dois hosts. Em caso de falha do host
+  // principal, tenta o segundo uma única vez antes das iniciais.
+  const backupSrc = photo?.src.replace("https://thumb.wikimedia.org/", "https://upload.wikimedia.org/") ?? null;
+  const src = photo && photo.src !== failedSrc
+    ? photo.src
+    : backupSrc && backupSrc !== failedBackup ? backupSrc : null;
 
   return (
     <span
       className={`relative inline-flex items-center justify-center overflow-hidden border border-line bg-raised font-bold tracking-wide text-faint wdth-condensed ${classes[size]} ${className}`}
       title={photo ? `Foto: ${photo.author} · ${photo.license} (créditos na Metodologia)` : "Foto indisponível"}
     >
-      {hasImage ? (
+      {src ? (
         <img
-          src={photo.src}
+          src={src}
           alt={`Foto de ${name}`}
           width={320}
           height={320}
@@ -53,7 +59,10 @@ export function FighterPhoto({
           fetchPriority={eager ? "high" : "auto"}
           referrerPolicy="no-referrer"
           className="h-full w-full object-cover object-top"
-          onError={() => setFailedSrc(photo.src)}
+          onError={() => {
+            if (photo && src === photo.src) setFailedSrc(photo.src);
+            else setFailedBackup(src);
+          }}
         />
       ) : (
         <span aria-label={`Foto de ${name} não disponível`} role="img">{initials(name)}</span>
