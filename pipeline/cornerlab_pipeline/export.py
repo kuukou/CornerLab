@@ -219,7 +219,14 @@ def export(db_path: Path, today: date | None = None) -> Snapshot:
                     "takedowns_against": op["td_l"] if has else None,
                     "sub_attempts": me["sub_att"] if has else None,
                     "sub_attempts_against": op["sub_att"] if has else None,
-                    "rounds": round_details.get((b["id"], fid), []),
+                    "rounds": (
+                        lines if (
+                            (lines := round_details.get((b["id"], fid), []))
+                            and b["end_round"] is not None
+                            and [item["round"] for item in lines]
+                            == list(range(1, b["end_round"] + 1))
+                        ) else []
+                    ),
                 })
                 if has:
                     career_rows.append({
