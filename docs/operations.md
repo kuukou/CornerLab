@@ -39,6 +39,14 @@ Para executar sob demanda: **GitHub → Actions → Production monitor → Run w
 - Se **foto externa falhar**, verifique os créditos do Wikimedia Commons e o catálogo `photos`; o componente mantém o fallback de iniciais, sem afetar números ou navegação.
 - O checker usa o catálogo público de imagens apenas para testes e não faz requisições livres a URLs indicadas pelo usuário.
 
+## Data Lab — índice compacto em produção
+
+O `Data Lab` não tem serviço próprio. Durante o mesmo build de Cloudflare que valida e copia o snapshot, `apps/web/scripts/build-data-lab.mjs` percorre os perfis **uma única vez**, confirma SHA-256 do manifest, rejeita duplicatas/mismatches e gera `/lab/index.json`. Não altera os arquivos em `data/published`, não depende de credenciais e não cria novo cron. A CDN mantém o arquivo por até 60 segundos.
+
+O frontend consulta `/lab/index.json` apenas quando o usuário visita `/laboratorio`. Em caso de erro ou divergência com `/data/manifest.json`, o laboratório exibe indisponibilidade, enquanto os demais módulos permanecem intactos. O `Production monitor` passou a checar presença, contagem completa e mesma revisão SHA-256 entre laboratório e snapshot.
+
+Se o monitor indicar **Data Lab FAIL**, confira o log do build Cloudflare por `[lab]`, a existência de `/lab/index.json` na publicação e se o branch `data` está íntegro. Nunca force build com fixtures em produção.
+
 ## Hospedagem
 
 | Opção | Endereço | Configuração | Proteções |
