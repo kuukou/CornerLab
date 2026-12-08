@@ -47,6 +47,10 @@ O frontend consulta `/lab/index.json` apenas quando o usuário visita `/laborato
 
 Se o monitor indicar **Data Lab FAIL**, confira o log do build Cloudflare por `[lab]`, a existência de `/lab/index.json` na publicação e se o branch `data` está íntegro. Nunca force build com fixtures em produção.
 
+## Watchlist (PR #19)
+
+Não há tabelas adicionais nem credenciais. A lista de favoritos é armazenada no próprio dispositivo no `localStorage` (`cornerlab:watchlist:v1`, até 100 IDs), com validação rígida, tratamento de bloqueios de armazenamento e atualização entre abas. Não faz POST, não modifica o snapshot e não coleta dados do visitante. A página `/watchlist` usa `api.fighters()`, `api.events()` e detalhes de até 12 cards futuros; caso ocorram falhas de rede, os IDs permanecem salvos.
+
 ## Hospedagem
 
 | Opção | Endereço | Configuração | Proteções |
