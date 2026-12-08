@@ -301,7 +301,8 @@ def commons_details(rows: list[dict]) -> list[dict]:
             info = images[0]
             if info.get("mime") not in ("image/jpeg", "image/png", "image/webp"):
                 continue
-            if min(int(info.get("width", 0)), int(info.get("height", 0))) < 320:
+            width, height = int(info.get("width", 0)), int(info.get("height", 0))
+            if min(width, height) < 320:
                 continue
             license_info = allowed_license(info)
             if not license_info:
@@ -315,6 +316,9 @@ def commons_details(rows: list[dict]) -> list[dict]:
                 continue
             if not isinstance(backup, str) or not valid_host(backup):
                 continue
+            quality = photo_quality_score(item["file"], width, height, kind=item.get("kind", "wikidata"))
+            if quality < 37:
+                continue  # Strongly unsuitable or implausibly cropped images
             license_name, license_url = license_info
             found.append({
                 "id": item["id"], "name": item["name"],
@@ -322,6 +326,9 @@ def commons_details(rows: list[dict]) -> list[dict]:
                 "source": "https://commons.wikimedia.org/wiki/" + quote(item["file"].replace(" ", "_"), safe=":()_-."),
                 "author": artist, "license": license_name, "licenseUrl": license_url,
                 "wikidataId": item["wikidataId"],
+                "qualityScore": quality,
+                "selectionMethod": ("wikidata_p18" if item.get("kind", "wikidata") == "wikidata"
+                                    else "commons_depicts"),
             })
         time.sleep(0.7)  # Respect the Commons API; no hotlink scraping.
     return found
