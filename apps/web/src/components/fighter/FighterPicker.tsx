@@ -2,6 +2,7 @@ import { useId, useMemo, useRef, useState } from "react";
 import type { FighterSummary } from "@/data/schema";
 import { fmt, weightClass } from "@/lib/format";
 import { Icon } from "@/components/ui/Icon";
+import { FighterPhoto } from "./FighterPhoto";
 
 const norm = (s: string) => s.normalize("NFD").replace(/\p{Diacritic}/gu, "").toLowerCase();
 
@@ -115,7 +116,10 @@ export function FighterPicker({
                 i === active ? "bg-hover" : ""
               }`}
             >
-              <span className="truncate text-sm font-medium">{f.name}</span>
+              <span className="flex min-w-0 items-center gap-2">
+                <FighterPhoto id={f.id} name={f.name} />
+                <span className="truncate text-sm font-medium">{f.name}</span>
+              </span>
               <span className="flex shrink-0 gap-3 text-xs text-faint num">
                 <span>{weightClass(f.weight_class)}</span>
                 <span>{fmt.record(f.record)}</span>
