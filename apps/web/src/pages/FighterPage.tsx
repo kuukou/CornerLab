@@ -9,6 +9,7 @@ import { EChart, baseAxis, baseTooltip } from "@/components/charts/EChart";
 import { FighterLink } from "@/components/fighter/FighterLink";
 import { FighterPhoto } from "@/components/fighter/FighterPhoto";
 import { WatchButton } from "@/components/fighter/WatchButton";
+import { OppositionContext } from "@/components/fighter/OppositionContext";
 import { InfoTip } from "@/components/ui/InfoTip";
 import { EmptyState, FormStrip, KindTag, PageSkeleton, SectionHeader } from "@/components/ui/primitives";
 
@@ -40,6 +41,7 @@ const SECTIONS = [
   { id: "estatisticas", label: "Estatísticas" },
   { id: "evolucao", label: "Evolução" },
   { id: "resultados", label: "Resultados" },
+  { id: "contexto", label: "Adversários" },
   { id: "historico", label: "Histórico" },
   { id: "fontes", label: "Fontes" },
 ];
@@ -151,6 +153,7 @@ function Profile({ f }: { f: FighterProfile }) {
         <CareerStats f={f} />
         <Evolution fights={completed} />
         <Outcomes fights={completed} />
+        <OppositionContext f={f} />
         <History fights={f.fights} />
         <Sources f={f} />
       </div>
