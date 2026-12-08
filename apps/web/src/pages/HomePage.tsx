@@ -7,6 +7,7 @@ import { Button, EmptyState, PageSkeleton, SectionHeader, TextLink } from "@/com
 import { CardInsights } from "./home/CardInsights";
 import { BoutRow } from "@/components/fight/BoutRow";
 import { Icon } from "@/components/ui/Icon";
+import { FighterPhoto } from "@/components/fighter/FighterPhoto";
 
 function countdown(iso: string | null) {
   const d = daysUntil(iso);
@@ -77,16 +78,22 @@ function FeaturedPanel({ e }: { e: EventSummary }) {
           <p className="sr-only">
             Luta principal: {main.a_name} contra {main.b_name}
           </p>
-          <div aria-hidden="true" className="mt-8 grid grid-cols-[1fr_auto_1fr] items-end gap-3 sm:gap-6">
-            <span className="min-w-0 break-words text-[clamp(1.9rem,5.2vw,3.75rem)] font-extrabold uppercase leading-[0.92] tracking-tight wdth-condensed">
-              {lastName(main.a_name)}
-              <span className="mt-2.5 block h-1 w-12 bg-side-a" />
-            </span>
-            <span className="pb-4 text-xs text-faint">vs</span>
-            <span className="min-w-0 break-words text-right text-[clamp(1.9rem,5.2vw,3.75rem)] font-extrabold uppercase leading-[0.92] tracking-tight wdth-condensed">
-              {lastName(main.b_name)}
-              <span className="ml-auto mt-2.5 block h-1 w-12 bg-side-b" />
-            </span>
+          <div className="mt-7 grid grid-cols-[minmax(0,1fr)_auto_minmax(0,1fr)] items-end gap-2.5 sm:gap-5">
+            <div className="flex min-w-0 flex-col items-start gap-3">
+              <FighterPhoto id={main.a_id} name={main.a_name} size="poster" eager />
+              <span className="min-w-0 break-words text-[clamp(1.35rem,4vw,2.9rem)] font-extrabold uppercase leading-[0.95] tracking-tight wdth-condensed">
+                {lastName(main.a_name)}
+                <span className="mt-2 block h-1 w-12 bg-side-a" />
+              </span>
+            </div>
+            <span aria-hidden="true" className="pb-4 text-xs font-bold text-faint">VS</span>
+            <div className="flex min-w-0 flex-col items-end gap-3 text-right">
+              <FighterPhoto id={main.b_id} name={main.b_name} size="poster" eager />
+              <span className="min-w-0 break-words text-[clamp(1.35rem,4vw,2.9rem)] font-extrabold uppercase leading-[0.95] tracking-tight wdth-condensed">
+                {lastName(main.b_name)}
+                <span className="ml-auto mt-2 block h-1 w-12 bg-side-b" />
+              </span>
+            </div>
           </div>
           <p className="mt-4 text-sm text-muted">
             Luta principal, {weightClass(main.weight_class).toLowerCase()}
