@@ -38,7 +38,9 @@ export function FighterPhoto({
   const [failedBackup, setFailedBackup] = useState<string | null>(null);
   // A Wikimedia publica miniaturas em dois hosts. Em caso de falha do host
   // principal, tenta o segundo uma única vez antes das iniciais.
-  const backupSrc = photo?.src.replace("https://thumb.wikimedia.org/", "https://upload.wikimedia.org/") ?? null;
+  const backupSrc = photo?.backupSrc ??
+    photo?.src.replace("https://thumb.wikimedia.org/", "https://upload.wikimedia.org/") ??
+    null;
   const src = photo && photo.src !== failedSrc
     ? photo.src
     : backupSrc && backupSrc !== failedBackup ? backupSrc : null;
@@ -59,6 +61,7 @@ export function FighterPhoto({
           fetchPriority={eager ? "high" : "auto"}
           referrerPolicy="no-referrer"
           className="h-full w-full object-cover object-top"
+          style={photo?.objectPosition ? { objectPosition: photo.objectPosition } : undefined}
           onError={() => {
             if (photo && src === photo.src) setFailedSrc(photo.src);
             else setFailedBackup(src);
