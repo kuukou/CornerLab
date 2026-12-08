@@ -28,7 +28,6 @@ export function useLiveEvent(event: FightEvent | null) {
     let interval: ReturnType<typeof setInterval> | undefined;
     let latest: LiveEvent | null = null;
     let inFlight = false;
-    setState({ key, status: "checking", observation: null, provider: null });
 
     // The mode file is always fetched first. Disabled mode makes NO live-feed
     // requests and schedules NO polling. This is the default deployment.
