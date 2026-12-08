@@ -8,7 +8,7 @@ import { SectionHeader } from "@/components/ui/primitives";
  * No live clock, no invented values and no per-minute extrapolation.
  */
 export function RoundBreakdown({ fights }: { fights: FightLine[] }) {
-  const eligible = fights.filter((f) => f.outcome !== "upcoming" && f.rounds.length > 0);
+  const eligible = fights.filter((f) => f.outcome !== "upcoming" && (f.rounds?.length ?? 0) > 0);
   const [chosenId, choose] = useState<string>("");
   if (!eligible.length) {
     return (
@@ -30,7 +30,7 @@ export function RoundBreakdown({ fights }: { fights: FightLine[] }) {
     <section id="rounds" className="scroll-mt-24">
       <SectionHeader
         title="Estatísticas por round"
-        description="Histórico de cada luta: realizados pelo atleta / pelo adversário. Dados oficiais do snapshot, não ao vivo."
+        description="Histórico de cada luta: realizados pelo atleta / pelo adversário. Dados do snapshot verificado, não ao vivo."
       />
       <label className="mb-5 block max-w-lg">
         <span className="mb-1 block text-xs font-medium text-muted">Confronto</span>
@@ -42,7 +42,7 @@ export function RoundBreakdown({ fights }: { fights: FightLine[] }) {
         >
           {sorted.map((f) => (
             <option key={f.fight_id} value={f.fight_id}>
-              {f.opponent_name} — {f.date ?? "Sem data"} ({f.rounds.length} rounds)
+              {f.opponent_name} — {f.date ?? "Sem data"} ({f.rounds?.length ?? 0} rounds)
             </option>
           ))}
         </select>
@@ -57,7 +57,7 @@ export function RoundBreakdown({ fights }: { fights: FightLine[] }) {
             </tr>
           </thead>
           <tbody>
-            {[...selected.rounds].sort((a, b) => a.round - b.round).map((round) => (
+            {[...(selected.rounds ?? [])].sort((a, b) => a.round - b.round).map((round) => (
               <tr key={round.round} className="border-b border-line-soft">
                 <th scope="row" className="py-3 pr-4 text-left font-semibold num">R{round.round}</th>
                 {defs.map((d) => (
