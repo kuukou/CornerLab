@@ -36,7 +36,7 @@ jobs:
       - run: npm run typecheck
       - run: npm test
       - name: Testar proteção contra snapshots ausentes e inválidos
-        run: node --test scripts/fetch-snapshot.test.mjs
+        run: node --test scripts/fetch-snapshot.check.mjs
       - name: Auditoria de dependências (produção)
         run: npm audit --omit=dev --audit-level=high
       - name: Build de produção sem dados de demonstração
