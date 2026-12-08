@@ -79,9 +79,6 @@ def _round_details(con: sqlite3.Connection) -> dict[tuple[str, str], list[dict]]
     Never expose one-sided or incomplete round pairs as if the other fighter
     recorded zero. The raw SQLite table remains the source of truth.
     """
-    columns = (
-        "kd", "sig_l", "sig_a", "td_l", "td_a", "sub_att", "ctrl_s",
-    )
     by_round: dict[tuple[str, int], dict[str, sqlite3.Row]] = defaultdict(dict)
     for row in con.execute("select * from round_stats order by bout_id, round, fighter_id"):
         by_round[(row["bout_id"], row["round"])][row["fighter_id"]] = row
