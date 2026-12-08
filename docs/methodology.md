@@ -81,6 +81,14 @@ O Data Lab (`/laboratorio`) usa um **índice compacto gerado durante o build** e
 
 Arquivos centrais: `apps/web/scripts/build-data-lab.mjs`, `apps/web/src/data/labSchema.ts`, `apps/web/src/lib/dataLab.ts`, `apps/web/src/pages/DataLabPage.tsx` e `scripts/check_production.py`.
 
+## Watchlist — favoritos locais (PR #19)
+
+A Watchlist fica em `/watchlist` e usa apenas `localStorage` no navegador, sem login, banco de favoritos, cookies ou telemetria. Somente IDs hexadecimais de lutadores presentes no formato do snapshot são gravados (limite de 100), não nomes, estatísticas ou dados pessoais. A seleção pode desaparecer ao limpar os dados do navegador e não é sincronizada entre dispositivos.
+
+Os favoritos podem ser adicionados e removidos em perfis e no diretório. A página consulta o índice normal de atletas, sem baixar todos os perfis, e os detalhes de **no máximo 12 eventos futuros** para encontrar lutas anunciadas com `a_id` ou `b_id` igual ao favorito. **Nomes parecidos não são tratados como identidade confirmada.** Eventos concluídos e lutas com resultado não aparecem como futuros.
+
+O calendário continua sujeito a mudanças. A Watchlist não envia notificações, não oferece atualização push nem promete cobertura de eventos além dos 12 consultados. Eventos com falhas de rede são sinalizados, sem apagar os favoritos; IDs fora do snapshot atual permanecem guardados para recuperação futura.
+
 ## Próximos indicadores (fase 4–5)
 
 - Ajuste por oposição (média dos adversários enfrentados nas mesmas métricas).

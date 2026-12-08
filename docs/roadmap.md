@@ -9,6 +9,7 @@
 | 4.1. Observabilidade | Comprovante público de build, verificação de deploy, integridade do snapshot, disponibilidade, amostra de imagens, alertas no Actions | Implementado no PR #16; produção validada pelo monitor após o deploy |
 | 4.2. Fight Intelligence v1 | Diferenças descritivas por área, forma recente e janelas de volume com amostras explícitas | Implementado no PR #17 (sem probabilidades) |
 | 4.3. Data Lab v1 | Ranking exploratório e filtros por categoria, ano da última luta, mínimo de amostra e métricas históricas; índice compacto verificado | Implementado no PR #18 |
+| 4.4. Watchlist | Favoritos locais, persistência sem login e próximos confrontos por IDs confirmados | Implementado no PR #19 |
 | 5. Inteligência avançada | Ajuste por oposição, dados por round, modelo de probabilidade validado | Próxima |
 | 6. Expansão | Outras organizações, Data Lab | Futuro |
 
@@ -16,6 +17,6 @@
 
 1. **PR #17 — Fight Intelligence:** implementado; evoluir com dados por round somente quando a fonte oferecer duração e contexto completos.
 2. **PR #18 — Data Lab:** implementado; próximo passo é validar cobertura de métricas e manter desempenho em produção.
-3. **PR #19 — Watchlist:** favoritos locais no navegador e acesso rápido às próximas lutas; sem login neste estágio.
+3. **PR #19 — Watchlist:** implementado; avaliar notificações somente com opt-in e infraestrutura específica.
 4. Concluir configurações manuais de segurança de conta e executar teste de restauração do snapshot.
 5. Continuar curadoria de fotos, verificação de cards e testes de regressão das fontes; estudar backup externo em R2 (depende de credenciais).

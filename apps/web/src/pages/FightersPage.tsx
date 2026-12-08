@@ -7,6 +7,7 @@ import { ageFrom, fmt, stance, weightClass } from "@/lib/format";
 import { ChipGroup, EmptyState, PageSkeleton, Segmented } from "@/components/ui/primitives";
 import { Icon } from "@/components/ui/Icon";
 import { FighterPhoto } from "@/components/fighter/FighterPhoto";
+import { WatchButton } from "@/components/fighter/WatchButton";
 import { NoData } from "./HomePage";
 
 const norm = (s: string) => s.normalize("NFD").replace(/\p{Diacritic}/gu, "").toLowerCase();
@@ -135,6 +136,7 @@ export function FightersPage() {
                 <th scope="col" className="py-3 pr-4 text-right font-medium">Envergadura</th>
                 <th scope="col" className="py-3 pr-4 font-medium">Base</th>
                 <th scope="col" className="py-3 text-right font-medium">Última luta</th>
+                <th scope="col" className="py-3 text-right font-medium">Seguir</th>
               </tr>
             </thead>
             <tbody>
@@ -158,6 +160,7 @@ export function FightersPage() {
                   <td className="py-3 pr-4 text-right num text-muted">{fmt.cm(f.reach_cm)}</td>
                   <td className="py-3 pr-4 text-muted">{stance(f.stance)}</td>
                   <td className="py-3 text-right num text-muted">{fmt.date(f.last_fight_date)}</td>
+                  <td className="py-3 text-right"><WatchButton id={f.id} name={f.name} compact /></td>
                 </tr>
               ))}
             </tbody>

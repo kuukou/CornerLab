@@ -8,6 +8,7 @@ const NAV = [
   { to: "/lutadores", label: "Lutadores" },
   { to: "/comparar", label: "Comparar" },
   { to: "/laboratorio", label: "Data Lab" },
+  { to: "/watchlist", label: "Watchlist" },
   { to: "/metodologia", label: "Metodologia" },
 ];
 

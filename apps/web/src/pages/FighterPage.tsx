@@ -8,6 +8,7 @@ import { METRICS } from "@/lib/metrics";
 import { EChart, baseAxis, baseTooltip } from "@/components/charts/EChart";
 import { FighterLink } from "@/components/fighter/FighterLink";
 import { FighterPhoto } from "@/components/fighter/FighterPhoto";
+import { WatchButton } from "@/components/fighter/WatchButton";
 import { InfoTip } from "@/components/ui/InfoTip";
 import { EmptyState, FormStrip, KindTag, PageSkeleton, SectionHeader } from "@/components/ui/primitives";
 
@@ -69,7 +70,9 @@ function Profile({ f }: { f: FighterProfile }) {
                 {f.nickname && <p className="mt-2 text-lg text-muted">“{f.nickname}”</p>}
               </div>
             </div>
-            <div className="text-right">
+            <div className="flex flex-col items-end gap-4 text-right">
+              <WatchButton id={f.id} name={f.name} />
+              <div>
               <p className="text-3xl font-bold leading-none num wdth-condensed">{fmt.record(f.record)}</p>
               <p className="mt-1.5 flex items-center justify-end gap-1 text-xs text-faint">
                 {f.record_scope === "ufc" ? "Cartel no UFC" : "Cartel profissional"}
@@ -79,6 +82,7 @@ function Profile({ f }: { f: FighterProfile }) {
                     : "Vitórias, derrotas e empates em toda a carreira profissional, incluindo outras organizações, conforme a fonte."}
                 </InfoTip>
               </p>
+              </div>
             </div>
           </div>
 
