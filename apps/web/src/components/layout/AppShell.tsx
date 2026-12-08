@@ -51,6 +51,12 @@ export function AppShell() {
                 Como calculamos
               </Link>
             </dd>
+            <dt className="text-faint">Imagens</dt>
+            <dd>
+              <Link to="/metodologia#imagens" className="text-muted underline-offset-4 hover:text-text hover:underline">
+                Créditos e licenças
+              </Link>
+            </dd>
           </dl>
         </div>
         <div className="container-page flex items-center justify-between gap-4 border-t border-line-soft py-5 text-xs text-faint">
