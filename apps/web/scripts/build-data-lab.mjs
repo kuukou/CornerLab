@@ -10,7 +10,7 @@
  */
 import { createHash } from "node:crypto";
 import { mkdirSync, readFileSync, writeFileSync } from "node:fs";
-import { dirname, join, resolve } from "node:path";
+import { dirname, join, resolve, sep } from "node:path";
 import { fileURLToPath } from "node:url";
 
 const ID = /^[0-9a-f]{16}$/;
@@ -46,7 +46,7 @@ function readVerifiedJson(source, rel, files) {
     throw new Error("Arquivo não consta do manifesto: " + rel);
   }
   const path = resolve(source, rel);
-  if (!path.startsWith(source + "/")) {
+  if (!path.startsWith(source + sep)) {
     throw new Error("Caminho inválido: " + rel);
   }
   const bytes = readFileSync(path);
