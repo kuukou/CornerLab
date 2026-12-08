@@ -6,6 +6,7 @@ import { useData } from "@/data/useData";
 import { ageFrom, fmt, stance, weightClass } from "@/lib/format";
 import { ChipGroup, EmptyState, PageSkeleton, Segmented } from "@/components/ui/primitives";
 import { Icon } from "@/components/ui/Icon";
+import { FighterPhoto } from "@/components/fighter/FighterPhoto";
 import { NoData } from "./HomePage";
 
 const norm = (s: string) => s.normalize("NFD").replace(/\p{Diacritic}/gu, "").toLowerCase();
@@ -140,10 +141,15 @@ export function FightersPage() {
               {list.slice(0, shown).map((f) => (
                 <tr key={f.id} className="group border-b border-line-soft transition-colors hover:bg-hover [content-visibility:auto]">
                   <td className="py-3 pr-4">
-                    <Link to={`/lutadores/${f.id}`} className="font-medium underline-offset-4 group-hover:underline">
-                      {f.name}
-                    </Link>
-                    {f.nickname && <span className="ml-2 text-xs text-faint">{f.nickname}</span>}
+                    <div className="flex items-center gap-3">
+                      <FighterPhoto id={f.id} name={f.name} />
+                      <span className="min-w-0">
+                        <Link to={`/lutadores/${f.id}`} className="font-medium underline-offset-4 group-hover:underline">
+                          {f.name}
+                        </Link>
+                        {f.nickname && <span className="ml-2 text-xs text-faint">{f.nickname}</span>}
+                      </span>
+                    </div>
                   </td>
                   <td className="py-3 pr-4 text-muted">{weightClass(f.weight_class)}</td>
                   <td className="py-3 pr-4 text-right num">{fmt.record(f.record)}</td>
