@@ -8,6 +8,7 @@ import { FighterLink } from "@/components/fighter/FighterLink";
 import { FighterPhoto } from "@/components/fighter/FighterPhoto";
 import { getFighterPhoto } from "@/data/fighterPhotos";
 import { MatchupTape } from "@/components/tape/MatchupTape";
+import { FightIntelligence } from "./FightIntelligence";
 import { Icon } from "@/components/ui/Icon";
 
 export function resultLine(b: Bout): string | null {
@@ -20,7 +21,7 @@ export function resultLine(b: Bout): string | null {
   return head + how + when;
 }
 
-function Analysis({ a, b }: { a: string; b: string }) {
+function Analysis({ a, b, upcoming }: { a: string; b: string; upcoming: boolean }) {
   const pair = useData<[FighterProfile, FighterProfile]>(
     () => Promise.all([api.fighter(a), api.fighter(b)]),
     `${a}-${b}`,
@@ -30,6 +31,7 @@ function Analysis({ a, b }: { a: string; b: string }) {
   return (
     <>
       <MatchupTape a={pair.data[0]} b={pair.data[1]} variant="compact" />
+      {upcoming && <FightIntelligence a={pair.data[0]} b={pair.data[1]} variant="compact" />}
       <Link
         to={`/comparar?a=${a}&b=${b}`}
         className="mt-4 inline-flex text-sm font-medium text-muted underline underline-offset-4 hover:text-text"
@@ -121,7 +123,7 @@ export function BoutRow({ bout, label, defaultOpen = false }: { bout: Bout; labe
       {open && canAnalyze && (
         <div id={panel} className="animate-expand pb-8 pt-2 sm:px-2">
           <div className="mx-auto max-w-3xl">
-            <Analysis a={bout.a_id!} b={bout.b_id!} />
+            <Analysis a={bout.a_id!} b={bout.b_id!} upcoming={!bout.result} />
           </div>
         </div>
       )}
