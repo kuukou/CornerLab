@@ -89,6 +89,17 @@ Os favoritos podem ser adicionados e removidos em perfis e no diretório. A pág
 
 O calendário continua sujeito a mudanças. A Watchlist não envia notificações, não oferece atualização push nem promete cobertura de eventos além dos 12 consultados. Eventos com falhas de rede são sinalizados, sem apagar os favoritos; IDs fora do snapshot atual permanecem guardados para recuperação futura.
 
+## Contexto de oposição e encerramentos (PR #20)
+
+A seção **Histórico e adversários** no perfil dos lutadores mostra dois recortes descritivos adicionais do histórico público do UFC:
+
+- **Round de encerramento:** contabiliza somente lutas com método **KO/TKO ou SUB** e round final válido entre 1 e 5. Vitórias e derrotas são separadas. Decisões, empates, NC e métodos desconhecidos **não** são tratados como KO/TKO ou finalização em algum round; ficam em contadores separados. O round mostrado é o de término, **não a produção de golpes ou quedas daquele round**. Não existe distribuição de estatísticas por round nos perfis publicados hoje.
+- **Cartel dos adversários antes da luta:** para até **cinco oponentes distintos e recentes com ID e data confirmados**, são consultados seus perfis públicos, aproveitando o cache existente. A análise conta apenas resultados UFC datados do oponente com data **estritamente anterior** à luta do atleta estudado. Lutas no mesmo dia são conservadoramente excluídas, pois não há horário ou ordenação temporal confiável. Resultados posteriores ou sem data também não entram. Nenhuma associação por semelhança de nome.
+- **Interpretação:** um cartel prévio de 0 V / 0 D pode representar estreia no UFC, não um atleta sem carreira profissional. Oponentes com histórico indisponível não geram pontuações fictícias. Cartel UFC anterior **não é nota da força da oposição**, e não existe estimativa de vitória, aposta ou ajuste causal.
+- **Desempenho:** a consulta adicional só é acionada quando o perfil é aberto, com limite de cinco perfis de adversários. Sem API externa, dependência nova, alteração de banco ou ETL. Dados incompletos recebem estado informativo, nunca zeros fabricados.
+
+A implementação usa `apps/web/src/lib/oppositionContext.ts` com testes contra vazamento de dados de lutas futuras, duplicatas, métodos desconhecidos e adversários sem ID.
+
 ## Próximos indicadores (fase 4–5)
 
 - Ajuste por oposição (média dos adversários enfrentados nas mesmas métricas).

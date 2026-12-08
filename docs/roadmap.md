@@ -10,6 +10,7 @@
 | 4.2. Fight Intelligence v1 | Diferenças descritivas por área, forma recente e janelas de volume com amostras explícitas | Implementado no PR #17 (sem probabilidades) |
 | 4.3. Data Lab v1 | Ranking exploratório e filtros por categoria, ano da última luta, mínimo de amostra e métricas históricas; índice compacto verificado | Implementado no PR #18 |
 | 4.4. Watchlist | Favoritos locais, persistência sem login e próximos confrontos por IDs confirmados | Implementado no PR #19 |
+| 4.5. Contexto de oposição v1 | Encerramentos por round e cartel UFC dos rivais anterior ao confronto, sem vazamento temporal | Implementado no PR #20; dados de produção por round continuam indisponíveis no snapshot público |
 | 5. Inteligência avançada | Ajuste por oposição, dados por round, modelo de probabilidade validado | Próxima |
 | 6. Expansão | Outras organizações, Data Lab | Futuro |
 
