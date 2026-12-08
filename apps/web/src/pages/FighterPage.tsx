@@ -7,6 +7,7 @@ import { ageFrom, fmt, method, outcomeLabel, stance, weightClass } from "@/lib/f
 import { METRICS } from "@/lib/metrics";
 import { EChart, baseAxis, baseTooltip } from "@/components/charts/EChart";
 import { FighterLink } from "@/components/fighter/FighterLink";
+import { FighterPhoto } from "@/components/fighter/FighterPhoto";
 import { InfoTip } from "@/components/ui/InfoTip";
 import { EmptyState, FormStrip, KindTag, PageSkeleton, SectionHeader } from "@/components/ui/primitives";
 
@@ -59,11 +60,14 @@ function Profile({ f }: { f: FighterProfile }) {
             <span className="text-muted">{f.name}</span>
           </nav>
           <div className="flex flex-wrap items-end justify-between gap-8">
-            <div className="min-w-0">
-              <h1 className="text-4xl font-extrabold leading-[0.95] tracking-tight wdth-condensed sm:text-[4.5rem]">
-                {f.name}
-              </h1>
-              {f.nickname && <p className="mt-2 text-lg text-muted">“{f.nickname}”</p>}
+            <div className="flex min-w-0 flex-1 items-center gap-5">
+              <FighterPhoto id={f.id} name={f.name} size="profile" eager />
+              <div className="min-w-0">
+                <h1 className="break-words text-4xl font-extrabold leading-[0.95] tracking-tight wdth-condensed sm:text-[4.5rem]">
+                  {f.name}
+                </h1>
+                {f.nickname && <p className="mt-2 text-lg text-muted">“{f.nickname}”</p>}
+              </div>
             </div>
             <div className="text-right">
               <p className="text-3xl font-bold leading-none num wdth-condensed">{fmt.record(f.record)}</p>
