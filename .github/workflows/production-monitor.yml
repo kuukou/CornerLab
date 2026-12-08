@@ -1,0 +1,51 @@
+name: Production monitor
+
+# Observe the REAL public Cloudflare deployment. No account API keys, DB
+# writes, or automated rollbacks. GitHub Actions surfaces failed checks.
+on:
+  push:
+    branches: [main] # Verify first deployment after a merge as well
+  schedule:
+    - cron: "23 */6 * * *" # 4x daily UTC, offset from data-refresh
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: production-monitor
+  cancel-in-progress: false
+
+jobs:
+  production:
+    name: Site, snapshot e imagens
+    runs-on: ubuntu-latest
+    timeout-minutes: 8
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
+        with:
+          python-version: "3.12"
+      - name: Janela de propagação do deploy Cloudflare após merge
+        if: github.event_name == 'push'
+        run: sleep 90
+      - name: Contrato offline do monitor
+        run: python -m unittest discover -s scripts -p 'test_monitor.py' -v
+      - name: Catálogo de imagens público (somente amostragem)
+        run: |
+          if git fetch --quiet --depth=1 origin photos &&
+             git show FETCH_HEAD:catalog.json > "$RUNNER_TEMP/photos.json"; then
+            echo "Catálogo disponível para amostragem."
+          else
+            echo "::warning::Catálogo opcional indisponível; auditoria do site continuará."
+          fi
+      - name: Auditar produção de forma independente
+        env:
+          EXPECTED_COMMIT: ${{ github.sha }}
+        run: |
+          python scripts/check_production.py \
+            --expected-commit "$EXPECTED_COMMIT" \
+            --commit-date "$(git log -1 --format=%cI)" \
+            --photo-catalog "$RUNNER_TEMP/photos.json"

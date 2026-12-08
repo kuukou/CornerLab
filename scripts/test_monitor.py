@@ -1,0 +1,146 @@
+"""Offline contract tests: production monitoring must fail safely and not call network."""
+import copy
+import datetime as dt
+import hashlib
+import json
+import unittest
+
+from check_production import Monitor, SAFE_PATH, fetch_public, permitted_image_url
+
+NOW = dt.datetime(2026, 12, 8, 21, 0, tzinfo=dt.timezone.utc)
+COMMIT = "a" * 40
+
+
+def blob(data):
+    return json.dumps(data, sort_keys=True, separators=(",", ":")).encode("utf-8")
+
+
+def make_fixture():
+    fighters = [{"id": f"{n:016x}", "name": f"Fighter {n}"} for n in range(1, 131)]
+    events = [{"id": f"{n:016x}", "name": f"Event {n}"} for n in range(201, 211)]
+    details = {
+        "/data/fighters/0000000000000001.json": blob({"id": fighters[0]["id"]}),
+        "/data/events/00000000000000c9.json": blob({"id": events[0]["id"]}),
+    }
+    index_f = blob(fighters)
+    index_e = blob(events)
+    generated = "2026-12-08T18:00:00Z"
+    raw_manifest = {
+        "schema_version": "1.0.0",
+        "generated_at": generated,
+        "is_fixture": False,
+        "counts": {"fighters": len(fighters), "events": len(events)},
+        "files": {
+            "fighters/index.json": hashlib.sha256(index_f).hexdigest(),
+            "events.json": hashlib.sha256(index_e).hexdigest(),
+            "fighters/0000000000000001.json": hashlib.sha256(
+                details["/data/fighters/0000000000000001.json"]).hexdigest(),
+            "events/00000000000000c9.json": hashlib.sha256(
+                details["/data/events/00000000000000c9.json"]).hexdigest(),
+        },
+    }
+    raw_build = {
+        "schema_version": 1, "commit_sha": COMMIT, "built_at": "2026-12-08T20:50:00Z",
+        "snapshot_generated_at": generated,
+        "snapshot_counts": raw_manifest["counts"],
+        "photo_count": 490,
+    }
+    pages = {
+        "/": (
+            b'<!doctype html><title>CornerLab</title><div id="root"></div>',
+            {"content-type": "text/html", "content-security-policy":
+             "default-src 'self'; script-src 'self'; object-src 'none'",
+             "x-content-type-options": "nosniff"},
+        ),
+        "/ops/build.json": (blob(raw_build), {"content-type": "application/json"}),
+        "/data/manifest.json": (blob(raw_manifest), {"content-type": "application/json"}),
+        "/data/fighters/index.json": (index_f, {"content-type": "application/json"}),
+        "/data/events.json": (index_e, {"content-type": "application/json"}),
+    }
+    for path, data in details.items():
+        pages[path] = (data, {"content-type": "application/json"})
+    return pages
+
+
+def statuses(results):
+    return {name: status for name, status, detail in results}
+
+
+class ProductionMonitorTest(unittest.TestCase):
+    def monitor(self, pages, *, expected=COMMIT, commit_date="2026-12-08T17:00:00Z"):
+        def fetch(path):
+            if path not in pages:
+                raise RuntimeError("HTTP 404")
+            return pages[path]
+        return Monitor(fetch, now=NOW).run(expected_commit=expected, commit_date=commit_date)
+
+    def test_healthy_site_and_signed_snapshot(self):
+        states = statuses(self.monitor(make_fixture()))
+        self.assertEqual(states["Página e headers"], "PASS")
+        self.assertEqual(states["Versão publicada"], "PASS")
+        self.assertEqual(states["Snapshot íntegro"], "PASS")
+        self.assertEqual(states["Build x dados"], "PASS")
+        self.assertEqual(states["Fotos incluídas"], "PASS")
+        self.assertNotIn("FAIL", states.values())
+
+    def test_old_deployed_commit_fails_after_grace(self):
+        pages = make_fixture()
+        build = json.loads(pages["/ops/build.json"][0])
+        build["commit_sha"] = "b" * 40
+        pages["/ops/build.json"] = (blob(build), {"content-type": "application/json"})
+        self.assertEqual(statuses(self.monitor(pages))["Versão publicada"], "FAIL")
+
+    def test_recent_merge_allows_deploy_grace(self):
+        pages = make_fixture()
+        build = json.loads(pages["/ops/build.json"][0])
+        build["commit_sha"] = "b" * 40
+        pages["/ops/build.json"] = (blob(build), {"content-type": "application/json"})
+        states = statuses(self.monitor(pages, commit_date="2026-12-08T20:30:00Z"))
+        self.assertEqual(states["Versão publicada"], "WARN")
+        self.assertNotIn("FAIL", states.values())
+
+    def test_detects_fixture_snapshot(self):
+        pages = make_fixture()
+        m = json.loads(pages["/data/manifest.json"][0])
+        m["is_fixture"] = True
+        pages["/data/manifest.json"] = (blob(m), {"content-type": "application/json"})
+        self.assertEqual(statuses(self.monitor(pages))["Snapshot publicado"], "FAIL")
+
+    def test_detects_hash_mismatch_and_preserves_read_only(self):
+        pages = make_fixture()
+        altered = blob([{"id": "0" * 16, "name": "Fake"}] * 130)
+        pages["/data/fighters/index.json"] = (altered, {"content-type": "application/json"})
+        self.assertEqual(statuses(self.monitor(pages))["Snapshot publicado"], "FAIL")
+
+    def test_rejects_spa_fallback_disguised_as_json(self):
+        pages = make_fixture()
+        pages["/ops/build.json"] = (b"<html>CornerLab</html>", {"content-type": "text/html"})
+        self.assertEqual(statuses(self.monitor(pages))["Identificador do deploy"], "FAIL")
+
+    def test_rejects_missing_security_headers(self):
+        pages = make_fixture()
+        raw, headers = pages["/"]
+        headers = copy.deepcopy(headers)
+        headers.pop("content-security-policy")
+        pages["/"] = (raw, headers)
+        self.assertEqual(statuses(self.monitor(pages))["Página e headers"], "FAIL")
+
+    def test_rejects_build_snapshot_mismatch(self):
+        pages = make_fixture()
+        build = json.loads(pages["/ops/build.json"][0])
+        build["snapshot_counts"]["fighters"] += 10
+        pages["/ops/build.json"] = (blob(build), {"content-type": "application/json"})
+        self.assertEqual(statuses(self.monitor(pages))["Build x dados"], "FAIL")
+
+    def test_only_allowlisted_cornerlab_paths_and_wikimedia_hosts(self):
+        self.assertIsNotNone(SAFE_PATH.fullmatch("/data/fighters/" + "a" * 16 + ".json"))
+        self.assertIsNone(SAFE_PATH.fullmatch("/data/../../.env"))
+        with self.assertRaises(ValueError):
+            fetch_public("/admin/secret")
+        self.assertTrue(permitted_image_url("https://thumb.wikimedia.org/commons/foo.jpg"))
+        self.assertFalse(permitted_image_url("https://evil.example.com/not-a-photo.jpg"))
+        self.assertFalse(permitted_image_url("http://thumb.wikimedia.org/not-secure.jpg"))
+
+
+if __name__ == "__main__":
+    unittest.main()

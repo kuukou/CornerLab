@@ -14,3 +14,7 @@
 /data/*
   Cache-Control: public, max-age=60, stale-while-revalidate=600
   Content-Type: application/json; charset=utf-8
+
+/ops/*
+  Cache-Control: no-cache, max-age=0, must-revalidate
+  Content-Type: application/json; charset=utf-8
