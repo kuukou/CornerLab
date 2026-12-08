@@ -10,7 +10,7 @@
 | Deploy de garantia | A cada 28 horas exatas | `scheduled-deploy.yml` (mesmo segredo) |
 | Deploy GitHub Pages (opcional) | Só manual, depois de ativar Pages | `pages.yml` |
 | Deploy via API (plano B) | Só manual | `deploy.yml` |
-| Monitoramento público de produção | A cada 6 horas + execução manual | `production-monitor.yml` |
+| Monitoramento público de produção | Após cada merge em `main`, a cada 6 horas e manualmente | `production-monitor.yml` |
 | Testes, auditorias (npm audit, pip-audit, bandit, zizmor), RLS | Todo push e PR | `ci.yml` |
 | Análise estática | Push, PR e semanal | `codeql.yml` |
 | Segredos | Push e PR | `secret-scan.yml` |
@@ -18,7 +18,7 @@
 
 ## Monitoramento de produção — PR #16
 
-O workflow **Production monitor** (`.github/workflows/production-monitor.yml`) roda **a cada 6 horas**, sem login, token da Cloudflare ou serviço externo pago. Ele consulta apenas a URL pública da plataforma e grava um relatório no **GitHub Actions → Summary**. Falhas de integridade derrubam o check (visível em Actions); a entrega de notificações depende das configurações do GitHub na conta.
+O workflow **Production monitor** (`.github/workflows/production-monitor.yml`) roda **após cada push na `main`** (com 90 s para propagação do deploy), **a cada 6 horas** e manualmente, sem login, token da Cloudflare ou serviço externo pago. Ele consulta apenas a URL pública da plataforma e grava um relatório no **GitHub Actions → Summary**. Falhas de integridade derrubam o check (visível em Actions); a entrega de notificações depende das configurações do GitHub na conta.
 
 Verificações automáticas:
 
