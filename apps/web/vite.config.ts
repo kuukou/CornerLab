@@ -1,5 +1,6 @@
 /// <reference types="vitest/config" />
-import { cpSync, existsSync, readFileSync, createReadStream, statSync } from "node:fs";
+import { cpSync, existsSync, readFileSync, createReadStream, statSync, mkdirSync, writeFileSync } from "node:fs";
+import { execFileSync } from "node:child_process";
 import { join, normalize, resolve, sep } from "node:path";
 import { defineConfig, type Plugin } from "vite";
 import react from "@vitejs/plugin-react";
@@ -37,11 +38,51 @@ function cornerlabData(dataDir: string, mode: string): Plugin {
         this.warn(`Sem snapshot em data/${dataDir}: o site será publicado com estados vazios.`);
         return;
       }
-      const manifest = JSON.parse(readFileSync(manifestPath, "utf-8")) as { is_fixture?: boolean };
+      const manifest = JSON.parse(readFileSync(manifestPath, "utf-8")) as {
+        is_fixture?: boolean;
+        generated_at?: string;
+        counts?: { fighters?: number; events?: number };
+      };
       if (manifest.is_fixture && mode === "production" && process.env.CORNERLAB_ALLOW_FIXTURES !== "1") {
         throw new Error("Build de produção bloqueado: o snapshot é de demonstração (is_fixture=true).");
       }
       cpSync(source, resolve(import.meta.dirname, "dist/data"), { recursive: true });
+      if (mode === "production" && dataDir === "published") {
+        // Public, read-only deploy receipt. No secrets, personal data or Git
+        // credentials. Lets the external monitor distinguish deploy from merge.
+        let revision = process.env.CF_PAGES_COMMIT_SHA || process.env.GITHUB_SHA || "";
+        if (!/^[0-9a-f]{40}$/i.test(revision)) {
+          try {
+            revision = execFileSync("git", ["rev-parse", "HEAD"], {
+              cwd: repoRoot, encoding: "utf8", timeout: 5000,
+            }).trim();
+          } catch {
+            revision = "";
+          }
+        }
+        const photoFile = resolve(import.meta.dirname, "src/data/generatedPhotos.json");
+        let photoCount = 0;
+        try {
+          const photos: unknown = JSON.parse(readFileSync(photoFile, "utf8"));
+          if (Array.isArray(photos)) photoCount = photos.length;
+        } catch {
+          // Images are optional; the signed statistics remain mandatory.
+        }
+        const health = {
+          schema_version: 1,
+          commit_sha: /^[0-9a-f]{40}$/i.test(revision) ? revision.toLowerCase() : null,
+          built_at: new Date().toISOString(),
+          snapshot_generated_at: typeof manifest.generated_at === "string" ? manifest.generated_at : null,
+          snapshot_counts: {
+            fighters: typeof manifest.counts?.fighters === "number" ? manifest.counts.fighters : null,
+            events: typeof manifest.counts?.events === "number" ? manifest.counts.events : null,
+          },
+          photo_count: photoCount,
+        };
+        const opsDir = resolve(import.meta.dirname, "dist/ops");
+        mkdirSync(opsDir, { recursive: true });
+        writeFileSync(join(opsDir, "build.json"), JSON.stringify(health) + "\n", "utf8");
+      }
     },
   };
 }
