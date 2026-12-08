@@ -17,6 +17,7 @@ export const LabRowSchema = z.object({
   weight_class: z.string().nullable(),
   last_fight_date: day,
   ufc_fights: z.number().int().min(0).max(1000),
+  ufc_wins: z.number().int().min(0).max(1000),
   metrics: z.object({
     slpm: nonnegative, acc: ratio, sapm: nonnegative, sdef: ratio,
     diff: positiveOrNegative, td: nonnegative, tdacc: ratio,
