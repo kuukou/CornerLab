@@ -10,20 +10,28 @@ export type FighterPhotoCredit = {
   src: string;
   source: string;
   author: string;
-  license: "CC0 1.0" | "CC BY 3.0";
+  license: "CC0 1.0" | "CC BY 3.0" | "Domínio público (EUA)";
+  /** Original opcional para contingência se o thumbnail falhar. */
+  backupSrc?: string;
+  /** Enquadramento editorial seguro sem editar o arquivo licenciado. */
+  objectPosition?: string;
   licenseUrl: string;
 };
 
 const COMMONS = "https://commons.wikimedia.org/wiki/File:";
 const CC_BY = "https://creativecommons.org/licenses/by/3.0/";
 const CC0 = "https://creativecommons.org/publicdomain/zero/1.0/";
+const PUBLIC_DOMAIN = "https://creativecommons.org/publicdomain/mark/1.0/";
 
 export const fighterPhotos: FighterPhotoCredit[] = [
   {
     id: "07225ba28ae309b6",
     name: "Charles Oliveira",
-    src: "https://thumb.wikimedia.org/wikipedia/commons/thumb/b/b7/Charles_Oliveira_UFC.jpg/330px-Charles_Oliveira_UFC.jpg",
-    source: COMMONS + "Charles_Oliveira_UFC.jpg",
+    // Foto com o cinturão do UFC, em vez do retrato distante da academia.
+    src: "https://thumb.wikimedia.org/wikipedia/commons/thumb/3/3e/Charles_Oliveira_do_Bronxs.jpg/250px-Charles_Oliveira_do_Bronxs.jpg",
+    backupSrc: "https://upload.wikimedia.org/wikipedia/commons/3/3e/Charles_Oliveira_do_Bronxs.jpg",
+    objectPosition: "50% 20%",
+    source: COMMONS + "Charles_Oliveira_do_Bronxs.jpg",
     author: "Renan Silva",
     license: "CC0 1.0",
     licenseUrl: CC0,
@@ -31,11 +39,15 @@ export const fighterPhotos: FighterPhotoCredit[] = [
   {
     id: "f166e93d04a8c274",
     name: "Diego Lopes",
-    src: "https://thumb.wikimedia.org/wikipedia/commons/thumb/c/c4/Diego_Lopes_2026.jpg/250px-Diego_Lopes_2026.jpg",
-    source: COMMONS + "Diego_Lopes_2026.jpg",
-    author: "Sexto Round",
-    license: "CC BY 3.0",
-    licenseUrl: CC_BY,
+    // Retrato de competição dentro do octógono, com luvas e shorts do UFC.
+    // Commons usa basename genérico "thumbnail.jpg" para este arquivo longo.
+    src: "https://thumb.wikimedia.org/wikipedia/commons/thumb/a/a7/UFC_Freedom_250%2C_the_mixed_martial_arts_event_produced_by_the_Ultimate_Fighting_Championship%2C_Sunday%2C_June_14%2C_2026%2C_in_the_Grand_Foyer_of_the_White_House_-_31%28cropped%29.jpg/250px-thumbnail.jpg",
+    backupSrc: "https://upload.wikimedia.org/wikipedia/commons/a/a7/UFC_Freedom_250%2C_the_mixed_martial_arts_event_produced_by_the_Ultimate_Fighting_Championship%2C_Sunday%2C_June_14%2C_2026%2C_in_the_Grand_Foyer_of_the_White_House_-_31%28cropped%29.jpg",
+    objectPosition: "50% 18%",
+    source: COMMONS + "UFC_Freedom_250%2C_the_mixed_martial_arts_event_produced_by_the_Ultimate_Fighting_Championship%2C_Sunday%2C_June_14%2C_2026%2C_in_the_Grand_Foyer_of_the_White_House_-_31%28cropped%29.jpg",
+    author: "The White House (foto: Daniel Torok)",
+    license: "Domínio público (EUA)",
+    licenseUrl: PUBLIC_DOMAIN,
   },
   {
     id: "e5549c82bfb5582d",
