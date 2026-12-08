@@ -100,6 +100,16 @@ A seção **Histórico e adversários** no perfil dos lutadores mostra dois reco
 
 A implementação usa `apps/web/src/lib/oppositionContext.ts` com testes contra vazamento de dados de lutas futuras, duplicatas, métodos desconhecidos e adversários sem ID.
 
+## Estatísticas históricas por round (PR #21)
+
+A base SQLite versionada no branch `data` já possui `round_stats` por lutador, confronto e round. O PR #21 exporta esses registros comprovados no campo opcional `fights[].rounds` dos perfis, sem coletar dados extras nem reprocessar médias já publicadas.
+
+- **Dados observados:** golpes significativos conectados/tentados e recebidos, quedas conectadas/tentadas e sofridas, knockdowns, tentativas de finalização e segundos de controle — quando presentes no espelho de UFCStats.
+- **Completude:** somente rounds com registro dos dois atletas e totais básicos válidos entram na seleção. Um confronto só mostra a sequência de rounds se os números forem contíguos de R1 até o round de encerramento conhecido. Sequências parciais são ocultadas integralmente: nenhuma lacuna é preenchida com 0.
+- **Apresentação:** tabela por confronto no perfil do atleta, separada das médias de carreira. `null` aparece como travessão; 0 significa registro explícito de zero. Número por round **não é taxa por minuto**.
+- **Temporalidade:** esse é o histórico após a publicação dos resultados e não um feed golpe a golpe durante a luta. Para atualizações ao vivo é preciso um canal diferente, com provedor autorizado, timestamp, qualidade e contrato de publicação independentes.
+- **Retrocompatibilidade:** `rounds` é opcional no Zod do frontend; snapshots anteriores não deixam de carregar. Novos dados continuam assinados no manifest e sujeitos às guardas de publicação.
+
 ## Próximos indicadores (fase 4–5)
 
 - Ajuste por oposição (média dos adversários enfrentados nas mesmas métricas).

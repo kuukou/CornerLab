@@ -10,6 +10,7 @@ import { FighterLink } from "@/components/fighter/FighterLink";
 import { FighterPhoto } from "@/components/fighter/FighterPhoto";
 import { WatchButton } from "@/components/fighter/WatchButton";
 import { OppositionContext } from "@/components/fighter/OppositionContext";
+import { RoundBreakdown } from "@/components/fighter/RoundBreakdown";
 import { InfoTip } from "@/components/ui/InfoTip";
 import { EmptyState, FormStrip, KindTag, PageSkeleton, SectionHeader } from "@/components/ui/primitives";
 
@@ -40,6 +41,7 @@ export function FighterPage() {
 const SECTIONS = [
   { id: "estatisticas", label: "Estatísticas" },
   { id: "evolucao", label: "Evolução" },
+  { id: "rounds", label: "Por round" },
   { id: "resultados", label: "Resultados" },
   { id: "contexto", label: "Adversários" },
   { id: "historico", label: "Histórico" },
@@ -152,6 +154,7 @@ function Profile({ f }: { f: FighterProfile }) {
       <div className="container-page grid gap-20 pt-14">
         <CareerStats f={f} />
         <Evolution fights={completed} />
+        <RoundBreakdown fights={completed} />
         <Outcomes fights={completed} />
         <OppositionContext f={f} />
         <History fights={f.fights} />

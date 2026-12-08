@@ -73,6 +73,49 @@ def _totals(con: sqlite3.Connection) -> dict[tuple[str, str], dict[str, int | No
     return out
 
 
+def _round_details(con: sqlite3.Connection) -> dict[tuple[str, str], list[dict]]:
+    """Round rows are optional and only published with BOTH sides present.
+
+    Never expose one-sided or incomplete round pairs as if the other fighter
+    recorded zero. The raw SQLite table remains the source of truth.
+    """
+    by_round: dict[tuple[str, int], dict[str, sqlite3.Row]] = defaultdict(dict)
+    for row in con.execute("select * from round_stats order by bout_id, round, fighter_id"):
+        by_round[(row["bout_id"], row["round"])][row["fighter_id"]] = row
+    out: dict[tuple[str, str], list[dict]] = defaultdict(list)
+    for (bout_id, number), sides in by_round.items():
+        if len(sides) != 2:
+            continue
+        for fighter_id, me in sides.items():
+            opponent = next((v for fid, v in sides.items() if fid != fighter_id), None)
+            if opponent is None:
+                continue
+            # Exclude malformed or partial rows; null fields remain explicitly
+            # null when not available for either side.
+            if any(me[col] is None or opponent[col] is None for col in ("sig_l", "sig_a")):
+                continue
+            if any(row["sig_l"] > row["sig_a"] for row in (me, opponent)):
+                continue
+            out[(bout_id, fighter_id)].append({
+                "round": number,
+                "sig_strikes": me["sig_l"],
+                "sig_strikes_against": opponent["sig_l"],
+                "sig_attempted": me["sig_a"],
+                "sig_attempted_against": opponent["sig_a"],
+                "takedowns": me["td_l"],
+                "takedowns_against": opponent["td_l"],
+                "takedowns_attempted": me["td_a"],
+                "takedowns_attempted_against": opponent["td_a"],
+                "knockdowns": me["kd"],
+                "knockdowns_against": opponent["kd"],
+                "submissions": me["sub_att"],
+                "submissions_against": opponent["sub_att"],
+                "control_seconds": me["ctrl_s"],
+                "control_seconds_against": opponent["ctrl_s"],
+            })
+    return out
+
+
 def _main_weight_class(rows: list[sqlite3.Row]) -> str | None:
     for r in rows:  # mais recente primeiro
         if r["weight_class"] and r["weight_class"] not in ("Catch Weight", "Open Weight"):
@@ -118,6 +161,7 @@ def export(db_path: Path, today: date | None = None) -> Snapshot:
         events = {r["id"]: r for r in con.execute("select * from events")}
         fighters = {r["id"]: r for r in con.execute("select * from fighters")}
         totals = _totals(con)
+        round_details = _round_details(con)
         bouts = list(con.execute(
             "select b.*, e.date as event_date, e.name as event_name from bouts b "
             "join events e on e.id = b.event_id order by e.date desc, b.bout_order"))
@@ -175,6 +219,14 @@ def export(db_path: Path, today: date | None = None) -> Snapshot:
                     "takedowns_against": op["td_l"] if has else None,
                     "sub_attempts": me["sub_att"] if has else None,
                     "sub_attempts_against": op["sub_att"] if has else None,
+                    "rounds": (
+                        lines if (
+                            (lines := round_details.get((b["id"], fid), []))
+                            and b["end_round"] is not None
+                            and [item["round"] for item in lines]
+                            == list(range(1, b["end_round"] + 1))
+                        ) else []
+                    ),
                 })
                 if has:
                     career_rows.append({

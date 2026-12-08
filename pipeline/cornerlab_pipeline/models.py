@@ -12,7 +12,14 @@ from __future__ import annotations
 import datetime as dt
 from typing import Literal
 
-from pydantic import BaseModel, ConfigDict, Field, field_validator, model_validator
+from pydantic import (
+    BaseModel,
+    ConfigDict,
+    Field,
+    field_validator,
+    model_serializer,
+    model_validator,
+)
 
 FighterId = str
 ID_PATTERN = r"^[0-9a-f]{16}$"
@@ -51,6 +58,36 @@ class CareerStats(Strict):
     submissions_per_15: float | None = Field(default=None, ge=0, le=60)
 
 
+class RoundLine(Strict):
+    """Per-round observed stats from validated mirror rows; missing stays None."""
+
+    round: int = Field(ge=1, le=5)
+    sig_strikes: int | None = Field(default=None, ge=0)
+    sig_strikes_against: int | None = Field(default=None, ge=0)
+    sig_attempted: int | None = Field(default=None, ge=0)
+    sig_attempted_against: int | None = Field(default=None, ge=0)
+    takedowns: int | None = Field(default=None, ge=0)
+    takedowns_against: int | None = Field(default=None, ge=0)
+    takedowns_attempted: int | None = Field(default=None, ge=0)
+    takedowns_attempted_against: int | None = Field(default=None, ge=0)
+    knockdowns: int | None = Field(default=None, ge=0)
+    knockdowns_against: int | None = Field(default=None, ge=0)
+    submissions: int | None = Field(default=None, ge=0)
+    submissions_against: int | None = Field(default=None, ge=0)
+    control_seconds: int | None = Field(default=None, ge=0)
+    control_seconds_against: int | None = Field(default=None, ge=0)
+
+    @model_validator(mode="after")
+    def valid_attempts(self) -> RoundLine:
+        for prefix in ("sig", "takedowns"):
+            for suffix in ("", "_against"):
+                landed = getattr(self, prefix + ("_strikes" if prefix == "sig" else "") + suffix)
+                attempted = getattr(self, prefix + "_attempted" + suffix)
+                if landed is not None and attempted is not None and landed > attempted:
+                    raise ValueError("conectados acima das tentativas")
+        return self
+
+
 class FightLine(Strict):
     """Uma luta do histórico do lutador, do ponto de vista dele."""
 
@@ -73,6 +110,24 @@ class FightLine(Strict):
     takedowns_against: int | None = Field(default=None, ge=0)
     sub_attempts: int | None = Field(default=None, ge=0)
     sub_attempts_against: int | None = Field(default=None, ge=0)
+    rounds: list[RoundLine] = Field(default_factory=list)
+
+    @field_validator("rounds")
+    @classmethod
+    def unique_rounds(cls, value: list[RoundLine]) -> list[RoundLine]:
+        numbers = [r.round for r in value]
+        if len(numbers) != len(set(numbers)):
+            raise ValueError("round duplicado no histórico")
+        return value
+
+    @model_serializer(mode="wrap")
+    def serialize_rounds_if_available(self, handler):
+        # Keep existing signed fixtures and historical profiles byte-compatible.
+        # Only serialize the new field when verified round rows are present.
+        data = handler(self)
+        if not data.get("rounds"):
+            data.pop("rounds", None)
+        return data
 
 
 class Derived(Strict):

@@ -36,6 +36,33 @@ export const CareerSchema = z.object({
 
 const count = z.number().int().min(0).nullable();
 
+export const RoundLineSchema = z.object({
+  round: z.number().int().min(1).max(5),
+  sig_strikes: count,
+  sig_strikes_against: count,
+  sig_attempted: count,
+  sig_attempted_against: count,
+  takedowns: count,
+  takedowns_against: count,
+  takedowns_attempted: count,
+  takedowns_attempted_against: count,
+  knockdowns: count,
+  knockdowns_against: count,
+  submissions: count,
+  submissions_against: count,
+  control_seconds: count,
+  control_seconds_against: count,
+}).superRefine((v, ctx) => {
+  for (const [landed, attempted] of [
+    [v.sig_strikes, v.sig_attempted], [v.sig_strikes_against, v.sig_attempted_against],
+    [v.takedowns, v.takedowns_attempted], [v.takedowns_against, v.takedowns_attempted_against],
+  ]) {
+    if (landed != null && attempted != null && landed > attempted) {
+      ctx.addIssue({ code: "custom", message: "Conectados acima das tentativas" });
+    }
+  }
+});
+
 export const FightLineSchema = z.object({
   fight_id: id,
   event_id: id.nullable(),
@@ -56,6 +83,10 @@ export const FightLineSchema = z.object({
   takedowns_against: count,
   sub_attempts: count,
   sub_attempts_against: count,
+  rounds: z.array(RoundLineSchema).max(5).refine(
+    (items) => new Set(items.map((r) => r.round)).size === items.length,
+    "round duplicado",
+  ).optional(),
 });
 
 export const DerivedSchema = z.object({
@@ -159,6 +190,7 @@ export const ManifestSchema = z.object({
 export type Provenance = z.infer<typeof ProvenanceSchema>;
 export type Career = z.infer<typeof CareerSchema>;
 export type FightLine = z.infer<typeof FightLineSchema>;
+export type RoundLine = z.infer<typeof RoundLineSchema>;
 export type FighterSummary = z.infer<typeof FighterSummarySchema>;
 export type FighterProfile = z.infer<typeof FighterProfileSchema>;
 export type Bout = z.infer<typeof BoutSchema>;
