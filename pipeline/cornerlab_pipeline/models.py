@@ -75,7 +75,7 @@ class RoundLine(Strict):
         for prefix in ("sig", "takedowns"):
             for suffix in ("", "_against"):
                 landed = getattr(self, prefix + ("_strikes" if prefix == "sig" else "") + suffix)
-                attempted = getattr(self, prefix + ("_attempted" if prefix == "sig" else "_attempted") + suffix)
+                attempted = getattr(self, prefix + "_attempted" + suffix)
                 if landed is not None and attempted is not None and landed > attempted:
                     raise ValueError("conectados acima das tentativas")
         return self
