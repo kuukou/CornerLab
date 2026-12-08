@@ -85,6 +85,18 @@ Comportamento seguro da UI: somente mostra selo **AO VIVO** quando há evento at
 
 **Não ativar ou simular esse modo sem uma fonte operacional verificada.** Os feeds documentados podem exigir plano pago ou acordo de uso. A implementação pode ser configurada para desabilitado por padrão até a conexão autorizada.
 
+### PR #22 — interface live segura e desligada por padrão
+
+O frontend agora possui contratos Zod (`apps/web/src/data/liveSchema.ts`), verificação de correspondência exata com os bouts e corners do snapshot oficial (`apps/web/src/lib/liveGuards.ts`), leitura HTTPS somente do mesmo domínio (`liveApi.ts`), polling limitado a **15 segundos** exclusivamente quando um feed ativo for anunciado (`useLiveEvent.ts`) e exposição opcional nos cards futuros.
+
+O arquivo publicado `/live/status.json` declara **`mode: "disabled"`** por padrão; nesse modo o navegador lê somente o status e não consulta dados de lutas ao vivo nem agenda polling. Não existem credenciais embutidas, worker, endpoint de escrita ou integração com provedor pagos nesta etapa.
+
+Contrato de ativação futura: um **serviço server-side autenticado, com licença de redistribuição**, deverá publicar `/live/status.json` com `mode: "active"` e observações `/live/events/<event_id>.json` com contadores oficiais, eventos e lutadores mapeados a IDs CornerLab exatos, timestamp de observação/recepção, sequência e status. O frontend rejeita update de outra luta, corners trocados, resultados já consolidados, fonte divergente e dados com idade maior que **90 segundos**. Se o fetch falhar, se a sequência regredir ou se o feed não declarar `official: true`, os números não são apresentados como live.
+
+O relógio exibido é **um valor da fonte**, jamais cronometrado localmente; a UI não altera o resultado oficial nem sobrescreve `/data/`. Mesmo quando houver feed ativo, a declaração de oficialidade precisará ser verificada contratualmente, não apenas confiada ao campo JSON.
+
+**Próximo passo:** adaptar e testar uma fonte contratada no backend isolado (worker/ingestor), com chave em segredo server-side, publicação atômica, monitoramento, expiração e desativação sem deploy. Não habilitar o status pelo simples fato de a página estar aberta.
+
 ## Decisões técnicas
 
 | Decisão | Motivo |
