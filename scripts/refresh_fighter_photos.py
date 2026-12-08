@@ -194,6 +194,90 @@ def valid_host(url: str) -> bool:
         return False
 
 
+def photo_quality_score(title: str, width: int, height: int, *, kind: str = "wikidata") -> int:
+    """Heuristic editorial score; not visual face recognition or a quality guarantee."""
+    name = norm(title)
+    if width <= 0 or height <= 0:
+        return 0
+    ratio = width / height
+    score = 35 + (8 if kind == "wikidata" else 4)
+    if 0.52 <= ratio <= 0.84:
+        score += 20
+    elif 0.84 < ratio <= 1.12:
+        score += 13
+    elif 0.40 <= ratio < 0.52 or 1.12 < ratio <= 1.40:
+        score += 5
+    elif ratio > 1.8 or ratio < 0.36:
+        score -= 23
+    else:
+        score -= 9
+    shortest = min(width, height)
+    score += 15 if shortest >= 1500 else 10 if shortest >= 900 else 6 if shortest >= 600 else 2
+    positive = (
+        ("headshot", 26), ("media day", 24), ("official portrait", 23),
+        ("portrait", 20), ("retrato", 18), ("weigh in", 16),
+        ("weighin", 16), ("pesagem", 16), ("octagon", 13),
+        ("octogono", 13), ("fighter", 8), ("ufc", 7),
+        ("fight", 7), ("belt", 7), ("cinturao", 7), ("mma", 4),
+    )
+    negative = (
+        ("selfie", -30), ("meme", -40), ("cartoon", -40),
+        ("illustration", -40), ("drawing", -30), ("logo", -45),
+        ("screenshot", -32), ("screen shot", -32), ("poster", -24),
+        ("fan art", -45), ("group photo", -25), ("group shot", -25),
+        ("crowd", -30), ("press conference", -8),
+        ("meeting", -10), ("oval office", -12),
+    )
+    score += sum(weight for text, weight in positive if text in name)
+    score += sum(weight for text, weight in negative if text in name)
+    return max(0, min(100, score))
+
+
+def commons_search_titles(qid: str) -> list[str]:
+    """Only search files explicitly tagged depicts (P180) for this verified QID."""
+    if not re.fullmatch(r"Q\d+", qid):
+        return []
+    url = COMMONS + "?" + urlencode({
+        "action": "query", "format": "json", "list": "search",
+        "srsearch": "haswbstatement:P180=" + qid,
+        "srnamespace": "6", "srlimit": str(SEARCH_RESULTS_PER_FIGHTER),
+    })
+    try:
+        rows = http_json(url, attempts=2).get("query", {}).get("search", [])
+    except RuntimeError as exc:
+        print("[photos] Structured depicts lookup unavailable: " + str(exc), file=sys.stderr)
+        return []
+    titles = []
+    for item in rows if isinstance(rows, list) else []:
+        title = item.get("title", "")
+        if isinstance(title, str) and title.startswith("File:") and len(title) <= 245 and (
+                re.search(r"\.(?:jpe?g|png|webp)$", title, re.IGNORECASE)):
+            titles.append(title)
+    return list(dict.fromkeys(titles))
+
+
+def best_per_fighter(photos: list[dict]) -> dict[str, dict]:
+    """Choose the most promising licensed image with deterministic tie-breaking."""
+    best: dict[str, dict] = {}
+    for photo in photos:
+        fid = photo["id"]
+        prev = best.get(fid)
+        if prev is None or (photo.get("qualityScore", 0), photo["source"]) > (
+                prev.get("qualityScore", 0), prev["source"]):
+            best[fid] = photo
+    return best
+
+
+def previous_catalog(path: Path | None) -> dict:
+    if path is None or not path.is_file():
+        return {}
+    try:
+        data = json.loads(path.read_text(encoding="utf-8"))
+        return data if data.get("schema_version") == 1 and isinstance(data.get("photos"), list) else {}
+    except (OSError, ValueError, TypeError, AttributeError):
+        return {}
+
+
 def commons_details(rows: list[dict]) -> list[dict]:
     found: list[dict] = []
     for offset in range(0, len(rows), 20):
