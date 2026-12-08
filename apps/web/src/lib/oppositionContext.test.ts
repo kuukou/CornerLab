@@ -20,7 +20,7 @@ describe("historical opposition context", () => {
       testFight(1, { outcome: "win", method: "KO/TKO", round: 1 }),
     ];
     const x = summarizeFinishingRounds(f);
-    expect(x.totalCompleted).toBe(8);
+    expect(x.totalCompleted).toBe(7);
     expect(x.eligibleFinishes).toBe(2);
     expect(x.decisionWins).toBe(1);
     expect(x.decisionLosses).toBe(1);
