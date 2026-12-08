@@ -53,6 +53,19 @@ Para cada métrica com direção definida (`higherIsBetter`), o lado com valor m
 - Com menos de 5 lutas no UFC, a interface avisa que a amostra é pequena.
 - Volume alto não implica striking superior (precisão, defesa e adversários importam).
 
+## Fight Intelligence v1 — leitura de confronto (PR #17)
+
+A análise aparece na comparação completa e, de forma condensada, nos **cards de lutas futuras** quando os dois atletas têm perfis identificados. É um recurso **descritivo**, alimentado unicamente pelo snapshot validado; nenhum dado novo ou modelo preditivo é consultado pelo navegador.
+
+- **Diferenças de carreira**: reutiliza o catálogo `METRICS` (mesmos números, formatos, definição e sentido de comparação). Só destaca diferenças quando **ambos têm pelo menos 5 lutas concluídas no UFC**. Valores iguais, nulos ou inválidos não recebem vantagem. As três diferenças de maior contraste normalizado pelo limite visual da própria métrica são exibidas, **até duas de striking e duas de grappling**; esse contraste só decide o espaço da interface e **não é pontuação de qualidade, chance de vitória ou ajuste estatístico**.
+- **Amostras**: a comparação informa a quantidade de lutas UFC de cada atleta. As médias de carreira podem usar menos lutas quando a fonte não tem dados completos por round; não assumimos que todas contribuíram.
+- **Recorte recente**: conta vitórias, derrotas, empates e no-contests nas **últimas cinco lutas concluídas com data**, excluindo lutas agendadas e IDs duplicados. Sem data, a luta não entra na janela cronológica.
+- **Variação de volume (3 + 3)**: usa o número de golpes significativos **conectados por luta** e o de **quedas conectadas por luta** nas últimas 3 lutas datadas contra as 3 anteriores. Só mostra uma métrica se houver **ao menos 2 valores numéricos em cada grupo de 3**; `null` nunca vira zero. A comparação é **do atleta consigo mesmo**, não entre os oponentes, não mede evolução causal e não normaliza tempo, categoria ou força dos rivais. A contagem pode variar apenas porque a luta teve duração diferente.
+- **Temporalidade**: em um evento passado, não mostramos a nova análise como se as estatísticas atuais existissem antes daquela luta. A ferramenta não reconstrói séries históricas com estado `as of`; por isso, a inclusão em cards é limitada a lutas ainda sem resultado.
+- **Limitações**: médias não ajustadas por oposição; nenhuma probabilidade, previsão por round ou recomendação de aposta. Os indicadores provêm do histórico registrado na fonte, com suas possíveis lacunas.
+
+Implementação e testes: `apps/web/src/lib/fightIntelligence.ts`, `apps/web/src/lib/fightIntelligence.test.ts` e `apps/web/src/components/fight/FightIntelligence.tsx`.
+
 ## Próximos indicadores (fase 4–5)
 
 - Ajuste por oposição (média dos adversários enfrentados nas mesmas métricas).
