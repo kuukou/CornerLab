@@ -3,6 +3,8 @@ name: Production monitor
 # Observe the REAL public Cloudflare deployment. No account API keys, DB
 # writes, or automated rollbacks. GitHub Actions surfaces failed checks.
 on:
+  push:
+    branches: [main] # Verify first deployment after a merge as well
   schedule:
     - cron: "23 */6 * * *" # 4x daily UTC, offset from data-refresh
   workflow_dispatch:
@@ -26,6 +28,9 @@ jobs:
       - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
         with:
           python-version: "3.12"
+      - name: Janela de propagação do deploy Cloudflare após merge
+        if: github.event_name == 'push'
+        run: sleep 90
       - name: Contrato offline do monitor
         run: python -m unittest discover -s scripts -p 'test_monitor.py' -v
       - name: Catálogo de imagens público (somente amostragem)
