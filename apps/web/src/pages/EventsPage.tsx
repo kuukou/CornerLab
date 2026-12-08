@@ -3,6 +3,7 @@ import { Link, useParams, useSearchParams } from "react-router";
 import { api } from "@/data/api";
 import type { Bout, EventSummary } from "@/data/schema";
 import { useData } from "@/data/useData";
+import { useLiveEvent } from "@/data/useLiveEvent";
 import { daysUntil, fmt } from "@/lib/format";
 import { BoutRow } from "@/components/fight/BoutRow";
 import { ChipGroup, EmptyState, PageSkeleton, Segmented } from "@/components/ui/primitives";
@@ -220,8 +221,9 @@ function segmentLabel(raw: string): string {
 export function EventPage() {
   const { id = "" } = useParams();
   const state = useData(() => api.event(id), `event-${id}`);
-  if (state.status === "loading") return <PageSkeleton />;
   const e = state.status === "ready" ? state.data : null;
+  const live = useLiveEvent(e);
+  if (state.status === "loading") return <PageSkeleton />;
   if (!e)
     return (
       <div className="container-page pt-16">
@@ -243,6 +245,28 @@ export function EventPage() {
         <span>{e.status === "upcoming" ? "Agendado" : "Concluído"}</span>
       </p>
 
+      {e.status === "upcoming" && (
+        <div className="mt-6 rounded-sm border border-line bg-surface p-4" role="status" aria-live="polite">
+          <p className="text-sm font-semibold">CornerLab Live</p>
+          <p className="mt-1 text-sm text-muted">
+            {live.status === "live"
+              ? (live.bouts.size > 0 ? "Feed verificado e recente. Estatísticas observadas nos confrontos abaixo." : "Feed conectado; aguardando informações dos confrontos.")
+              : live.status === "checking" ? "Verificando disponibilidade de dados ao vivo..."
+              : live.status === "disabled" ? "Fonte ao vivo ainda não conectada. A programação e os resultados oficiais seguem no snapshot histórico."
+              : live.status === "stale" ? "Feed sem atualização recente. Números temporariamente ocultos."
+              : live.status === "mismatch" ? "Feed com divergência de identidade ou provedor. Números bloqueados."
+              : live.status === "unofficial" ? "Dados ainda não oficiais. Números não exibidos como ao vivo."
+              : "Feed indisponível. O card histórico permanece acessível."}
+          </p>
+          {live.status === "live" && live.bouts.size > 0 && (
+            <p className="mt-2 text-xs font-semibold text-accent">AO VIVO · dados atualizados e validados</p>
+          )}
+          <p className="mt-2 text-xs text-faint">
+            Sem feed autorizado, não há placar, relógio ou golpes em tempo real. O site não simula atualizações.
+          </p>
+        </div>
+      )}
+
       {e.bouts.length === 0 && (
         <div className="mt-12">
           <EmptyState title="Card ainda não anunciado">
@@ -256,7 +280,7 @@ export function EventPage() {
           {segment && <h2 className="mb-3 text-sm font-semibold text-muted">{segmentLabel(segment)}</h2>}
           <ol className="border-t border-line">
             {bouts.map((b) => (
-              <BoutRow key={b.id} bout={b} label={b.order === 0 ? "Luta principal" : undefined} />
+              <BoutRow key={b.id} bout={b} liveBout={live.bouts.get(b.id)} label={b.order === 0 ? "Luta principal" : undefined} />
             ))}
           </ol>
         </section>
