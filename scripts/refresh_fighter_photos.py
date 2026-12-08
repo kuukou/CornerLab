@@ -334,38 +334,107 @@ def commons_details(rows: list[dict]) -> list[dict]:
     return found
 
 
-def run(index_path: Path, output: Path) -> None:
+def build_photo_catalog(
+        fighters: list[dict],
+        matches: dict[str, dict],
+        previous: dict | None = None,
+        *,
+        search_limit: int = MAX_COMMONS_SEARCHES,
+) -> dict:
+    """Use validated P18 portraits plus verified depicts files; preserve better old choices."""
+    previous = previous or {}
+    seed = []
+    for prior in previous.get("photos", []):
+        if not isinstance(prior, dict) or prior.get("id") not in matches:
+            continue
+        matched = matches[prior["id"]]
+        if prior.get("wikidataId") != matched["wikidataId"] or prior.get("name") != matched["name"]:
+            continue
+        if not valid_host(str(prior.get("src", ""))) or not valid_host(str(prior.get("backupSrc", ""))):
+            continue
+        trusted = dict(prior)
+        if not isinstance(trusted.get("qualityScore"), int):
+            trusted["qualityScore"] = 50  # Legacy (previously licensed) catalog
+        seed.append(trusted)
+
+    p18_requests = []
+    for item in matches.values():
+        for filename in item["files"]:
+            p18_requests.append({**item, "file": filename, "kind": "wikidata"})
+    primary = commons_details(p18_requests)
+    provisional = best_per_fighter(seed + primary)
+
+    # A rotating cursor prevents the first 220 lower-quality records from being
+    # searched every week. Only people with strictly matched Wikidata IDs qualify.
+    review = sorted(
+        (m for m in matches.values() if provisional.get(m["id"], {}).get("qualityScore", 0) < 80),
+        key=lambda m: (
+            provisional.get(m["id"], {}).get("qualityScore", 0),
+            -(int((m.get("last_fight_date") or "0000")[:4] or "0")),
+            m["id"],
+        ),
+    )
+    start = int(previous.get("search_cursor", 0)) % max(1, len(review))
+    rotated = review[start:] + review[:start]
+    reviewed = rotated[:max(0, min(search_limit, MAX_COMMONS_SEARCHES))]
+    enriched = []
+    existing = {(r["id"], r["file"]) for r in p18_requests}
+    for item in reviewed:
+        for filename in commons_search_titles(item["wikidataId"]):
+            key = (item["id"], filename)
+            if key not in existing:
+                enriched.append({**item, "file": filename, "kind": "depicts"})
+                existing.add(key)
+        time.sleep(0.17)
+    secondary = commons_details(enriched)
+    photos = sorted(
+        best_per_fighter(seed + primary + secondary).values(),
+        key=lambda p: (p["name"].casefold(), p["id"]),
+    )
+    if not photos:
+        raise RuntimeError("No freely licensed images confirmed; preserving existing catalog")
+    # Avoid silently wiping much of the known-good photo catalog on API outages.
+    prior_total = len(previous.get("photos", []))
+    if prior_total >= 20 and len(photos) < prior_total * 0.8:
+        raise RuntimeError("Photo catalog shrank unexpectedly; preserving previous version")
+    return {
+        "schema_version": 1,
+        "generated_at": dt.datetime.now(dt.timezone.utc).isoformat(timespec="seconds"),
+        "total_fighters": len(fighters),
+        "verified_matches": len(photos),
+        "match_policy": "unique_exact_name_full_dob_and_verified_commons_depicts",
+        "search_cursor": (start + len(reviewed)) % max(1, len(review)),
+        "searches_this_run": len(reviewed),
+        "photos": photos,
+    }
+
+
+def run(index_path: Path, output: Path, previous_path: Path | None = None) -> None:
     fighters = json.loads(index_path.read_text(encoding="utf-8"))
     if not isinstance(fighters, list) or len(fighters) < 100:
         raise ValueError("Invalid fighter index; refusing photo catalog update")
     matches = make_matches(fighters, wd_candidates())
     if not matches:
         raise RuntimeError("No verified Wikidata matches; preserving existing catalog")
-    raw = commons_details(list(matches.values()))
-    if not raw:
-        raise RuntimeError("No freely licensed images confirmed; preserving existing catalog")
-    photos = sorted(raw, key=lambda x: (x["name"].casefold(), x["id"]))
-    document = {
-        "schema_version": 1,
-        "generated_at": dt.datetime.now(dt.timezone.utc).isoformat(timespec="seconds"),
-        "total_fighters": len(fighters),
-        "verified_matches": len(photos),
-        "match_policy": "exact_unique_name_and_full_birth_date",
-        "photos": photos,
-    }
+    document = build_photo_catalog(fighters, matches, previous_catalog(previous_path))
     output.parent.mkdir(parents=True, exist_ok=True)
-    output.write_text(json.dumps(document, ensure_ascii=False, separators=(",", ":")) + "\n", encoding="utf-8")
-    print(f"[photos] {len(photos)} reusable images verified; {len(fighters)} fighters in base; "
-          f"{len(matches)} identities verified by exact full birth date", flush=True)
+    output.write_text(
+        json.dumps(document, ensure_ascii=False, separators=(",", ":")) + "\n",
+        encoding="utf-8",
+    )
+    print(f"[photos] {len(document['photos'])} reusable photos selected; "
+          f"{len(fighters)} fighters; {len(matches)} verified identities; "
+          f"{document['searches_this_run']} structured Commons queries", flush=True)
 
 
 if __name__ == "__main__":
     parser = argparse.ArgumentParser()
     parser.add_argument("--index", type=Path, required=True)
     parser.add_argument("--output", type=Path, required=True)
+    parser.add_argument("--previous", type=Path)
     args = parser.parse_args()
     try:
-        run(args.index, args.output)
+        run(args.index, args.output, args.previous)
     except Exception as exc:
         print(f"[photos] Generation failed safely: {exc}", file=sys.stderr)
         sys.exit(1)
