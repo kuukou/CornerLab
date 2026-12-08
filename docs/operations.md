@@ -51,6 +51,14 @@ Se o monitor indicar **Data Lab FAIL**, confira o log do build Cloudflare por `[
 
 Não há tabelas adicionais nem credenciais. A lista de favoritos é armazenada no próprio dispositivo no `localStorage` (`cornerlab:watchlist:v1`, até 100 IDs), com validação rígida, tratamento de bloqueios de armazenamento e atualização entre abas. Não faz POST, não modifica o snapshot e não coleta dados do visitante. A página `/watchlist` usa `api.fighters()`, `api.events()` e detalhes de até 12 cards futuros; caso ocorram falhas de rede, os IDs permanecem salvos.
 
+## CornerLab Live — PR #22 (preparação, sem feed conectado)
+
+`/live/status.json` é publicado inicialmente como `{"schema_version":1,"mode":"disabled","provider":null,"updated_at":null}`. Portanto, o usuário verá **Fonte ao vivo ainda não conectada** nos eventos anunciados. Isso é intencional: não há dados de rounds ou golpes ao vivo enquanto não houver um provedor contratado e autorizado.
+
+O navegador apenas consulta arquivos públicos de mesmo domínio; nunca recebe token ou endpoint com permissão de escrita. Atualizações a cada **15 segundos** são ativadas somente quando o status indicar feed ativo e validado; observações com mais de **90 segundos** ficam ocultas. O cabeçalho `Cache-Control: no-store` vale para `/live/*`.
+
+**Ativação futura NÃO incluída neste PR:** validar direitos de redistribuição com o provedor, mapear IDs de evento e dos dois lutadores, hospedar coletor seguro no servidor e servir endpoints com autenticação de origem e proteção contra replay. Manter o arquivo estático disabled até uma implantação operacional testada. Em falha do provedor, a UI mantém o card e os resultados históricos. A observabilidade de produção existente permanece independente.
+
 ## Hospedagem
 
 | Opção | Endereço | Configuração | Proteções |
