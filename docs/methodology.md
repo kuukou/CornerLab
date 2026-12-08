@@ -66,6 +66,21 @@ A análise aparece na comparação completa e, de forma condensada, nos **cards 
 
 Implementação e testes: `apps/web/src/lib/fightIntelligence.ts`, `apps/web/src/lib/fightIntelligence.test.ts` e `apps/web/src/components/fight/FightIntelligence.tsx`.
 
+## Data Lab — rankings exploratórios (PR #18)
+
+O Data Lab (`/laboratorio`) usa um **índice compacto gerado durante o build** exclusivamente a partir dos perfis já presentes no snapshot validado. Nenhuma métrica nova é estimada, e a página não consulta 2.780 perfis individualmente: usa apenas `/lab/index.json`, servido no mesmo domínio. O índice contém IDs, nomes, categorias, datas de atividade, lutas/vitórias UFC e as **dez métricas de carreira já publicadas** (`METRICS`). Cada perfil precisa corresponder ao índice do snapshot e passar pelo SHA-256 declarado no manifest antes de entrar no índice.
+
+- **Ordenação:** rankings descritivos, do maior para o menor por padrão; **golpes absorvidos por minuto (`sapm`) é menor primeiro**. Empates são desempatados por nome/ID, não por outra habilidade.
+- **Elegibilidade:** mínimo configurável de **5, 10 ou 20 lutas concluídas no UFC**, com exclusão explícita de `null`. Para **taxa de vitórias antes da decisão**, exige adicionalmente **pelo menos três vitórias UFC**, pois o denominador é o número de vitórias, não de lutas.
+- **Categoria:** refere-se à categoria registrada **atualmente no perfil**, que não necessariamente representa a categoria de todas as lutas da carreira.
+- **Ano:** filtra exclusivamente o **ano da última luta registrada do atleta**. **NÃO** recalcula SLpM, precisão, defesa, quedas ou finalizações para aquele ano. Esses indicadores são de carreira UFC e só mudam quando a fonte republica os perfis.
+- **Barras:** mostram magnitude numérica das médias; não representam confiança, probabilidade, qualidade do oponente nem pontuação geral. A única métrica com valores positivos e negativos (`diff`) mostra números sem barras.
+- **Amostra real das médias:** o filtro usa número de lutas UFC no histórico. As médias de carreira podem ser calculadas sobre menos lutas, caso existam estatísticas de round ausentes. Essa limitação aparece visivelmente na página.
+- **Consistência:** o frontend valida o JSON e confere data de geração, SHA-256 do índice e contagem total contra o manifest público; o monitor de produção também testa o arquivo e rejeita índices ausentes, duplicados ou defasados. Não há dados de demonstração em produção.
+- **Desempenho:** página carregada sob demanda (route split), com um único arquivo estático e renderização de **30 linhas por vez** no ranking; não requer dependência externa nem servidor adicional.
+
+Arquivos centrais: `apps/web/scripts/build-data-lab.mjs`, `apps/web/src/data/labSchema.ts`, `apps/web/src/lib/dataLab.ts`, `apps/web/src/pages/DataLabPage.tsx` e `scripts/check_production.py`.
+
 ## Próximos indicadores (fase 4–5)
 
 - Ajuste por oposição (média dos adversários enfrentados nas mesmas métricas).

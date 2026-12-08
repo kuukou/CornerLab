@@ -26,7 +26,7 @@ MAX_BODY = 8 * 1024 * 1024
 ID = re.compile(r"^[0-9a-f]{16}$")
 SHA = re.compile(r"^[0-9a-f]{40}$")
 DIGEST = re.compile(r"^[0-9a-f]{64}$")
-SAFE_PATH = re.compile(r"^/(?:|ops/build\.json|data/(?:manifest|events|fighters/index)\.json|data/(?:events|fighters)/[0-9a-f]{16}\.json)$")
+SAFE_PATH = re.compile(r"^/(?:|ops/build\.json|lab/index\.json|data/(?:manifest|events|fighters/index)\.json|data/(?:events|fighters)/[0-9a-f]{16}\.json)$")
 
 
 class NoRedirect(HTTPRedirectHandler):
@@ -230,6 +230,29 @@ class Monitor:
             raise ValueError("comprovante de build não corresponde ao snapshot servido pela CDN")
         self.add("Build x dados", "PASS", "Versão do snapshot no build corresponde aos arquivos públicos")
 
+    def check_data_lab(self, manifest: dict) -> None:
+        """Verify the derived roster actually published to Cloudflare."""
+        doc, raw = json_response(self.fetcher, "/lab/index.json")
+        if not isinstance(doc, dict) or doc.get("schema_version") != 1 or doc.get("is_fixture") is not False:
+            raise ValueError("Data Lab inválido ou contém fixtures")
+        rows = doc.get("rows")
+        expected = manifest["counts"]["fighters"]
+        if not isinstance(rows, list) or len(rows) != expected or doc.get("total_fighters") != expected:
+            raise ValueError("Data Lab incompleto ou com contagens divergentes")
+        if (doc.get("source_generated_at") != manifest.get("generated_at") or
+                doc.get("source_index_sha256") != manifest["files"]["fighters/index.json"]):
+            raise ValueError("Data Lab não corresponde ao snapshot publicado")
+        ids = set()
+        for row in rows:
+            if not isinstance(row, dict) or not ID.fullmatch(str(row.get("id", ""))):
+                raise ValueError("Data Lab contém ID inválido")
+            if row["id"] in ids:
+                raise ValueError("Data Lab contém lutadores duplicados")
+            ids.add(row["id"])
+            if not isinstance(row.get("metrics"), dict):
+                raise ValueError("Data Lab contém métricas inválidas")
+        self.add("Data Lab", "PASS", str(len(rows)) + " perfis, índice alinhado com SHA-256 do snapshot")
+
     def check_images(self, file: Path) -> None:
         if not file.exists():
             self.add("Fotos externas", "WARN", "Catálogo não disponível para amostragem")
@@ -264,6 +287,8 @@ class Monitor:
         manifest = self.attempt("Snapshot publicado", self.check_snapshot)
         if isinstance(build, dict) and isinstance(manifest, dict):
             self.attempt("Build x dados", lambda: self.cross_check(build, manifest))
+        if isinstance(manifest, dict):
+            self.attempt("Data Lab", lambda: self.check_data_lab(manifest))
         if photos is not None:
             self.check_images(photos)
         return self.results

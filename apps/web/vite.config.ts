@@ -16,9 +16,28 @@ const repoRoot = resolve(import.meta.dirname, "../..");
  */
 function cornerlabData(dataDir: string, mode: string): Plugin {
   const source = join(repoRoot, "data", dataDir);
+  const builder = resolve(import.meta.dirname, "scripts/build-data-lab.mjs");
+  const fixturesFlag = dataDir === "fixtures" ? ["--allow-fixtures"] : [];
   return {
     name: "cornerlab-data",
     configureServer(server) {
+      // Development uses the same compact index generator, served only when
+      // requested. Production always serves a static file in dist/lab.
+      server.middlewares.use("/lab/index.json", (_req, res, next) => {
+        if (!existsSync(join(source, "manifest.json"))) return next();
+        try {
+          const result = execFileSync(process.execPath, [
+            builder, "--input", source, "--stdout", ...fixturesFlag,
+          ], { cwd: repoRoot, encoding: "utf8", maxBuffer: 8 * 1024 * 1024, timeout: 30000 });
+          res.setHeader("Content-Type", "application/json; charset=utf-8");
+          res.setHeader("Cache-Control", "no-store");
+          res.end(result);
+        } catch {
+          res.statusCode = 503;
+          res.setHeader("Content-Type", "application/json; charset=utf-8");
+          res.end('{"error":"Índice Data Lab indisponível"}');
+        }
+      });
       server.middlewares.use("/data", (req, res, next) => {
         const rel = normalize(decodeURIComponent((req.url ?? "/").split("?")[0] ?? "/"));
         const file = join(source, rel);
@@ -47,6 +66,13 @@ function cornerlabData(dataDir: string, mode: string): Plugin {
         throw new Error("Build de produção bloqueado: o snapshot é de demonstração (is_fixture=true).");
       }
       cpSync(source, resolve(import.meta.dirname, "dist/data"), { recursive: true });
+      // The separate, read-only lab file is derived only after the source
+      // snapshot has passed the mandatory manifest and fixture safeguards.
+      execFileSync(process.execPath, [
+        builder, "--input", source, "--output",
+        resolve(import.meta.dirname, "dist/lab/index.json"), ...fixturesFlag,
+      ], { cwd: repoRoot, encoding: "utf8", maxBuffer: 8 * 1024 * 1024, timeout: 30000 });
+
       if (mode === "production" && dataDir === "published") {
         // Public, read-only deploy receipt. No secrets, personal data or Git
         // credentials. Lets the external monitor distinguish deploy from merge.
