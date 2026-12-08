@@ -26,8 +26,18 @@ from urllib.request import Request, urlopen
 UA = "CornerLabPhotos/1.0 (https://github.com/kuukou/CornerLab; Wikimedia attribution)"
 SPARQL = "https://query.wikidata.org/sparql"
 COMMONS = "https://commons.wikimedia.org/w/api.php"
-# Wikidata occupation: mixed martial arts fighter (Q11607585).
+# An MMA fighter may have no Wikidata P18, yet Commons may contain a
+# separately licensed file explicitly depicting that Wikidata person (P180).
 QUERY = """
+SELECT ?person ?personLabel ?dob ?image WHERE {
+  ?person wdt:P106 wd:Q11607585 ;
+          wdt:P569 ?dob .
+  OPTIONAL { ?person wdt:P18 ?image . }
+  SERVICE wikibase:label { bd:serviceParam wikibase:language "en,pt". }
+}
+LIMIT 30000
+"""
+FALLBACK_QUERY = """
 SELECT ?person ?personLabel ?dob ?image WHERE {
   ?person wdt:P106 wd:Q11607585 ;
           wdt:P18 ?image ;
@@ -36,6 +46,8 @@ SELECT ?person ?personLabel ?dob ?image WHERE {
 }
 LIMIT 12000
 """
+MAX_COMMONS_SEARCHES = 220
+SEARCH_RESULTS_PER_FIGHTER = 7
 
 
 class TextOnly(HTMLParser):
@@ -81,11 +93,16 @@ def qvalue(binding: dict, key: str) -> str:
 
 
 def wd_candidates() -> list[dict]:
-    url = SPARQL + "?" + urlencode({"query": QUERY, "format": "json"})
-    body = http_json(url)
+    try:
+        body = http_json(SPARQL + "?" + urlencode({"query": QUERY, "format": "json"}))
+    except RuntimeError:
+        # A broad optional-image SPARQL query may exceed Wikidata's resource
+        # budget. Preserve the previous known-good P18-only collection path.
+        print("[photos] Broad Wikidata query unavailable; using P18 fallback", file=sys.stderr)
+        body = http_json(SPARQL + "?" + urlencode({"query": FALLBACK_QUERY, "format": "json"}))
     rows = body.get("results", {}).get("bindings", [])
     if not isinstance(rows, list) or not rows:
-        raise RuntimeError("Wikidata returned no MMA photo candidates; refusing empty update")
+        raise RuntimeError("Wikidata returned no MMA candidates; refusing empty update")
     return rows
 
 
@@ -122,20 +139,31 @@ def make_matches(fighters: list[dict], bindings: list[dict]) -> dict[str, dict]:
         dob = qvalue(b, "dob").split("T", 1)[0]
         title = file_title(qvalue(b, "image"))
         name = norm(qvalue(b, "personLabel"))
-        if not re.fullmatch(r"Q\d+", qid) or not title or not by_name.get(name):
+        if not re.fullmatch(r"Q\d+", qid) or not by_name.get(name):
             continue
         fighter = by_name[name][0]
         if fighter["date_of_birth"] != dob:
             continue
-        candidates[fighter["id"]][qid] = {
+        candidate = candidates[fighter["id"]].setdefault(qid, {
             "id": fighter["id"],
             "name": fighter["name"],
             "wikidataId": qid,
-            "file": title,
-        }
+            "files": set(),
+            "last_fight_date": fighter.get("last_fight_date") or "",
+        })
+        if title:
+            candidate["files"].add(title)
 
-    # Ambiguities are NEVER resolved by guessing (even with same DOB).
-    return {fid: next(iter(items.values())) for fid, items in candidates.items() if len(items) == 1}
+    # Two different Wikidata people with the same name+DOB are ambiguous.
+    resolved = {}
+    for fid, identities in candidates.items():
+        if len(identities) != 1:
+            continue
+        person = next(iter(identities.values()))
+        person["files"] = sorted(person["files"])
+        person["file"] = person["files"][0] if person["files"] else None
+        resolved[fid] = person
+    return resolved
 
 
 def metadata_value(data: dict, key: str) -> str:
