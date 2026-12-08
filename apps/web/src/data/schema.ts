@@ -83,10 +83,10 @@ export const FightLineSchema = z.object({
   takedowns_against: count,
   sub_attempts: count,
   sub_attempts_against: count,
-  rounds: z.array(RoundLineSchema).max(5).optional().default([]).refine(
+  rounds: z.array(RoundLineSchema).max(5).refine(
     (items) => new Set(items.map((r) => r.round)).size === items.length,
     "round duplicado",
-  ),
+  ).optional(),
 });
 
 export const DerivedSchema = z.object({
