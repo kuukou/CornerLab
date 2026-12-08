@@ -16,7 +16,7 @@ describe("watchlist: only valid, bounded, local fighter IDs", () => {
       .toEqual([id, "b".repeat(16)]);
     expect(parseWatchlist("x".repeat(6001))).toEqual([]);
     expect(parseWatchlist(JSON.stringify(Array.from({ length: 150 }, (_, i) =>
-      i.toString(16).padStart(16, "0")))).toHaveLength(100);
+      i.toString(16).padStart(16, "0"))))).toHaveLength(100);
   });
 
   it("toggles valid IDs without writing names or external data", async () => {
