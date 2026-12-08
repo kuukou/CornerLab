@@ -34,20 +34,17 @@ jobs:
           persist-credentials: false
       - name: Snapshot publicado
         run: |
-          if git fetch --depth=1 origin data 2>/dev/null; then
-            git archive FETCH_HEAD published | tar -x -C data
-          else
-            echo "::warning::Branch data ainda não existe; o site sai com estados vazios."
-          fi
+          # Sem snapshot, interrompa o plano B e preserve o deploy já publicado.
+          git fetch --depth=1 origin data
+          git archive FETCH_HEAD published | tar -x -C data
       - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
         with:
           python-version: "3.12"
       - name: Bloquear dado de demonstração ou adulterado
         run: |
-          if [ -f data/published/manifest.json ]; then
-            pip install -q -e pipeline
-            python -m cornerlab_pipeline.cli verify --dir data/published --forbid-fixture
-          fi
+          test -f data/published/manifest.json || { echo "::error::Snapshot ausente; deploy bloqueado."; exit 1; }
+          pip install -q -e pipeline
+          python -m cornerlab_pipeline.cli verify --dir data/published --forbid-fixture
       - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with:
           node-version-file: .nvmrc
