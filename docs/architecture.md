@@ -73,6 +73,18 @@ O mesmo contrato existe em `pipeline/cornerlab_pipeline/models.py` (pydantic, `e
 4. **Staging** — `run.jsonl` com cada decisão (e HTML bruto com `--save-raw`) para auditoria.
 5. **Publicação** — validação cruzada (referências, duplicidades), guardas contra o snapshot anterior (queda de volume bloqueia; regressão de cartel mantém a versão anterior), escrita atômica e manifest com hashes.
 
+## Atualizações durante eventos — arquitetura proposta (PR #22)
+
+**Estado atual, confirmado:** o pipeline do CornerLab publica dados estáticos via GitHub Actions duas vezes por dia. Isso **não é atualização de luta em tempo real**, mesmo que o navegador faça polling contínuo. A integração histórica UFCStats por CSV também não garante publicação durante o combate.
+
+Para implementar o modo live verdadeiro, o plano é criar um **ingestor separado do histórico** que receba um feed contratado de eventos, com autenticação **somente no servidor**, e publique snapshots efêmeros e pequenos de eventos ativos. Provedores que documentam essa capacidade incluem Sportradar MMA/UFC (live summaries e streaming) e UFCalendar Live API (Pro+ com WebSocket). É necessário confirmar permissão/licenciamento, custo, qualidade e cobertura reais do plano utilizado antes de consumir ou redistribuir o feed; a documentação pública não confere autorização automática.
+
+Contrato pretendido: `event_id`, `bout_id`, `fighter_ids` verificados, `provider`, `updated_at`, `received_at`, `status` (pregame/round/break/final), `official`, `round`, `clock`, contadores dos dois corners com `null` para ausência, e versão monotônica. As IDs do provedor precisam ser reconciliadas explicitamente com as IDs oficiais do CornerLab. Um mapeamento ambíguo **não atualiza o card**.
+
+Comportamento seguro da UI: somente mostra selo **AO VIVO** quando há evento ativo, dado recente dentro de TTL comprovado e indicador `official` apropriado; caso contrário, mostrar `Aguardando fonte`, `Atualização atrasada` ou `Resultado não oficial`. Reconexão com limites, não usar chave da API no navegador, rate limits, corte automático fora da janela de evento e rollback para o snapshot estático conhecido. A informação oficial de resultado publicada posteriormente consolida o histórico, sem sobrescrever o dado já assinado com um número não oficial.
+
+**Não ativar ou simular esse modo sem uma fonte operacional verificada.** Os feeds documentados podem exigir plano pago ou acordo de uso. A implementação pode ser configurada para desabilitado por padrão até a conexão autorizada.
+
 ## Decisões técnicas
 
 | Decisão | Motivo |
