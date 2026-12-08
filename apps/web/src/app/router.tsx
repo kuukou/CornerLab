@@ -12,6 +12,7 @@ const ComparePage = lazy(() => import("@/pages/ComparePage").then((m) => ({ defa
 const EventsPage = lazy(() => import("@/pages/EventsPage").then((m) => ({ default: m.EventsPage })));
 const EventPage = lazy(() => import("@/pages/EventsPage").then((m) => ({ default: m.EventPage })));
 const MethodologyPage = lazy(() => import("@/pages/MethodologyPage").then((m) => ({ default: m.MethodologyPage })));
+const DataLabPage = lazy(() => import("@/pages/DataLabPage").then((m) => ({ default: m.DataLabPage })));
 
 const s = (node: ReactNode) => <Suspense fallback={<PageSkeleton />}>{node}</Suspense>;
 
@@ -24,6 +25,7 @@ export const router = createBrowserRouter([
       { path: "lutadores", element: s(<FightersPage />) },
       { path: "lutadores/:id", element: s(<FighterPage />) },
       { path: "comparar", element: s(<ComparePage />) },
+      { path: "laboratorio", element: s(<DataLabPage />) },
       { path: "eventos", element: s(<EventsPage />) },
       { path: "eventos/:id", element: s(<EventPage />) },
       { path: "metodologia", element: s(<MethodologyPage />) },
