@@ -5,6 +5,8 @@ import type { Bout, FighterProfile } from "@/data/schema";
 import { useData } from "@/data/useData";
 import { method, weightClass } from "@/lib/format";
 import { FighterLink } from "@/components/fighter/FighterLink";
+import { FighterPhoto } from "@/components/fighter/FighterPhoto";
+import { getFighterPhoto } from "@/data/fighterPhotos";
 import { MatchupTape } from "@/components/tape/MatchupTape";
 import { Icon } from "@/components/ui/Icon";
 
@@ -63,13 +65,19 @@ export function BoutRow({ bout, label, defaultOpen = false }: { bout: Bout; labe
         </span>
         <span className="min-w-0">
           <span className="flex flex-wrap items-baseline gap-x-3 gap-y-0.5 text-base font-medium">
-            <FighterLink id={bout.a_id} className={loser(bout.a_id)}>
-              {bout.a_name}
-            </FighterLink>
+            <span className="inline-flex items-center gap-2">
+              {getFighterPhoto(bout.a_id) && <FighterPhoto id={bout.a_id} name={bout.a_name} />}
+              <FighterLink id={bout.a_id} className={loser(bout.a_id)}>
+                {bout.a_name}
+              </FighterLink>
+            </span>
             <span className="text-xs font-normal text-faint">vs</span>
-            <FighterLink id={bout.b_id} className={loser(bout.b_id)}>
-              {bout.b_name}
-            </FighterLink>
+            <span className="inline-flex items-center gap-2">
+              {getFighterPhoto(bout.b_id) && <FighterPhoto id={bout.b_id} name={bout.b_name} />}
+              <FighterLink id={bout.b_id} className={loser(bout.b_id)}>
+                {bout.b_name}
+              </FighterLink>
+            </span>
           </span>
           {bout.result && <span className="mt-0.5 block text-xs text-faint">{resultLine(bout)}</span>}
           {bout.note && <span className="mt-1 block text-xs text-muted measure">{bout.note}</span>}

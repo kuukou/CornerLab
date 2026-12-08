@@ -1,0 +1,63 @@
+import { useState } from "react";
+import { getFighterPhoto } from "@/data/fighterPhotos";
+
+type Size = "avatar" | "poster" | "profile";
+
+const classes: Record<Size, string> = {
+  avatar: "size-9 shrink-0 rounded-sm text-xs",
+  poster: "h-32 w-full max-w-40 rounded-md text-3xl sm:h-44 sm:max-w-44",
+  profile: "h-28 w-24 shrink-0 rounded-md text-xl sm:h-36 sm:w-28",
+};
+
+function initials(name: string): string {
+  const parts = name.trim().split(/\s+/).filter(Boolean);
+  return parts.length > 1
+    ? (parts[0]![0]! + parts[parts.length - 1]![0]!).toUpperCase()
+    : (parts[0]?.slice(0, 2) ?? "—").toUpperCase();
+}
+
+/**
+ * Foto real somente para IDs curados. Sem foto disponível, mantém uma
+ * identificação neutra; falha de rede nunca quebra o card ou o perfil.
+ */
+export function FighterPhoto({
+  id,
+  name,
+  size = "avatar",
+  eager = false,
+  className = "",
+}: {
+  id: string | null | undefined;
+  name: string;
+  size?: Size;
+  eager?: boolean;
+  className?: string;
+}) {
+  const photo = getFighterPhoto(id);
+  const [failedSrc, setFailedSrc] = useState<string | null>(null);
+  const hasImage = !!photo && photo.src !== failedSrc;
+
+  return (
+    <span
+      className={`relative inline-flex items-center justify-center overflow-hidden border border-line bg-raised font-bold tracking-wide text-faint wdth-condensed ${classes[size]} ${className}`}
+      title={photo ? `Foto: ${photo.author} · ${photo.license} (créditos na Metodologia)` : "Foto indisponível"}
+    >
+      {hasImage ? (
+        <img
+          src={photo.src}
+          alt={`Foto de ${name}`}
+          width={320}
+          height={320}
+          decoding="async"
+          loading={eager ? "eager" : "lazy"}
+          fetchPriority={eager ? "high" : "auto"}
+          referrerPolicy="no-referrer"
+          className="h-full w-full object-cover object-top"
+          onError={() => setFailedSrc(photo.src)}
+        />
+      ) : (
+        <span aria-label={`Foto de ${name} não disponível`} role="img">{initials(name)}</span>
+      )}
+    </span>
+  );
+}

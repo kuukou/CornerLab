@@ -7,6 +7,7 @@ import { fmt, outcomeLabel, weightClass } from "@/lib/format";
 import { METRICS, edge } from "@/lib/metrics";
 import { MatchupTape } from "@/components/tape/MatchupTape";
 import { FighterPicker } from "@/components/fighter/FighterPicker";
+import { FighterPhoto } from "@/components/fighter/FighterPhoto";
 import { EChart, baseAxis, baseTooltip } from "@/components/charts/EChart";
 import { EmptyState, FormStrip, PageSkeleton, SectionHeader } from "@/components/ui/primitives";
 import { Icon } from "@/components/ui/Icon";
@@ -103,6 +104,9 @@ function Comparison({ aId, bId }: { aId: string; bId: string }) {
 function SummarySide({ f, side }: { f: FighterProfile; side: "a" | "b" }) {
   return (
     <div className={side === "b" ? "text-right" : ""}>
+      <div className={`mb-4 flex ${side === "b" ? "justify-end" : ""}`}>
+        <FighterPhoto id={f.id} name={f.name} size="profile" />
+      </div>
       <span className={`mb-4 block h-1 w-12 ${side === "a" ? "bg-side-a" : "ml-auto bg-side-b"}`} />
       <Link to={`/lutadores/${f.id}`} className="text-3xl font-extrabold tracking-tight wdth-condensed hover:underline sm:text-4xl">
         {f.name}
