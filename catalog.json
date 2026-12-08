@@ -1,0 +1,8 @@
+{
+  "schema_version": 1,
+  "generated_at": null,
+  "total_fighters": 0,
+  "verified_matches": 0,
+  "match_policy": "exact_unique_name_and_full_birth_date",
+  "photos": []
+}
