@@ -35,10 +35,17 @@ jobs:
       - run: npm run lint
       - run: npm run typecheck
       - run: npm test
+      - name: Testar proteção contra snapshots ausentes e inválidos
+        run: node --test scripts/fetch-snapshot.check.mjs
       - name: Auditoria de dependências (produção)
         run: npm audit --omit=dev --audit-level=high
       - name: Build de produção sem dados de demonstração
         run: npx vite build
+      - name: Build Cloudflare sem snapshot deve ser bloqueado
+        run: |
+          if CF_PAGES=1 npx vite build; then
+            echo "::error::Build Cloudflare aceitou snapshot ausente"; exit 1
+          fi
       - name: Build com fixtures deve ser bloqueado
         run: |
           if VITE_DATA_DIR=fixtures npx vite build; then

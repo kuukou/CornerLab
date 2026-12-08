@@ -4,7 +4,7 @@
  * e verifica a integridade (sha256 de cada arquivo contra o manifest) antes de empacotar.
  *
  * - Snapshot adulterado ou de demonstração: o build FALHA (nada é publicado).
- * - Branch `data` inexistente: segue sem dados (o site mostra estados vazios).
+ * - Branch `data` indisponível ou snapshot vazio/incompleto: o build FALHA (mantém último deploy saudável).
  * - Fora da Cloudflare, ou se data/published já existe (CI, deploy pelo Actions): não faz nada.
  */
 import { execFileSync } from "node:child_process";
@@ -23,8 +23,8 @@ if (existsSync(join(target, "manifest.json"))) {
   try {
     execFileSync("git", ["fetch", "--depth=1", REPO, "data"], { cwd: root, stdio: "inherit" });
   } catch {
-    console.warn("[snapshot] branch data indisponível; o site será publicado sem dados.");
-    process.exit(0);
+    console.error("[snapshot] branch data indisponível; publicação bloqueada para preservar o último deploy saudável.");
+    process.exit(1);
   }
   mkdirSync(join(root, "data"), { recursive: true });
   const archive = execFileSync("git", ["archive", "FETCH_HEAD", "published"], {
@@ -35,9 +35,29 @@ if (existsSync(join(target, "manifest.json"))) {
 }
 
 const manifest = JSON.parse(readFileSync(join(target, "manifest.json"), "utf-8"));
-if (manifest.is_fixture) {
-  console.error("[snapshot] snapshot de demonstração não pode ir para produção.");
+if (manifest.is_fixture !== false) {
+  console.error("[snapshot] manifest inválido ou snapshot de demonstração; publicação bloqueada.");
   process.exit(1);
+}
+if (!manifest.files || typeof manifest.files !== "object" || Array.isArray(manifest.files)) {
+  console.error("[snapshot] manifest sem lista válida de arquivos; publicação bloqueada.");
+  process.exit(1);
+}
+if (!manifest.counts || !Number.isSafeInteger(manifest.counts.events) || manifest.counts.events < 1 ||
+    !Number.isSafeInteger(manifest.counts.fighters) || manifest.counts.fighters < 1) {
+  console.error("[snapshot] manifest sem eventos/lutadores; publicação bloqueada.");
+  process.exit(1);
+}
+for (const rel of ["events.json", "fighters/index.json"]) {
+  if (typeof manifest.files[rel] !== "string") {
+    console.error(`[snapshot] arquivo obrigatório ausente no manifest: ${rel}`);
+    process.exit(1);
+  }
+  const index = JSON.parse(readFileSync(join(target, rel), "utf-8"));
+  if (!Array.isArray(index) || index.length === 0) {
+    console.error(`[snapshot] arquivo obrigatório vazio ou inválido: ${rel}`);
+    process.exit(1);
+  }
 }
 let checked = 0;
 for (const [rel, digest] of Object.entries(manifest.files)) {

@@ -91,8 +91,8 @@ Adicione uma linha em `data/upcoming/confirmations.csv` (ação `substituir`, `a
 **Muitos itens em quarentena**
 Provável mudança de layout no UFCStats. Rode localmente com `--save-raw`, compare o HTML com os seletores em `sources/ufcstats.py`.
 
-**Deploy publicou com estados vazios**
-O branch `data` não existe ou está vazio. Rode **Data refresh** manualmente.
+**Deploy bloqueado por snapshot ausente ou vazio**
+A publicação na Cloudflare é interrompida para preservar o último deploy íntegro. Verifique se o branch `data` existe e contém `published/manifest.json`, `published/events.json` e `published/fighters/index.json`. Consulte o workflow **Data refresh** para identificar a falha de coleta ou publicação; depois da recuperação, deixe o gatilho de deploy realizar nova publicação ou execute o deploy manual. Não tente contornar a validação com dados de demonstração.
 
 **Dado errado reportado**
 Confirme na página original (link em "Fontes" no perfil). Se a fonte estiver certa e o CornerLab errado, é bug de parser: corrija e adicione teste. Se a fonte estiver errada, registre e aguarde correção da fonte — não editamos dados à mão.
