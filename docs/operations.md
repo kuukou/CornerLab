@@ -10,10 +10,34 @@
 | Deploy de garantia | A cada 28 horas exatas | `scheduled-deploy.yml` (mesmo segredo) |
 | Deploy GitHub Pages (opcional) | Só manual, depois de ativar Pages | `pages.yml` |
 | Deploy via API (plano B) | Só manual | `deploy.yml` |
+| Monitoramento público de produção | A cada 6 horas + execução manual | `production-monitor.yml` |
 | Testes, auditorias (npm audit, pip-audit, bandit, zizmor), RLS | Todo push e PR | `ci.yml` |
 | Análise estática | Push, PR e semanal | `codeql.yml` |
 | Segredos | Push e PR | `secret-scan.yml` |
 | Dependências | Semanal | Dependabot |
+
+## Monitoramento de produção — PR #16
+
+O workflow **Production monitor** (`.github/workflows/production-monitor.yml`) roda **a cada 6 horas**, sem login, token da Cloudflare ou serviço externo pago. Ele consulta apenas a URL pública da plataforma e grava um relatório no **GitHub Actions → Summary**. Falhas de integridade derrubam o check (visível em Actions); a entrega de notificações depende das configurações do GitHub na conta.
+
+Verificações automáticas:
+
+1. **Aplicação disponível**: resposta HTML na home, marcação React e cabeçalhos de segurança (CSP e `nosniff`).
+2. **Versão realmente publicada**: `/ops/build.json` gerado pelo build expõe apenas o SHA do commit, data da build, data/contagens do snapshot e quantidade de registros de fotos embutidos. Não contém credenciais. O monitor compara o SHA à `main`. Descompasso recente recebe aviso durante a janela de até **3 h**; depois vira falha.
+3. **Dados públicos íntegros**: verifica que `/data/manifest.json` não é fixture; lê `events.json` e `fighters/index.json`; confere contagens e **SHA-256** desses índices e de uma amostra de detalhes de evento/lutador contra o manifest publicado.
+4. **Build x snapshot**: versão e contagens declaradas em `/ops/build.json` devem coincidir com os dados efetivamente servidos.
+5. **Atualização**: avisa quando o snapshot tem mais de **96 h** sem nova geração (não equivale necessariamente a erro; a fonte pode permanecer igual) e quando a build tem mais de **54 h**, já que a programação prevê deploy de garantia a cada 28 h.
+6. **Fotos**: audita uma pequena amostra rotativa (até **4 arquivos por rodada**) do catálogo com hosts Wikimedia aprovados e tenta miniatura/original. Falhas de CDN/HTTP HEAD geram **aviso**, não erro da plataforma; não testamos visualmente o enquadramento nessa rotina.
+
+Para executar sob demanda: **GitHub → Actions → Production monitor → Run workflow**. O monitor só lê dados; **não publica, não reverte, não altera estatísticas**. A checagem de publicação não usa a aba antiga do dashboard da Cloudflare como evidência de versão atual.
+
+**Runbook — Site fora do ar, dados corrompidos ou SHA de deploy atrasado:**
+
+- Abra o job *Site, snapshot e imagens* e leia a tabela na aba Summary. Identifique se falhou HTTP/CSP, hashes, versão do deploy ou apenas uma URL de imagem.
+- Se **SHA divergir após 3 h**, verifique Cloudflare Pages → Deployments (produções recentes e logs). Só refaça o deploy após confirmar que o build usa a `main` e mantém a validação obrigatória do snapshot.
+- Se **snapshot divergir do manifest**, não altere os hashes nem a fonte manualmente. Confira o commit do branch `data`, o workflow `Data refresh` e o log de build Cloudflare. A implantação anterior íntegra deve continuar disponível para rollback controlado.
+- Se **foto externa falhar**, verifique os créditos do Wikimedia Commons e o catálogo `photos`; o componente mantém o fallback de iniciais, sem afetar números ou navegação.
+- O checker usa o catálogo público de imagens apenas para testes e não faz requisições livres a URLs indicadas pelo usuário.
 
 ## Hospedagem
 
