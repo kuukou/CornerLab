@@ -2,6 +2,8 @@ import { useId, useState } from "react";
 import { Link } from "react-router";
 import { api } from "@/data/api";
 import type { Bout, FighterProfile } from "@/data/schema";
+import type { LiveBout } from "@/data/liveSchema";
+import { LiveBoutInfo } from "./LiveBoutInfo";
 import { useData } from "@/data/useData";
 import { method, weightClass } from "@/lib/format";
 import { FighterLink } from "@/components/fighter/FighterLink";
@@ -46,7 +48,7 @@ function Analysis({ a, b, upcoming }: { a: string; b: string; upcoming: boolean 
  * Linha de luta de um card. Em lutas com os dois lutadores identificados, a análise estatística
  * abre ali mesmo (revelação progressiva), sem sair da página.
  */
-export function BoutRow({ bout, label, defaultOpen = false }: { bout: Bout; label?: string; defaultOpen?: boolean }) {
+export function BoutRow({ bout, label, defaultOpen = false, liveBout }: { bout: Bout; label?: string; defaultOpen?: boolean; liveBout?: LiveBout }) {
   const [open, setOpen] = useState(defaultOpen && !!bout.a_id && !!bout.b_id);
   const panel = useId();
   const canAnalyze = !!bout.a_id && !!bout.b_id;
@@ -82,6 +84,7 @@ export function BoutRow({ bout, label, defaultOpen = false }: { bout: Bout; labe
             </span>
           </span>
           {bout.result && <span className="mt-0.5 block text-xs text-faint">{resultLine(bout)}</span>}
+          {!bout.result && liveBout && <LiveBoutInfo bout={liveBout} />}
           {bout.note && <span className="mt-1 block text-xs text-muted measure">{bout.note}</span>}
           {!bout.result && bout.sources.length > 0 && (
             <span className="mt-1 flex flex-wrap gap-x-3 text-2xs text-faint">

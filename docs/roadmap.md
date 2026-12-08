@@ -12,6 +12,7 @@
 | 4.4. Watchlist | Favoritos locais, persistência sem login e próximos confrontos por IDs confirmados | Implementado no PR #19 |
 | 4.5. Contexto de oposição v1 | Encerramentos por round e cartel UFC dos rivais anterior ao confronto, sem vazamento temporal | Implementado no PR #20; dados de produção por round continuam indisponíveis no snapshot público |
 | 4.6. Estatísticas históricas por round | Exportar pares verificados de round_stats do SQLite para perfis, com visualização sem inventar dados | PR #21; histórico, não live |
+| 4.7. CornerLab Live — fundação segura | Contrato estrito, reconciliação de IDs, TTL, proteção contra replay e interface honesta nos cards | PR #22: interface preparada; fonte live ainda **desconectada** |
 | 5. Inteligência avançada | Ajuste por oposição, dados por round, modelo de probabilidade validado | Próxima |
 | 6. Expansão | Outras organizações, Data Lab | Futuro |
 

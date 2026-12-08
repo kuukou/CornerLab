@@ -22,3 +22,7 @@
 /lab/*
   Cache-Control: public, max-age=60, stale-while-revalidate=60
   Content-Type: application/json; charset=utf-8
+
+/live/*
+  Cache-Control: no-store, max-age=0
+  Content-Type: application/json; charset=utf-8
