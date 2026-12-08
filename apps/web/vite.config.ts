@@ -31,6 +31,9 @@ function cornerlabData(dataDir: string, mode: string): Plugin {
     closeBundle() {
       const manifestPath = join(source, "manifest.json");
       if (!existsSync(manifestPath)) {
+        if (mode === "production" && process.env.CF_PAGES && dataDir === "published") {
+          throw new Error("Build Cloudflare bloqueado: snapshot de produção ausente.");
+        }
         this.warn(`Sem snapshot em data/${dataDir}: o site será publicado com estados vazios.`);
         return;
       }
