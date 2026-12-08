@@ -55,7 +55,7 @@ export const LiveEventSchema = z.object({
   schema_version: z.literal(1),
   event_id: id,
   provider: z.string().min(2).max(80),
-  sequence: z.number().int().min(1).safe(),
+  sequence: z.number().int().min(1).max(Number.MAX_SAFE_INTEGER),
   observed_at: stamp,
   received_at: stamp,
   official: z.boolean(),
