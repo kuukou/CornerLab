@@ -3,6 +3,7 @@ import { useData } from "@/data/useData";
 import { fmt } from "@/lib/format";
 import { METRICS } from "@/lib/metrics";
 import { KindTag } from "@/components/ui/primitives";
+import { fighterPhotos } from "@/data/fighterPhotos";
 
 export function MethodologyPage() {
   const manifest = useData(api.manifest, "manifest");
@@ -57,6 +58,33 @@ export function MethodologyPage() {
             </div>
           ))}
         </dl>
+
+        <section aria-labelledby="imagens" className="mt-14">
+          <h2 id="imagens" className="scroll-mt-24 text-xl font-semibold wdth-semi">Créditos das fotografias</h2>
+          <p className="mt-3 leading-relaxed text-muted">
+            Os retratos vêm de arquivos selecionados do Wikimedia Commons, conferidos individualmente.
+            As imagens são exibidas em miniaturas, com enquadramento adaptado à tela por CSS;
+            o CornerLab não tem vínculo com seus autores. Sem licença verificável ou identidade confirmada,
+            usamos as iniciais do atleta em vez de atribuir uma foto por palpite.
+          </p>
+          <ul className="mt-5 divide-y divide-line-soft border-t border-line text-sm">
+            {fighterPhotos.map((photo) => (
+              <li key={photo.id} className="flex flex-wrap items-baseline justify-between gap-x-4 gap-y-1 py-3">
+                <span className="font-medium">{photo.name}</span>
+                <span className="text-muted">
+                  Foto: {photo.author} ·{" "}
+                  <a href={photo.source} target="_blank" rel="noopener noreferrer" className="underline underline-offset-4 hover:text-text">
+                    Original
+                  </a>{" "}
+                  ·{" "}
+                  <a href={photo.licenseUrl} target="_blank" rel="noopener noreferrer" className="underline underline-offset-4 hover:text-text">
+                    {photo.license}
+                  </a>
+                </span>
+              </li>
+            ))}
+          </ul>
+        </section>
 
         <h2 className="mt-14 text-xl font-semibold wdth-semi">Leitura responsável</h2>
         <ul className="mt-3 list-disc space-y-2 pl-5 leading-relaxed text-muted">
