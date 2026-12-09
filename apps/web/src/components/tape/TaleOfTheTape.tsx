@@ -111,7 +111,7 @@ function TapeLine({ row, dense, index }: { row: TapeRow; dense: boolean; index: 
   return (
     <div
       role="row"
-      className={`group grid grid-cols-[3.75rem_1fr_3.75rem] sm:grid-cols-[5rem_1fr_5rem] items-center gap-x-3 border-b border-line-soft transition-colors duration-150 hover:bg-hover sm:gap-x-5 ${
+      className={`group grid grid-cols-[3.75rem_1fr_3.75rem] sm:grid-cols-[5rem_1fr_5rem] items-center gap-x-3 border-b border-line-soft transition-colors duration-150 hover:bg-hover focus-within:bg-hover sm:gap-x-5 ${
         dense ? "py-2.5" : "py-3.5"
       }`}
     >
