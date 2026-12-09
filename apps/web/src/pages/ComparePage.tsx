@@ -9,6 +9,7 @@ import { MatchupTape } from "@/components/tape/MatchupTape";
 import { FighterPicker } from "@/components/fighter/FighterPicker";
 import { FighterPhoto } from "@/components/fighter/FighterPhoto";
 import { FightIntelligence } from "@/components/fight/FightIntelligence";
+import { CompareOpposition } from "@/components/fight/CompareOpposition";
 import { EChart, baseAxis, baseTooltip } from "@/components/charts/EChart";
 import { EmptyState, FormStrip, PageSkeleton, SectionHeader } from "@/components/ui/primitives";
 import { Icon } from "@/components/ui/Icon";
@@ -87,6 +88,7 @@ function Comparison({ aId, bId }: { aId: string; bId: string }) {
     <>
       <Summary a={a} b={b} />
       <FightIntelligence a={a} b={b} />
+      <CompareOpposition a={a} b={b} />
       <div className="mt-16 grid gap-16 lg:grid-cols-[minmax(0,3fr)_minmax(0,2fr)]">
         <section aria-labelledby="medidas">
           <SectionHeader id="medidas" title="Lado a lado" description="Medidas oficiais e médias de carreira no UFC. A barra sólida marca quem leva vantagem na métrica." />
