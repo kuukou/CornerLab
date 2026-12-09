@@ -3,8 +3,7 @@ import type { FighterSummary } from "@/data/schema";
 import { fmt, weightClass } from "@/lib/format";
 import { Icon } from "@/components/ui/Icon";
 import { FighterPhoto } from "./FighterPhoto";
-
-const norm = (s: string) => s.normalize("NFD").replace(/\p{Diacritic}/gu, "").toLowerCase();
+import { createFighterSearchIndex, searchFighterIndex } from "@/lib/fighterSearch";
 
 /** Combobox acessível (padrão WAI-ARIA) para escolher um lutador. */
 export function FighterPicker({
@@ -26,13 +25,8 @@ export function FighterPicker({
   const listId = useId();
   const inputRef = useRef<HTMLInputElement>(null);
 
-  const results = useMemo(() => {
-    const q = norm(query.trim());
-    const list = q
-      ? fighters.filter((f) => norm(f.name).includes(q) || (f.nickname && norm(f.nickname).includes(q)))
-      : fighters;
-    return list.slice(0, 8);
-  }, [fighters, query]);
+  const index = useMemo(() => createFighterSearchIndex(fighters), [fighters]);
+  const results = useMemo(() => searchFighterIndex(index, query, 8), [index, query]);
 
   const choose = (f: FighterSummary) => {
     onChange(f);
