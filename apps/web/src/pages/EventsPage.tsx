@@ -25,7 +25,7 @@ function EventRow({ e, highlight = false }: { e: EventSummary; highlight?: boole
         <span className="text-sm text-muted num">{e.date ? fmt.date(e.date) : "Data a definir"}</span>
         <span className="min-w-0">
           <span className="flex flex-wrap items-center gap-2">
-            <span className="text-md font-semibold">{e.name}</span>
+            <span className="break-words text-md font-semibold">{e.name}</span>
             {highlight && (
               <span className="rounded-full bg-accent px-2 py-0.5 text-2xs font-semibold text-on-accent">Esta semana</span>
             )}
@@ -114,7 +114,7 @@ export function EventsPage() {
               { value: "resultados", label: `Resultados ${completedAll.length}` },
             ]}
           />
-          <label className="ml-auto flex h-10 min-w-[15rem] flex-1 items-center gap-2 rounded-sm border border-line bg-surface px-3 transition-colors focus-within:border-text sm:max-w-xs">
+          <label className="ml-auto flex h-11 w-full min-w-0 flex-1 items-center gap-2 rounded-sm border border-line bg-surface px-3 transition-colors focus-within:border-text sm:w-auto sm:min-w-[15rem] sm:max-w-xs">
             <Icon name="search" size={16} className="text-faint" />
             <span className="sr-only">Buscar evento ou lutador</span>
             <input
