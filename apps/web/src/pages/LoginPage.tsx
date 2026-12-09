@@ -87,7 +87,7 @@ export function LoginPage() {
     setBusy(true); setError(""); setNotice("");
     try {
       // signInWithPopup must be initiated from a direct click to avoid popup blockers.
-      setUser(await signInGoogle(config));
+      setUser(await signInGoogle());
       setNotice("Você entrou com sua conta Google.");
     } catch (cause) {
       setError(cause instanceof Error ? cause.message : "Falha ao entrar com Google.");
