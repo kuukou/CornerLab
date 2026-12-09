@@ -57,6 +57,14 @@ export function Header() {
         </nav>
         <div className="flex items-center gap-1">
           <Link
+            to="/minha-conta"
+            className="group relative hidden h-9 items-center gap-2 rounded-sm border border-line px-3 text-sm font-semibold text-text transition-all hover:border-accent hover:bg-hover sm:inline-flex"
+            aria-label="Minha área e configurações"
+          >
+            <span aria-hidden="true" className="size-1.5 rounded-full bg-accent shadow-[0_0_10px_var(--c-accent)]" />
+            Meu Corner
+          </Link>
+          <Link
             to="/entrar"
             className="inline-flex h-9 items-center rounded-sm px-2.5 text-sm font-medium text-muted transition-colors hover:bg-hover hover:text-text"
             aria-label="Entrar na conta pessoal"
