@@ -56,6 +56,13 @@ export function Header() {
           ))}
         </nav>
         <div className="flex items-center gap-1">
+          <Link
+            to="/entrar"
+            className="inline-flex h-9 items-center rounded-sm px-2.5 text-sm font-medium text-muted transition-colors hover:bg-hover hover:text-text"
+            aria-label="Entrar na conta pessoal"
+          >
+            Entrar
+          </Link>
           <button
             type="button"
             onClick={toggle}
