@@ -75,10 +75,10 @@ export function FormStrip({ form, size = "md" }: { form: Outcome[]; size?: "sm" 
           aria-hidden="true"
           className={`${dim} inline-flex items-center justify-center rounded-xs font-semibold num ${
             o === "win"
-              ? "bg-text text-bg"
+              ? "bg-positive-soft text-positive border border-positive/30"
               : o === "loss"
-                ? "border border-line text-muted"
-                : "border border-dashed border-line text-faint"
+                ? "bg-negative-soft text-negative border border-negative/25"
+                : "border border-dashed border-line text-muted"
           }`}
         >
           {outcomeShort[o]}

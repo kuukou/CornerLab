@@ -97,7 +97,7 @@ export function FightIntelligence({ a, b, variant = "full" }: {
       {report.enoughCareerSample && signals.length > 0 ? (
         <div className={"grid gap-3 " + (compact ? "sm:grid-cols-2" : "md:grid-cols-3")}>
           {signals.map((s) => (
-            <article key={s.key} className="min-w-0 rounded-sm border border-line bg-surface p-4">
+            <article key={s.key} className="interactive-panel min-w-0 rounded-sm border border-line bg-surface p-4">
               <p className="text-2xs font-medium uppercase tracking-wide text-faint">
                 {s.group === "striking" ? "Striking" : "Grappling"}
               </p>
