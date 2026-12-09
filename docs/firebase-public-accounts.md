@@ -37,6 +37,10 @@ Projeto `corner-lab-ca2ae`, app Web `CornerLab Web`, plano Spark.
 - Não adicione Firestore aberto, regras permissivas ou funções administrativas no navegador.
 - Todos os métodos devem ser testados de ponta a ponta com conta fictícia de teste antes do merge.
 
+## Verificações da PR
+
+CI e análise de segurança devem passar antes de qualquer merge. A verificação manual de cadastro, e-mails e popup do Google deve ser feita no domínio de produção com uma conta de teste, sem expor credenciais.
+
 ## Rollback
 
 Como não há backend próprio com credenciais privadas, para interromper novos registros, desative o provedor de e-mail em Firebase Authentication ou reverta a PR #34 na Cloudflare. Dados históricos públicos não mudam.
