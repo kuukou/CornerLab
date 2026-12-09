@@ -1,180 +1,184 @@
-import { useEffect, useRef, useState, type FormEvent } from "react";
-import { Link } from "react-router";
+import { useEffect, useState, type FormEvent } from "react";
+import { Link, useLocation } from "react-router";
+import {
+  applyEmailLink, currentUser, loadPublicAuthConfig, recover, register, signIn, signInGoogle, signOut,
+  updatePassword, type PublicAuthConfig, type PublicUser,
+} from "@/auth/firebaseAuth";
 
-type AuthState =
-  | { kind: "checking" }
-  | { kind: "disabled" }
-  | { kind: "signed-out"; siteKey: string }
-  | { kind: "signed-in"; username: string; siteKey: string };
-
-type TurnstileApi = {
-  render: (container: HTMLElement, options: {
-    sitekey: string; action: string; theme: "auto";
-    callback: (token: string) => void;
-    "expired-callback": () => void;
-    "error-callback": () => void;
-  }) => string;
-  remove: (widgetId: string) => void;
-  reset: (widgetId: string) => void;
-};
-declare global { interface Window { turnstile?: TurnstileApi } }
-
-const scriptUrl = "https://challenges.cloudflare.com/turnstile/v0/api.js?render=explicit";
-
-function HumanCheck({ siteKey, onToken, attempt }: {
-  siteKey: string;
-  onToken: (token: string) => void;
-  attempt: number;
-}) {
-  const container = useRef<HTMLDivElement>(null);
-  const widgetId = useRef<string | null>(null);
-  useEffect(() => {
-    let active = true;
-    const mount = () => {
-      if (!active || !container.current || !window.turnstile || widgetId.current) return;
-      widgetId.current = window.turnstile.render(container.current, {
-        sitekey: siteKey,
-        action: "cornerlab_login",
-        theme: "auto",
-        callback: onToken,
-        "expired-callback": () => onToken(""),
-        "error-callback": () => onToken(""),
-      });
-    };
-    let script = document.querySelector<HTMLScriptElement>('script[data-cornerlab-turnstile]');
-    if (!script) {
-      script = document.createElement("script");
-      script.src = scriptUrl;
-      script.async = true;
-      script.dataset.cornerlabTurnstile = "true";
-      document.head.appendChild(script);
-    }
-    script.addEventListener("load", mount);
-    mount();
-    return () => {
-      active = false;
-      script?.removeEventListener("load", mount);
-      if (window.turnstile && widgetId.current) window.turnstile.remove(widgetId.current);
-      widgetId.current = null;
-    };
-  }, [siteKey, onToken, attempt]);
-  return <div className="min-h-16" ref={container} aria-label="Verificação de segurança" />;
-}
-
+type Mode = "login" | "signup" | "recover" | "reset" | "verify";
 export function LoginPage() {
-  const [auth, setAuth] = useState<AuthState>({ kind: "checking" });
-  const [username, setUsername] = useState("");
+  const location = useLocation();
+  const [config, setConfig] = useState<PublicAuthConfig | null>(null);
+  const [loading, setLoading] = useState(true);
+  const [user, setUser] = useState<PublicUser | null>(null);
+  const [recoverMode, setRecoverMode] = useState(false);
+  const [email, setEmail] = useState("");
+  const [name, setName] = useState("");
   const [password, setPassword] = useState("");
+  const [passwordAgain, setPasswordAgain] = useState("");
   const [busy, setBusy] = useState(false);
+  const [notice, setNotice] = useState("");
   const [error, setError] = useState("");
-  const [turnstileToken, setTurnstileToken] = useState("");
-  const [challengeAttempt, setChallengeAttempt] = useState(0);
+  const action = new URLSearchParams(location.search);
+  const actionMode = action.get("mode");
+  const actionCode = action.get("oobCode") ?? "";
+  const isReset = actionMode === "resetPassword" && !!actionCode;
+  const isVerify = actionMode === "verifyEmail" && !!actionCode;
 
   useEffect(() => {
     let live = true;
-    fetch("/api/auth/status", { cache: "no-store", credentials: "same-origin" })
-      .then(async (response) => {
-        if (!response.ok || !response.headers.get("content-type")?.includes("application/json")) {
-          throw new Error("unavailable");
-        }
-        return response.json() as Promise<{ configured?: boolean; authenticated?: boolean; username?: string; turnstileSiteKey?: string }>;
-      })
-      .then((result) => {
-        if (!live) return;
-        setAuth(!result.configured || !result.turnstileSiteKey ? { kind: "disabled" } : result.authenticated && result.username
-          ? { kind: "signed-in", username: result.username, siteKey: result.turnstileSiteKey } : { kind: "signed-out", siteKey: result.turnstileSiteKey });
-      })
-      .catch(() => live && setAuth({ kind: "disabled" }));
+    loadPublicAuthConfig().then(async (cfg) => {
+      if (!live) return;
+      setConfig(cfg);
+      if (!cfg) return;
+      if (isVerify) {
+        await applyEmailLink(cfg, "verifyEmail", actionCode);
+        if (live) setNotice("E-mail confirmado. Você já pode entrar.");
+      } else if (isReset) {
+        await applyEmailLink(cfg, "resetPassword", actionCode);
+        if (live) setNotice("Escolha sua nova senha.");
+      } else {
+        const account = await currentUser(cfg);
+        if (live) setUser(account);
+      }
+    }).catch(() => { if (live) setError("Não foi possível inicializar o Firebase. Confira o link ou tente novamente."); })
+      .finally(() => { if (live) setLoading(false); });
     return () => { live = false; };
-  }, []);
+  }, [isReset, isVerify, actionCode]);
 
-  const login = async (event: FormEvent<HTMLFormElement>) => {
+  const mode: Mode = isVerify ? "verify" : isReset ? "reset" : recoverMode ? "recover" :
+    location.pathname === "/cadastro" ? "signup" : "login";
+  const title = mode === "signup" ? "Criar conta" : mode === "recover" ? "Recuperar acesso" :
+    mode === "reset" ? "Nova senha" : mode === "verify" ? "Confirmar e-mail" : "Entrar";
+
+  const onSubmit = async (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault();
-    if (busy || auth.kind !== "signed-out" || !turnstileToken) return;
-    setBusy(true);
+    if (busy || !config) return;
     setError("");
-    try {
-      const response = await fetch("/api/auth/login", {
-        method: "POST",
-        cache: "no-store",
-        credentials: "same-origin",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ username, password, turnstileToken }),
-      });
-      if (!response.ok) throw new Error(response.status === 401 ? "Usuário ou senha incorretos." : "Não foi possível entrar.");
-      const data = await response.json() as { username?: string };
-      if (!data.username) throw new Error("Resposta inválida do servidor.");
-      setAuth({ kind: "signed-in", username: data.username, siteKey: auth.siteKey });
-      setPassword("");
-    } catch (cause) {
-      setError(cause instanceof Error ? cause.message : "Falha na autenticação.");
-      setPassword("");
-    } finally {
-      setTurnstileToken("");
-      setChallengeAttempt((n) => n + 1);
-      setBusy(false);
+    setNotice("");
+    if ((mode === "signup" || mode === "reset") && password !== passwordAgain) {
+      setError("As senhas não coincidem."); return;
     }
+    setBusy(true);
+    try {
+      if (mode === "signup") {
+        if (name.trim().length < 2 || name.trim().length > 40) throw new Error("O nome deve ter entre 2 e 40 caracteres.");
+        if (password.length < 12 || password.length > 128) throw new Error("Use uma senha entre 12 e 128 caracteres.");
+        await register(config, email.trim().toLowerCase(), password, name.trim());
+        setNotice("Cadastro recebido. Confira seu e-mail para confirmar a conta antes de entrar.");
+      } else if (mode === "login") {
+        setUser(await signIn(config, email.trim().toLowerCase(), password));
+        setNotice("Você entrou na sua conta.");
+      } else if (mode === "recover") {
+        await recover(config, email.trim().toLowerCase());
+        setNotice("Se houver uma conta com esse e-mail, você receberá instruções para redefinir a senha.");
+      } else if (mode === "reset") {
+        if (password.length < 12 || password.length > 128) throw new Error("Use uma senha entre 12 e 128 caracteres.");
+        await updatePassword(config, actionCode, password);
+        setNotice("Senha atualizada. Volte à tela de entrada.");
+      }
+    } catch (cause) {
+      setError(cause instanceof Error ? cause.message : "Não foi possível concluir.");
+    } finally { setPassword(""); setPasswordAgain(""); setBusy(false); }
   };
 
-  const logout = async () => {
-    if (busy || auth.kind !== "signed-in") return;
-    setBusy(true);
-    setError("");
+  const onGoogle = async () => {
+    if (!config || busy) return;
+    setBusy(true); setError(""); setNotice("");
     try {
-      const response = await fetch("/api/auth/logout", {
-        method: "POST", credentials: "same-origin", cache: "no-store",
-      });
-      if (!response.ok) throw new Error("Falha ao encerrar a sessão.");
-      setAuth({ kind: "signed-out", siteKey: auth.siteKey });
-      setPassword("");
-    } catch { setError("Não foi possível encerrar a sessão. Tente novamente."); }
+      // signInWithPopup must be initiated from a direct click to avoid popup blockers.
+      setUser(await signInGoogle(config));
+      setNotice("Você entrou com sua conta Google.");
+    } catch (cause) {
+      setError(cause instanceof Error ? cause.message : "Falha ao entrar com Google.");
+    } finally { setBusy(false); }
+  };
+  const logout = async () => {
+    if (!config || busy) return;
+    setBusy(true);
+    try { await signOut(config); setUser(null); setNotice("Sessão encerrada."); }
+    catch (cause) { setError(cause instanceof Error ? cause.message : "Falha ao sair."); }
     finally { setBusy(false); }
   };
 
   return (
     <div className="container-page py-12 sm:py-20">
       <div className="mx-auto max-w-md rounded-lg border border-line bg-surface p-6 sm:p-9">
-        <p className="text-xs font-semibold uppercase tracking-wider text-accent">CornerLab pessoal</p>
-        <h1 className="mt-2 text-3xl font-bold tracking-tight wdth-condensed">Entrar</h1>
-        <p className="mt-2 text-sm text-muted">Acesso opcional, sem cadastro de e-mail, telefone ou informações pessoais.</p>
-        {auth.kind === "checking" && <p className="mt-6 text-sm text-muted" role="status">Verificando disponibilidade...</p>}
-        {auth.kind === "disabled" && (
-          <div className="mt-6 rounded-sm border border-line p-4 text-sm text-muted" role="status">
-            Login ainda não configurado na Cloudflare. O CornerLab continua totalmente público.
-          </div>
-        )}
-        {auth.kind === "signed-in" && (
+        <p className="text-xs font-semibold uppercase tracking-wider text-accent">CORNERLAB / COMUNIDADE</p>
+        <h1 className="mt-2 text-3xl font-bold tracking-tight wdth-condensed">{title}</h1>
+        <p className="mt-2 text-sm text-muted">
+          {mode === "signup" ? "Crie seu acesso pessoal ao CornerLab." :
+            mode === "recover" ? "Vamos enviar um link para seu e-mail." :
+            mode === "reset" ? "Defina uma senha segura." :
+            mode === "verify" ? "Confirmação de conta." : "Entre com seu e-mail ou com Google."}
+        </p>
+        {loading && <p className="mt-6 text-sm text-muted" role="status">Carregando autenticação...</p>}
+        {!loading && !config && <p className="mt-6 text-sm text-muted" role="status">
+          Contas temporariamente indisponíveis. As estatísticas do CornerLab continuam públicas.
+        </p>}
+        {!loading && config && user && mode !== "reset" && mode !== "verify" && (
           <div className="mt-6 space-y-4">
-            <p className="text-sm">Sessão ativa como <strong>{auth.username}</strong>.</p>
-            <p className="text-xs text-muted">O login não altera dados públicos nem desbloqueia permissões administrativas.</p>
+            <p className="text-sm">Conectado como <strong>{user.displayName || user.email || "usuário"}</strong>.</p>
+            <p className="text-xs text-muted">Sua conta não concede acesso administrativo aos dados e estatísticas.</p>
             <button type="button" disabled={busy} onClick={logout}
-              className="press min-h-11 rounded-sm border border-line px-4 text-sm font-semibold hover:bg-hover disabled:opacity-50">
-              {busy ? "Encerrando..." : "Sair da conta"}
+              className="press h-11 rounded-sm border border-line px-4 text-sm font-semibold hover:bg-hover disabled:opacity-50">
+              Sair da conta
             </button>
           </div>
         )}
-        {auth.kind === "signed-out" && (
-          <form onSubmit={login} className="mt-6 grid gap-4">
-            <label className="grid gap-1.5 text-sm font-medium">
-              Usuário
-              <input autoComplete="username" required maxLength={40} value={username}
-                onChange={(event) => setUsername(event.target.value)}
-                className="h-11 min-w-0 rounded-sm border border-line bg-bg px-3 text-base outline-none focus-visible:border-accent" />
-            </label>
-            <label className="grid gap-1.5 text-sm font-medium">
-              Senha
-              <input type="password" autoComplete="current-password" required maxLength={256} value={password}
-                onChange={(event) => setPassword(event.target.value)}
-                className="h-11 min-w-0 rounded-sm border border-line bg-bg px-3 text-base outline-none focus-visible:border-accent" />
-            </label>
-            <HumanCheck siteKey={auth.siteKey} onToken={setTurnstileToken} attempt={challengeAttempt} />
-            <button type="submit" disabled={busy || !turnstileToken}
-              className="press mt-1 h-11 rounded-sm bg-accent px-4 text-sm font-semibold text-on-accent hover:bg-accent-strong disabled:opacity-50">
-              {busy ? "Verificando..." : "Entrar"}
+        {!loading && config && !user && mode !== "verify" && (
+          <form className="mt-6 grid gap-4" onSubmit={onSubmit}>
+            {mode === "signup" && <label className="grid gap-1.5 text-sm font-medium">
+              Nome de exibição
+              <input autoComplete="nickname" required minLength={2} maxLength={40}
+                value={name} onChange={(event) => setName(event.target.value)}
+                className="h-11 rounded-sm border border-line bg-bg px-3 text-base" />
+            </label>}
+            {mode !== "reset" && <label className="grid gap-1.5 text-sm font-medium">
+              E-mail
+              <input type="email" autoComplete="email" required maxLength={254}
+                value={email} onChange={(event) => setEmail(event.target.value)}
+                className="h-11 rounded-sm border border-line bg-bg px-3 text-base" />
+            </label>}
+            {mode !== "recover" && <label className="grid gap-1.5 text-sm font-medium">
+              {mode === "reset" ? "Nova senha" : "Senha"}
+              <input type="password" required minLength={mode === "login" ? 1 : 12} maxLength={128}
+                autoComplete={mode === "login" ? "current-password" : "new-password"}
+                value={password} onChange={(event) => setPassword(event.target.value)}
+                className="h-11 rounded-sm border border-line bg-bg px-3 text-base" />
+            </label>}
+            {(mode === "signup" || mode === "reset") && <label className="grid gap-1.5 text-sm font-medium">
+              Confirmar senha
+              <input type="password" required minLength={12} maxLength={128} autoComplete="new-password"
+                value={passwordAgain} onChange={(event) => setPasswordAgain(event.target.value)}
+                className="h-11 rounded-sm border border-line bg-bg px-3 text-base" />
+            </label>}
+            <button type="submit" disabled={busy}
+              className="press h-11 rounded-sm bg-accent px-4 text-sm font-semibold text-on-accent hover:bg-accent-strong disabled:opacity-50">
+              {busy ? "Processando..." : mode === "signup" ? "Criar conta" : mode === "recover" ? "Enviar link" :
+                mode === "reset" ? "Salvar nova senha" : "Entrar"}
             </button>
           </form>
         )}
-        {error && <p role="alert" className="mt-4 text-sm text-negative">{error}</p>}
+        {!loading && config && !user && (mode === "login" || mode === "signup") && (
+          <div className="mt-4">
+            <p className="mb-3 text-center text-xs text-muted">ou continue com</p>
+            <button type="button" disabled={busy} onClick={onGoogle}
+              className="press flex min-h-11 w-full items-center justify-center rounded-sm border border-line px-4 text-sm font-semibold hover:bg-hover disabled:opacity-50">
+              Entrar com Google
+            </button>
+          </div>
+        )}
+        {notice && <p className="mt-4 text-sm text-muted" role="status">{notice}</p>}
+        {error && <p className="mt-4 text-sm text-negative" role="alert">{error}</p>}
+        {mode !== "reset" && mode !== "verify" && <div className="mt-6 flex flex-wrap gap-x-5 gap-y-2 text-sm">
+          {mode !== "login" && <Link to="/entrar" onClick={() => { setRecoverMode(false); setError(""); setNotice(""); }}
+            className="text-muted underline underline-offset-4">Entrar</Link>}
+          {mode !== "signup" && <Link to="/cadastro" onClick={() => { setRecoverMode(false); setError(""); setNotice(""); }}
+            className="text-muted underline underline-offset-4">Criar conta</Link>}
+          {mode === "login" && <button type="button" onClick={() => { setRecoverMode(true); setError(""); setNotice(""); }}
+            className="text-muted underline underline-offset-4">Esqueci a senha</button>}
+        </div>}
         <Link to="/" className="mt-7 inline-block text-sm text-muted underline underline-offset-4 hover:text-text">
           Voltar ao CornerLab
         </Link>
