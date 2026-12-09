@@ -1,0 +1,34 @@
+# One-shot lock regeneration; delete after success.
+name: Firebase auth-only lockfile generation (temporary)
+on:
+  push:
+    branches: [fix/firebase-sdk-bundle-pr35]
+    paths: [.github/workflows/firebase-sdk-lock-temp.yml]
+permissions:
+  contents: write
+jobs:
+  lock:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: true
+          ref: fix/firebase-sdk-bundle-pr35
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: "22"
+      - name: Keep only required Firebase client packages, no arbitrary install scripts
+        working-directory: apps/web
+        run: |
+          npm uninstall firebase --package-lock-only --ignore-scripts --no-audit --no-fund
+          npm install @firebase/app@0.16.7 @firebase/auth@1.13.11 --save-exact --package-lock-only --ignore-scripts --no-audit --no-fund
+      - name: Commit the reproducible lockfile to this fix branch only
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add apps/web/package.json apps/web/package-lock.json
+          git diff --cached --quiet && exit 1
+          git commit -m "build(auth): pin Firebase auth-only modules without Firestore dependencies"
+          git pull --rebase origin fix/firebase-sdk-bundle-pr35
+          git push origin HEAD:fix/firebase-sdk-bundle-pr35
