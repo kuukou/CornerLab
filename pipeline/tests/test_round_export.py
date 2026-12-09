@@ -73,3 +73,38 @@ def test_unknown_field_remains_null_not_zero():
     line = RoundLine(round=2, sig_strikes=0, sig_attempted=0)
     assert line.sig_strikes == 0
     assert line.control_seconds is None
+
+
+def test_duplicate_row_for_same_fighter_quarantines_entire_round():
+    con = make_db()
+    add(con, "fight", "fighter-a", 1, sig_l=5, sig_a=8)
+    add(con, "fight", "fighter-b", 1, sig_l=3, sig_a=7)
+    # Prior implementation silently kept the last row for fighter-a.
+    add(con, "fight", "fighter-a", 1, sig_l=99, sig_a=100)
+    assert _round_details(con) == {}
+    con.close()
+
+
+def test_duplicate_row_in_round_two_does_not_corrupt_valid_round_one():
+    con = make_db()
+    for rnd in (1, 2):
+        add(con, "fight", "fighter-a", rnd)
+        add(con, "fight", "fighter-b", rnd)
+    add(con, "fight", "fighter-b", 2, sig_l=9, sig_a=12)
+    rows = _round_details(con)
+    assert [r["round"] for r in rows["fight", "fighter-a"]] == [1]
+    assert [r["round"] for r in rows["fight", "fighter-b"]] == [1]
+    con.close()
+
+
+def test_second_bout_is_unaffected_by_duplicate_from_other_bout():
+    con = make_db()
+    add(con, "bad", "fighter-a", 1)
+    add(con, "bad", "fighter-a", 1)
+    add(con, "bad", "fighter-b", 1)
+    add(con, "good", "fighter-c", 1)
+    add(con, "good", "fighter-d", 1)
+    rows = _round_details(con)
+    assert ("bad", "fighter-a") not in rows
+    assert [r["round"] for r in rows["good", "fighter-c"]] == [1]
+    con.close()
