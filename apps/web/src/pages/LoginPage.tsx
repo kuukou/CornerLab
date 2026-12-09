@@ -1,11 +1,64 @@
-import { useEffect, useState, type FormEvent } from "react";
+import { useEffect, useRef, useState, type FormEvent } from "react";
 import { Link } from "react-router";
 
 type AuthState =
   | { kind: "checking" }
   | { kind: "disabled" }
-  | { kind: "signed-out" }
+  | { kind: "signed-out"; siteKey: string }
   | { kind: "signed-in"; username: string };
+
+type TurnstileApi = {
+  render: (container: HTMLElement, options: {
+    sitekey: string; action: string; theme: "auto";
+    callback: (token: string) => void;
+    "expired-callback": () => void;
+    "error-callback": () => void;
+  }) => string;
+  remove: (widgetId: string) => void;
+  reset: (widgetId: string) => void;
+};
+declare global { interface Window { turnstile?: TurnstileApi } }
+
+const scriptUrl = "https://challenges.cloudflare.com/turnstile/v0/api.js?render=explicit";
+
+function HumanCheck({ siteKey, onToken, widgetId }: {
+  siteKey: string;
+  onToken: (token: string) => void;
+  widgetId: React.RefObject<string | null>;
+}) {
+  const container = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    let active = true;
+    const mount = () => {
+      if (!active || !container.current || !window.turnstile || widgetId.current) return;
+      widgetId.current = window.turnstile.render(container.current, {
+        sitekey: siteKey,
+        action: "cornerlab_login",
+        theme: "auto",
+        callback: onToken,
+        "expired-callback": () => onToken(""),
+        "error-callback": () => onToken(""),
+      });
+    };
+    let script = document.querySelector<HTMLScriptElement>('script[data-cornerlab-turnstile]');
+    if (!script) {
+      script = document.createElement("script");
+      script.src = scriptUrl;
+      script.async = true;
+      script.dataset.cornerlabTurnstile = "true";
+      document.head.appendChild(script);
+    }
+    script.addEventListener("load", mount);
+    mount();
+    return () => {
+      active = false;
+      script?.removeEventListener("load", mount);
+      if (window.turnstile && widgetId.current) window.turnstile.remove(widgetId.current);
+      widgetId.current = null;
+    };
+  }, [siteKey, onToken, widgetId]);
+  return <div className="min-h-16" ref={container} aria-label="Verificação de segurança" />;
+}
 
 export function LoginPage() {
   const [auth, setAuth] = useState<AuthState>({ kind: "checking" });
@@ -13,6 +66,8 @@ export function LoginPage() {
   const [password, setPassword] = useState("");
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
+  const [turnstileToken, setTurnstileToken] = useState("");
+  const widgetId = useRef<string | null>(null);
 
   useEffect(() => {
     let live = true;
@@ -21,12 +76,12 @@ export function LoginPage() {
         if (!response.ok || !response.headers.get("content-type")?.includes("application/json")) {
           throw new Error("unavailable");
         }
-        return response.json() as Promise<{ configured?: boolean; authenticated?: boolean; username?: string }>;
+        return response.json() as Promise<{ configured?: boolean; authenticated?: boolean; username?: string; turnstileSiteKey?: string }>;
       })
       .then((result) => {
         if (!live) return;
-        setAuth(!result.configured ? { kind: "disabled" } : result.authenticated && result.username
-          ? { kind: "signed-in", username: result.username } : { kind: "signed-out" });
+        setAuth(!result.configured || !result.turnstileSiteKey ? { kind: "disabled" } : result.authenticated && result.username
+          ? { kind: "signed-in", username: result.username } : { kind: "signed-out", siteKey: result.turnstileSiteKey });
       })
       .catch(() => live && setAuth({ kind: "disabled" }));
     return () => { live = false; };
@@ -34,7 +89,7 @@ export function LoginPage() {
 
   const login = async (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault();
-    if (busy || auth.kind !== "signed-out") return;
+    if (busy || auth.kind !== "signed-out" || !turnstileToken) return;
     setBusy(true);
     setError("");
     try {
@@ -43,7 +98,7 @@ export function LoginPage() {
         cache: "no-store",
         credentials: "same-origin",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ username, password }),
+        body: JSON.stringify({ username, password, turnstileToken }),
       });
       if (!response.ok) throw new Error(response.status === 401 ? "Usuário ou senha incorretos." : "Não foi possível entrar.");
       const data = await response.json() as { username?: string };
@@ -53,7 +108,11 @@ export function LoginPage() {
     } catch (cause) {
       setError(cause instanceof Error ? cause.message : "Falha na autenticação.");
       setPassword("");
-    } finally { setBusy(false); }
+    } finally {
+      setTurnstileToken("");
+      if (widgetId.current) window.turnstile?.reset(widgetId.current);
+      setBusy(false);
+    }
   };
 
   const logout = async () => {
@@ -107,7 +166,8 @@ export function LoginPage() {
                 onChange={(event) => setPassword(event.target.value)}
                 className="h-11 min-w-0 rounded-sm border border-line bg-bg px-3 text-base outline-none focus-visible:border-accent" />
             </label>
-            <button type="submit" disabled={busy}
+            <HumanCheck siteKey={auth.siteKey} onToken={setTurnstileToken} widgetId={widgetId} />
+            <button type="submit" disabled={busy || !turnstileToken}
               className="press mt-1 h-11 rounded-sm bg-accent px-4 text-sm font-semibold text-on-accent hover:bg-accent-strong disabled:opacity-50">
               {busy ? "Verificando..." : "Entrar"}
             </button>
