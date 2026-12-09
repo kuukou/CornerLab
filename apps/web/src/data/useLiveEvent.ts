@@ -5,7 +5,12 @@ import { liveAvailability, liveEvent } from "./liveApi";
 import { acceptLiveSequence, assessLiveEvent } from "@/lib/liveGuards";
 
 const POLL_MS = 15_000;
+const STATUS_MS = 60_000;
 
+/** A page left open before the show must automatically discover an activated
+ * provider. A disabled status is NOT a reason to stop watching availability.
+ * The app never claims that live data exists until guards verify a real feed.
+ */
 type LiveState = {
   key: string;
   status: "checking" | "disabled" | "unavailable" | "ready" | "stale" | "unofficial" | "mismatch";
@@ -24,59 +29,95 @@ export function useLiveEvent(event: FightEvent | null) {
   useEffect(() => {
     if (!key || !eligible) return;
     let cancelled = false;
-    let timer: ReturnType<typeof setTimeout> | undefined;
-    let interval: ReturnType<typeof setInterval> | undefined;
-    let latest: LiveEvent | null = null;
-    let inFlight = false;
+    let statusTimer: ReturnType<typeof setTimeout> | undefined;
+    let feedTimer: ReturnType<typeof setTimeout> | undefined;
+    let expiryInterval: ReturnType<typeof setInterval> | undefined;
+    let expectedProvider: string | null = null;
+    let last: LiveEvent | null = null;
+    let statusBusy = false;
+    let feedBusy = false;
 
-    // The mode file is always fetched first. Disabled mode makes NO live-feed
-    // requests and schedules NO polling. This is the default deployment.
-    liveAvailability().then((availability) => {
-      if (cancelled) return;
-      if (availability.mode === "disabled") {
-        setState({ key, status: "disabled", observation: null, provider: null });
-        return;
-      }
-      const provider = availability.provider;
-      interval = setInterval(() => setClockTick((i) => i + 1), POLL_MS);
-      const refresh = async () => {
-        if (cancelled || inFlight) return;
-        inFlight = true;
-        try {
-          const next = await liveEvent(key);
-          if (cancelled) return;
-          if (next.provider !== provider) {
-            setState({ key, status: "mismatch", observation: null, provider });
-          } else if (acceptLiveSequence(latest, next)) {
-            latest = next;
-            setState({ key, status: "ready", observation: next, provider });
-          }
-        } catch {
-          if (!cancelled) setState({ key, status: "unavailable", observation: null, provider });
-        } finally {
-          inFlight = false;
-          if (!cancelled) timer = setTimeout(refresh, POLL_MS);
+    const stopFeed = () => {
+      if (feedTimer) clearTimeout(feedTimer);
+      feedTimer = undefined;
+      last = null;
+    };
+    const refreshFeed = async () => {
+      if (cancelled || !expectedProvider || feedBusy) return;
+      feedBusy = true;
+      const provider = expectedProvider;
+      try {
+        const next = await liveEvent(key);
+        if (cancelled || expectedProvider !== provider) return;
+        if (next.provider !== provider) {
+          setState({ key, status: "mismatch", observation: null, provider });
+        } else if (acceptLiveSequence(last, next)) {
+          last = next;
+          setState({ key, status: "ready", observation: next, provider });
         }
-      };
-      void refresh();
-    }).catch(() => {
-      if (!cancelled) setState({ key, status: "unavailable", observation: null, provider: null });
-    });
-
+      } catch {
+        if (!cancelled && expectedProvider === provider) {
+          setState({ key, status: "unavailable", observation: null, provider });
+        }
+      } finally {
+        feedBusy = false;
+        if (!cancelled && expectedProvider === provider) feedTimer = setTimeout(refreshFeed, POLL_MS);
+      }
+    };
+    const refreshAvailability = async () => {
+      if (cancelled || statusBusy) return;
+      statusBusy = true;
+      try {
+        const availability = await liveAvailability();
+        if (cancelled) return;
+        if (availability.mode === "disabled") {
+          expectedProvider = null;
+          stopFeed();
+          setState({ key, status: "disabled", observation: null, provider: null });
+        } else if (availability.provider !== expectedProvider) {
+          // Provider activation/change is picked up without reload or manual click.
+          stopFeed();
+          expectedProvider = availability.provider;
+          setState({ key, status: "checking", observation: null, provider: expectedProvider });
+          void refreshFeed();
+        }
+      } catch {
+        if (!cancelled) {
+          expectedProvider = null;
+          stopFeed();
+          setState({ key, status: "unavailable", observation: null, provider: null });
+        }
+      } finally {
+        statusBusy = false;
+        if (!cancelled) statusTimer = setTimeout(refreshAvailability, STATUS_MS);
+      }
+    };
+    // Immediate recovery when the browser regains internet or the user returns.
+    const onResume = () => {
+      if (document.visibilityState === "hidden" || cancelled) return;
+      if (statusTimer) clearTimeout(statusTimer);
+      statusTimer = undefined;
+      void refreshAvailability();
+    };
+    expiryInterval = setInterval(() => setClockTick((tick) => tick + 1), POLL_MS);
+    document.addEventListener("visibilitychange", onResume);
+    window.addEventListener("online", onResume);
+    void refreshAvailability();
     return () => {
       cancelled = true;
-      if (timer) clearTimeout(timer);
-      if (interval) clearInterval(interval);
+      if (statusTimer) clearTimeout(statusTimer);
+      stopFeed();
+      if (expiryInterval) clearInterval(expiryInterval);
+      document.removeEventListener("visibilitychange", onResume);
+      window.removeEventListener("online", onResume);
     };
   }, [key, eligible]);
 
-  // Tick forces expiry even when the network stalls, so last known numbers
-  // cannot remain labelled live indefinitely.
   void clockTick;
   const assessment = useMemo(() => {
     if (!event || !eligible || state.key !== key || !state.observation || !state.provider) return null;
     return assessLiveEvent(event, state.observation, state.provider);
-    // We intentionally recompute after the timed tick to expire stale data.
+    // Recompute every tick to ensure a stalled feed loses its live badge.
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [event, eligible, key, state, clockTick]);
 
