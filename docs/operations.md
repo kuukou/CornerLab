@@ -11,6 +11,7 @@
 | Deploy GitHub Pages (opcional) | Só manual, depois de ativar Pages | `pages.yml` |
 | Deploy via API (plano B) | Só manual | `deploy.yml` |
 | Monitoramento público de produção | Após cada merge em `main`, a cada 6 horas e manualmente | `production-monitor.yml` |
+| Diagnóstico de fonte Live em dias de evento | Sexta a segunda, minutos 07 e 37 de cada hora UTC; consulta ESPN apenas se houver evento próximo | `live-auto-readiness.yml` |
 | Testes, auditorias (npm audit, pip-audit, bandit, zizmor), RLS | Todo push e PR | `ci.yml` |
 | Análise estática | Push, PR e semanal | `codeql.yml` |
 | Segredos | Push e PR | `secret-scan.yml` |
