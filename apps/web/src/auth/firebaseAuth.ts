@@ -3,7 +3,7 @@
  * than cross-origin dynamic-imported at runtime. Auth code stays in the lazy
  * /entrar and /cadastro route chunk; UFC public pages remain accessible.
  */
-import { getApp, getApps, initializeApp } from "firebase/app";
+import { getApp, getApps, initializeApp } from "@firebase/app";
 import {
   GoogleAuthProvider,
   applyActionCode,
@@ -22,7 +22,7 @@ import {
   verifyPasswordResetCode,
   type Auth,
   type User,
-} from "firebase/auth";
+} from "@firebase/auth";
 
 export type FirebaseWebConfig = {
   apiKey: string;
