@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { completedDatedFights, fighterRecent, fightIntelligence, recentVolumeWindows } from "./fightIntelligence";
+import { completedDatedFights, fighterRecent, fightIntelligence, recentVolumeWindows, verifiedRoundVolume } from "./fightIntelligence";
 import { testFight, testProfile } from "@/test/fightIntelligenceFixture";
 
 describe("Fight Intelligence — leitura sem previsão", () => {
@@ -144,5 +144,47 @@ describe("Fight Intelligence — leitura sem previsão", () => {
     const a = { ...base, career: none, derived: { ...base.derived, striking_differential: null } };
     const b = { ...a, id: "bbbbbbbbbbbbbbbb", name: "Atleta B" };
     expect(fightIntelligence(a, b).signals).toEqual([]);
+  });
+
+  it("reúne apenas sequências completas verificadas, com amostra explícita por round", () => {
+    const row = (round: number, sig: number | null) => ({
+      round, sig_strikes: sig, sig_strikes_against: 4,
+      sig_attempted: sig === null ? null : sig + 2, sig_attempted_against: 7,
+      takedowns: 0, takedowns_against: 0,
+      takedowns_attempted: 1, takedowns_attempted_against: 1,
+      knockdowns: null, knockdowns_against: null,
+      submissions: null, submissions_against: null,
+      control_seconds: null, control_seconds_against: null,
+    });
+    const bouts = Array.from({ length: 5 }, (_, i) => testFight(i + 1, {
+      round: 3, rounds: [row(1, 10 + i), row(2, 20 + i), row(3, i === 0 ? null : 30 + i)],
+    }));
+    const result = verifiedRoundVolume(testProfile("Atleta A", bouts));
+    expect(result).toEqual([
+      { round: 1, average: 12, sample: 5 },
+      { round: 2, average: 22, sample: 5 },
+      { round: 3, average: 32.5, sample: 4 },
+    ]);
+  });
+
+  it("descarta sequências parciais e não inventa rounds ou zeros", () => {
+    const row = {
+      round: 1, sig_strikes: 0, sig_strikes_against: 2,
+      sig_attempted: 1, sig_attempted_against: 3,
+      takedowns: null, takedowns_against: null,
+      takedowns_attempted: null, takedowns_attempted_against: null,
+      knockdowns: null, knockdowns_against: null,
+      submissions: null, submissions_against: null,
+      control_seconds: null, control_seconds_against: null,
+    };
+    const p = testProfile("Atleta A", [
+      testFight(1, { round: 3, rounds: [row] }),
+      testFight(2, { round: 1, rounds: [row] }),
+      testFight(3, { round: 1, rounds: [row], outcome: "upcoming" }),
+      testFight(4, { round: 1, rounds: [{ ...row, sig_strikes: null }] }),
+    ]);
+    expect(verifiedRoundVolume(p)).toEqual([]);
+    const two = testProfile("Atleta A", [testFight(2, { round: 1, rounds: [row] }), testFight(5, { round: 1, rounds: [row] })]);
+    expect(verifiedRoundVolume(two)).toEqual([{ round: 1, average: 0, sample: 2 }]);
   });
 });
