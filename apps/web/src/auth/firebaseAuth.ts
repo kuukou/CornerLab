@@ -132,7 +132,7 @@ export async function signIn(config: PublicAuthConfig, email: string, password: 
     throw friendlyError(cause);
   }
 }
-export async function signInGoogle(_config: PublicAuthConfig): Promise<PublicUser> {
+export async function signInGoogle(): Promise<PublicUser> {
   // The popup must open in the same click activation: do not await SDK loading here.
   if (!readyClient) throw new Error("Autenticação ainda carregando. Tente novamente.");
   const { sdk, auth } = readyClient;
