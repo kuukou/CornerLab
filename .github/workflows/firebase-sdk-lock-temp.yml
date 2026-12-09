@@ -29,4 +29,5 @@ jobs:
           git add apps/web/package.json apps/web/package-lock.json
           git diff --cached --quiet && exit 1
           git commit -m "build(auth): pin Firebase SDK in reproducible npm lockfile"
+          git pull --rebase origin fix/firebase-sdk-bundle-pr35
           git push origin HEAD:fix/firebase-sdk-bundle-pr35
