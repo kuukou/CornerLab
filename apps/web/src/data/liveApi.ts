@@ -1,11 +1,25 @@
 import { LiveAvailabilitySchema, LiveEventSchema, type LiveAvailability, type LiveEvent } from "./liveSchema";
 
+/**
+ * Prefer same-origin Cloudflare Pages Functions gateway, which only enables a
+ * contract-validated licensed provider. GitHub Pages/dev builds can fall
+ * back to explicitly disabled static assets. Provider failures fail closed.
+ */
 async function getLiveJson(path: string): Promise<unknown> {
-  // Paths are constructed entirely from validated literals and 16-char IDs.
-  const response = await fetch(import.meta.env.BASE_URL + "live/" + path, {
+  const base = import.meta.env.BASE_URL;
+  let response = await fetch(base + "api/live/" + path, {
     cache: "no-store",
     headers: { Accept: "application/json" },
   });
+  // The static site does not run Cloudflare Functions. It falls back to
+  // /live/status.json mode=disabled, never to cross-origin provider calls.
+  if (response.status === 404 || (response.ok &&
+      !(response.headers.get("content-type") ?? "").toLowerCase().includes("json"))) {
+    response = await fetch(base + "live/" + path + ".json", {
+      cache: "no-store",
+      headers: { Accept: "application/json" },
+    });
+  }
   if (!response.ok || !(response.headers.get("content-type") ?? "").toLowerCase().includes("json")) {
     throw new Error("Fonte ao vivo indisponível");
   }
@@ -21,14 +35,14 @@ async function getLiveJson(path: string): Promise<unknown> {
 }
 
 export async function liveAvailability(): Promise<LiveAvailability> {
-  const result = LiveAvailabilitySchema.safeParse(await getLiveJson("status.json"));
+  const result = LiveAvailabilitySchema.safeParse(await getLiveJson("status"));
   if (!result.success) throw new Error("Configuração live inválida");
   return result.data;
 }
 
 export async function liveEvent(id: string): Promise<LiveEvent> {
   if (!/^[0-9a-f]{16}$/.test(id)) throw new Error("ID inválido");
-  const result = LiveEventSchema.safeParse(await getLiveJson("events/" + id + ".json"));
+  const result = LiveEventSchema.safeParse(await getLiveJson("events/" + id));
   if (!result.success) throw new Error("Observação live inválida");
   return result.data;
 }

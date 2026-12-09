@@ -1,0 +1,38 @@
+# CornerLab Live — funcionamento automático e limites operacionais
+
+## O que funciona sem clicar
+
+1. `.github/workflows/live-auto-readiness.yml` inicia sozinho de sexta a segunda (07 e 37 minutos de cada hora UTC). Confere o calendário público do CornerLab. Fora de uma janela de 1 dia de evento, NÃO consulta ESPN. Dentro da janela faz **uma requisição diagnóstica por execução** e publica apenas contagens agregadas no GitHub Actions Job Summary. Não publica os dados da ESPN nem ativa uma transmissão.
+2. A página aberta de um card futuro consulta `/api/live/status` imediatamente e a cada **60 segundos** mesmo que o serviço esteja inicialmente desativado, e reconsulta ao voltar para a aba ou recuperar a conexão. Quando a fonte licenciada ficar ativa, o navegador passa automaticamente a consultar `/api/live/events/<id>` a cada **15 segundos**, sem recarregar o site.
+3. Os dados recebidos passam pelas validações de esquema, identidade do confronto/corners, sequência crescente, provider esperado, idade máxima de **90 segundos** e exigência de oficialidade. Qualquer incompatibilidade/atraso desliga a apresentação desses números. Estatísticas históricas nunca são sobrescritas.
+4. O calendário geral continua com o `data-refresh.yml` (atualizações às 09:17 e 21:17 UTC) e o deploy Git/Cloudflare. **Essas cargas não são em tempo real.** O novo monitor de fontes também não publica resultados.
+
+## Ativação automática em produção requer fonte autorizada — ainda não ativada
+
+A integração agora possui um **gateway do Cloudflare Pages Functions**, `/api/live/status` e `/api/live/events/<id>`. Ele só consulta um servidor de dados pré-configurado. Sem fonte, responde `mode: disabled`, sem simular qualquer evento. Não use o endpoint não documentado da ESPN diretamente como fonte autorizada sem verificar a permissão de uso/redistribuição.
+
+Configure **uma única vez**, somente depois de obter uma fonte cuja licença permita exibição pública e que entregue o contrato CornerLab Live:
+
+| Cloudflare Pages variável | Exemplo/finalidade |
+| --- | --- |
+| `CORNERLAB_LIVE_ENABLED` | `true` — interruptor operacional |
+| `CORNERLAB_LIVE_PERMISSION_CONFIRMED` | `true` — só após conferir autorização do provedor |
+| `CORNERLAB_LIVE_ALLOWED_HOST` | Domínio exato da fonte autorizada, sem esquema/caminho |
+| `CORNERLAB_LIVE_SOURCE_URL` | URL base HTTPS no host aprovado, sem parâmetros |
+| `CORNERLAB_LIVE_PROVIDER` | Nome de fornecedor estável, 2–48 caracteres, alfanumérico, `_` ou `-` |
+| `CORNERLAB_LIVE_SOURCE_TOKEN` | **Secret** do fornecedor; mínimo 16 caracteres; nunca commitá-lo |
+
+O gateway faz requisições **server-to-server** e envia o token somente à origem HTTPS fixada; nunca fornece segredo ao browser. Bloqueia redirects, corpo excessivo, dados inválidos e respostas desatualizadas. A API upstream deve publicar JSON em:
+- `GET <SOURCE_URL>/status.json` no formato exato de `apps/web/src/data/liveSchema.ts` (`mode: active`, provider coerente e data atualizada).
+- `GET <SOURCE_URL>/events/<cornerlab_event_id>.json` no formato `LiveEventSchema`. O fornecedor/adaptador contratado deve reconciliar IDs exatos dos confrontos e dois lutadores CornerLab, mantendo status/round/clock e contagens como números reais ou `null` para indisponíveis.
+
+**Não há ainda adaptador de ESPN → CornerLab ou garantia de dados ao vivo de golpes por round.** A ESPN foi confirmada somente para dados de programação. O código está pronto para detectar automaticamente um feed **quando ele for configurado**, não para criar estatísticas sem fonte.
+
+## Ensaio e verificação
+
+- Executar `node --test functions/api/live/live.check.mjs` em `apps/web` para as regras de servidor.
+- Executar `python -m unittest discover -s scripts -p 'test_live_auto_preflight.py' -v` no repositório para a rotina de calendário.
+- Abrir `/eventos/<id>` antes da ativação: a tela deve permanecer segura e exibir fonte não conectada.
+- Ao ativar fonte homologada, aguardar até 60 segundos com a aba aberta: o componente deve entrar automaticamente em modo de consulta (intervalo 15 s). Se o upstream falhar ou houver mismatch, ocultar contagens, não exibir falso Live.
+- Não depender do GitHub Actions para atualização de segundos; workflows programados podem atrasar, por isso a transmissão, quando habilitada, ocorre via Pages Function.
+- Consultar cotas/limites do plano gratuito Cloudflare e do fornecedor antes de aumentar o tráfego.

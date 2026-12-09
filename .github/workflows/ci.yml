@@ -41,6 +41,8 @@ jobs:
         run: node --test scripts/build-data-lab.check.mjs
       - name: Testar laboratório offline de fontes Live
         run: node --test ../../scripts/live-source-lab.test.mjs
+      - name: Testar gateway Live de provedor autorizado (offline)
+        run: node --test functions/api/live/live.check.mjs
       - name: Testar configuração pública de autenticação sem chaves reais
         run: node --test functions/api/auth/config.check.mjs
       - name: Auditoria de dependências (produção)
@@ -111,6 +113,8 @@ jobs:
         run: python -m unittest discover -s scripts -p 'test_photos.py' -v
       - name: Testar parser offline do probe ESPN (sem requisições externas)
         run: python -m unittest discover -s scripts -p 'test_probe_espn.py' -v
+      - name: Testar preflight automático de eventos (offline)
+        run: python -m unittest discover -s scripts -p 'test_live_auto_preflight.py' -v
       - name: Testar checagens de deploy, snapshot e segurança sem rede
         run: python -m unittest discover -s scripts -p 'test_monitor.py' -v
 
