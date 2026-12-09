@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState, type FormEvent, type RefObject } from "react";
+import { useEffect, useRef, useState, type FormEvent } from "react";
 import { Link } from "react-router";
 
 type AuthState =
@@ -21,12 +21,13 @@ declare global { interface Window { turnstile?: TurnstileApi } }
 
 const scriptUrl = "https://challenges.cloudflare.com/turnstile/v0/api.js?render=explicit";
 
-function HumanCheck({ siteKey, onToken, widgetId }: {
+function HumanCheck({ siteKey, onToken, attempt }: {
   siteKey: string;
   onToken: (token: string) => void;
-  widgetId: RefObject<string | null>;
+  attempt: number;
 }) {
   const container = useRef<HTMLDivElement>(null);
+  const widgetId = useRef<string | null>(null);
   useEffect(() => {
     let active = true;
     const mount = () => {
@@ -56,7 +57,7 @@ function HumanCheck({ siteKey, onToken, widgetId }: {
       if (window.turnstile && widgetId.current) window.turnstile.remove(widgetId.current);
       widgetId.current = null;
     };
-  }, [siteKey, onToken, widgetId]);
+  }, [siteKey, onToken, attempt]);
   return <div className="min-h-16" ref={container} aria-label="Verificação de segurança" />;
 }
 
@@ -67,7 +68,7 @@ export function LoginPage() {
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
   const [turnstileToken, setTurnstileToken] = useState("");
-  const widgetId = useRef<string | null>(null);
+  const [challengeAttempt, setChallengeAttempt] = useState(0);
 
   useEffect(() => {
     let live = true;
@@ -110,7 +111,7 @@ export function LoginPage() {
       setPassword("");
     } finally {
       setTurnstileToken("");
-      if (widgetId.current) window.turnstile?.reset(widgetId.current);
+      setChallengeAttempt((n) => n + 1);
       setBusy(false);
     }
   };
@@ -166,7 +167,7 @@ export function LoginPage() {
                 onChange={(event) => setPassword(event.target.value)}
                 className="h-11 min-w-0 rounded-sm border border-line bg-bg px-3 text-base outline-none focus-visible:border-accent" />
             </label>
-            <HumanCheck siteKey={auth.siteKey} onToken={setTurnstileToken} widgetId={widgetId} />
+            <HumanCheck siteKey={auth.siteKey} onToken={setTurnstileToken} attempt={challengeAttempt} />
             <button type="submit" disabled={busy || !turnstileToken}
               className="press mt-1 h-11 rounded-sm bg-accent px-4 text-sm font-semibold text-on-accent hover:bg-accent-strong disabled:opacity-50">
               {busy ? "Verificando..." : "Entrar"}
