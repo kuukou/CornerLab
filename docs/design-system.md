@@ -23,11 +23,17 @@ O **escuro é o padrão** da marca, independentemente da preferência do sistema
 | `text` | `#ECEAE6` | `#1E2024` | Texto principal |
 | `muted` | `#9A9EA5` | `#5C6168` | Texto secundário |
 | `faint` | `#6B7078` | `#8B8F96` | Rótulos, metadados |
-| `accent` | `#C8323A` | `#A8262D` | Ação principal, item ativo |
+| `accent` | `#D63A44` | `#A8262D` | Ação principal, item ativo |
 | `side-a` (+ `-soft`) | vermelho | vermelho | Lado A em comparações |
-| `side-b` (+ `-soft`) | `#4A78B5` | `#2F5E9E` | Lado B em comparações |
+| `side-b` (+ `-soft`) | `#5485CB` | `#2F5E9E` | Lado B em comparações |
 
 Regras: vermelho em no máximo um elemento de ação por tela; sem gradientes decorativos; sem neon.
+
+## Evolução cromática e interativa (PR #31)
+
+A identidade vermelho/azul permanece ligada aos lados da comparação; **não** passa a representar favoritismo. As cores de resultado usam semântica independente: vitória em verde (`positive-soft` + letra **V**), derrota em vermelho (`negative-soft` + letra **D**), empate e sem resultado em formato neutro. O texto comunica o significado mesmo sem percepção de cores.
+
+O `interactive-panel` oferece elevação de **2 px**, variação suave de borda e sombra em telas com mouse/hover, apenas nos painéis de destaque e de insights. Não há animações infinitas, paralaxe ou brilho ornamental. `prefers-reduced-motion: reduce` desativa deslocamentos e transições, e os efeitos não são disparados em interfaces de toque. A tipografia, layouts, filtros, responsividade, métricas e snapshots permanecem iguais.
 
 ## Tipografia
 
