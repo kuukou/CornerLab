@@ -47,7 +47,7 @@ export async function loadPublicAuthConfig(): Promise<PublicAuthConfig | null> {
       !("projectId" in cfg) || typeof cfg.projectId !== "string" ||
       !("authDomain" in cfg) || typeof cfg.authDomain !== "string" ||
       !("appId" in cfg) || typeof cfg.appId !== "string" ||
-      !/^[-a-z0-9]+\\.firebaseapp\\.com$/.test(cfg.authDomain)) return null;
+      !/^[-a-z0-9]+\.firebaseapp\.com$/.test(cfg.authDomain)) return null;
   return { enabled: true, firebaseConfig: cfg as FirebaseWebConfig };
 }
 
