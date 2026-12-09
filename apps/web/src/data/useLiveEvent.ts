@@ -31,7 +31,6 @@ export function useLiveEvent(event: FightEvent | null) {
     let cancelled = false;
     let statusTimer: ReturnType<typeof setTimeout> | undefined;
     let feedTimer: ReturnType<typeof setTimeout> | undefined;
-    let expiryInterval: ReturnType<typeof setInterval> | undefined;
     let expectedProvider: string | null = null;
     let last: LiveEvent | null = null;
     let statusBusy = false;
@@ -102,7 +101,7 @@ export function useLiveEvent(event: FightEvent | null) {
       statusTimer = undefined;
       void refreshAvailability();
     };
-    expiryInterval = setInterval(() => setClockTick((tick) => tick + 1), POLL_MS);
+    const expiryInterval = setInterval(() => setClockTick((tick) => tick + 1), POLL_MS);
     document.addEventListener("visibilitychange", onResume);
     window.addEventListener("online", onResume);
     void refreshAvailability();
@@ -110,7 +109,7 @@ export function useLiveEvent(event: FightEvent | null) {
       cancelled = true;
       if (statusTimer) clearTimeout(statusTimer);
       stopFeed();
-      if (expiryInterval) clearInterval(expiryInterval);
+      clearInterval(expiryInterval);
       document.removeEventListener("visibilitychange", onResume);
       window.removeEventListener("online", onResume);
     };
