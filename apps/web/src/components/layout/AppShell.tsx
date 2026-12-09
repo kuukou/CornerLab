@@ -1,4 +1,6 @@
+import { useEffect } from "react";
 import { Link, Outlet, ScrollRestoration, useLocation } from "react-router";
+import { setWatchlistScope } from "@/lib/watchlist";
 import { api } from "@/data/api";
 import { useData } from "@/data/useData";
 import { fmt } from "@/lib/format";
@@ -8,6 +10,28 @@ export function AppShell() {
   const manifest = useData(api.manifest, "manifest");
   const location = useLocation();
   const isFixture = manifest.status === "ready" && manifest.data.is_fixture;
+
+  useEffect(() => {
+    let live = true;
+    let unsubscribe: (() => void) | undefined;
+    // Firebase is dynamically imported to keep the public data pages usable
+    // when authentication is unavailable. Watchlist writes remain locked until
+    // a guest or verified-account identity is determined.
+    import("@/auth/firebaseAuth").then(async ({ loadPublicAuthConfig, observeAccount }) => {
+      const config = await loadPublicAuthConfig();
+      if (!live) return;
+      if (!config) {
+        setWatchlistScope(null);
+        return;
+      }
+      const stop = await observeAccount(config, (user) => {
+        if (live) setWatchlistScope(user?.uid ?? null);
+      });
+      if (live) unsubscribe = stop;
+      else stop();
+    }).catch(() => { if (live) setWatchlistScope(null); });
+    return () => { live = false; unsubscribe?.(); };
+  }, []);
 
   return (
     <div className="flex min-h-dvh flex-col">
