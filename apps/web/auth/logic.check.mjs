@@ -74,7 +74,7 @@ test("only same-origin POST may start or end a session", async () => {
 test("valid login uses HttpOnly cookie, status confirms session and logout clears it", async () => {
   const reply = await login({ env, request: request("/api/auth/login", {
     method: "POST", headers: { origin, "content-type": "application/json" },
-    body: JSON.stringify({ username: "test-owner", password }),
+    body: JSON.stringify({ username: "test-owner", password, turnstileToken: validToken }),
   }) });
   assert.equal(reply.status, 200);
   const setCookie = reply.headers.get("set-cookie");
