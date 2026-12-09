@@ -15,7 +15,7 @@ async function getLiveJson(path: string): Promise<unknown> {
   // /live/status.json mode=disabled, never to cross-origin provider calls.
   if (response.status === 404 || (response.ok &&
       !(response.headers.get("content-type") ?? "").toLowerCase().includes("json"))) {
-    response = await fetch(base + "live/" + path, {
+    response = await fetch(base + "live/" + path + ".json", {
       cache: "no-store",
       headers: { Accept: "application/json" },
     });
