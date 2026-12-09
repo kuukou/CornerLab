@@ -5,6 +5,7 @@
  * rules (docs/account-sync.md). Never store the token or log URLs with keys.
  */
 import { getAccountIdentity, type PublicAuthConfig } from "./firebaseAuth";
+import { activeWatchlistUid } from "@/lib/watchlist";
 
 const MAX = 100;
 const VALID_ID = /^[a-f0-9]{16}$/;
@@ -28,6 +29,7 @@ export async function syncAccountWatchlist(
   mergeLocal: (ids: readonly string[]) => { saved: number; total: number } | null,
 ): Promise<SyncOutcome> {
   const { uid, token } = await getAccountIdentity(config);
+  if (activeWatchlistUid() !== uid) throw new Error("A conta ativa mudou. Sincronização cancelada.");
   const project = config.firebaseConfig.projectId;
   if (project !== "corner-lab-ca2ae") throw new Error("Projeto Firebase inesperado.");
   const url = "https://firestore.googleapis.com/v1/projects/" + encodeURIComponent(project) +
@@ -48,6 +50,7 @@ export async function syncAccountWatchlist(
   const merged = items.slice(0, MAX);
   // Upload before applying the remote list locally. On upload failure,
   // leave the user's existing browser favorites untouched.
+  if (activeWatchlistUid() !== uid) throw new Error("A conta ativa mudou. Nenhum backup foi alterado.");
   const patch = await fetch(url + "?updateMask.fieldPaths=watchlist", {
     method: "PATCH",
     headers: { ...headers, "Content-Type": "application/json" },
@@ -58,6 +61,7 @@ export async function syncAccountWatchlist(
   if (!patch.ok) {
     throw new Error("Não foi possível salvar o backup. HTTP " + patch.status + ". Seus favoritos locais foram preservados.");
   }
+  if (activeWatchlistUid() !== uid) throw new Error("A sessão mudou durante o backup. Os favoritos locais foram preservados.");
   const saved = mergeLocal(merged);
   if (!saved) throw new Error("Backup salvo na conta, mas o armazenamento local está indisponível.");
   return { total: merged.length, imported: saved.saved, trimmed };

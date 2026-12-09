@@ -220,3 +220,17 @@ export async function getAccountIdentity(config: PublicAuthConfig) {
   if (!user || !user.emailVerified) throw new Error("Entre na sua conta confirmada para sincronizar.");
   return { uid: user.uid, token: await getIdToken(user), email: user.email };
 }
+
+/**
+ * Subscribe to account changes across every CornerLab route, including logout,
+ * popup sign-in and session restoration. Returns the SDK unsubscribe callback.
+ */
+export async function observeAccount(
+  config: PublicAuthConfig,
+  notify: (user: PublicUser | null) => void,
+): Promise<() => void> {
+  const { auth } = await getClient(config);
+  return onAuthStateChanged(auth, (user) => {
+    notify(user && user.emailVerified ? userInfo(user) : null);
+  }, () => notify(null));
+}

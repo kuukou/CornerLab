@@ -3,7 +3,7 @@
 ## Entregas
 
 - Rota pública `/minha-conta` apresenta um painel pessoal, status de conta, lutadores acompanhados e configurações.
-- Ações **Acompanhar** já existentes no diretório e nos perfis continuam salvando IDs na Watchlist local (máximo 100).
+- Ações **Acompanhar** existentes no diretório e nos perfis salvam IDs na Watchlist local **separada por UID autenticado** (máximo 100). Visitantes usam a chave legada própria `cornerlab:watchlist:v1`.
 - Conta Firebase habilita **backup manual, opcional** da lista de favoritos via Cloud Firestore. O botão combina os IDs do navegador atual com os do documento da conta e não descarta os favoritos locais em erro de rede.
 - Preferências de **tema claro/escuro, cor vermelha/azul e movimento normal/reduzido** ficam somente no navegador, restauradas antes do primeiro paint por `theme-init.js`. Elas NÃO são sincronizadas entre dispositivos.
 - O novo hero, cores, glow, cabeçalho e interações são puramente visuais. Não geram estatísticas, dados de combate ou alertas fictícios.
@@ -60,3 +60,12 @@ As regras dão a cada usuário verificado acesso apenas ao documento `users/{uid
 - Não armazenamos foto, nome, email nem dados pessoais dentro do documento Firestore de favoritos; apenas os IDs de atletas.
 - As regras protegem acesso por UID; a validação de formato dos IDs é feita no cliente. Não trate conteúdo Firestore como confiável para renderizar HTML.
 - Não há custo adicional de software nem backend Cloudflare para essa função; Firestore é serviço com cotas e possíveis custos conforme plano/uso.
+
+## Isolamento entre contas e migração dos favoritos anteriores
+
+- Quando a identidade ainda está sendo restaurada, a Watchlist inicia no estado `pending`, não renderiza favoritos de outra conta e não permite gravações.
+- Após a restauração, visitantes usam exclusivamente `cornerlab:watchlist:v1`; usuários autenticados e verificados usam `cornerlab:watchlist:user:v1:<firebase uid>`. A troca de conta muda imediatamente o armazenamento ativo.
+- Favoritos de visitante/versão anterior **não** entram automaticamente em contas. Em `/minha-conta`, o titular pode selecionar **Importar favoritos antigos**; o conteúdo original da lista de visitante é preservado.
+- Quando o usuário entra em outra conta no mesmo dispositivo, não deve ver nem enviar IDs da primeira conta. Uma eventual sincronização da nuvem é sempre vinculada à UID autenticada; troca de conta durante o fluxo é detectada e bloqueada.
+- As listas locais por UID não são isolamento criptográfico: pessoas com acesso físico ao mesmo perfil de navegador conseguem inspecionar dados locais. A confidencialidade real na nuvem depende das regras por UID do Firestore. Para maior privacidade em dispositivos compartilhados, usar perfis separados do navegador.
+- Testes automáticos cobrem alternância entre duas UIDs, lista legada de visitante, importação explícita, inicialização bloqueada e identificadores inválidos.
