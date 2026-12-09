@@ -5,7 +5,7 @@ type AuthState =
   | { kind: "checking" }
   | { kind: "disabled" }
   | { kind: "signed-out"; siteKey: string }
-  | { kind: "signed-in"; username: string };
+  | { kind: "signed-in"; username: string; siteKey: string };
 
 type TurnstileApi = {
   render: (container: HTMLElement, options: {
@@ -81,7 +81,7 @@ export function LoginPage() {
       .then((result) => {
         if (!live) return;
         setAuth(!result.configured || !result.turnstileSiteKey ? { kind: "disabled" } : result.authenticated && result.username
-          ? { kind: "signed-in", username: result.username } : { kind: "signed-out", siteKey: result.turnstileSiteKey });
+          ? { kind: "signed-in", username: result.username, siteKey: result.turnstileSiteKey } : { kind: "signed-out", siteKey: result.turnstileSiteKey });
       })
       .catch(() => live && setAuth({ kind: "disabled" }));
     return () => { live = false; };
@@ -103,7 +103,7 @@ export function LoginPage() {
       if (!response.ok) throw new Error(response.status === 401 ? "Usuário ou senha incorretos." : "Não foi possível entrar.");
       const data = await response.json() as { username?: string };
       if (!data.username) throw new Error("Resposta inválida do servidor.");
-      setAuth({ kind: "signed-in", username: data.username });
+      setAuth({ kind: "signed-in", username: data.username, siteKey: auth.siteKey });
       setPassword("");
     } catch (cause) {
       setError(cause instanceof Error ? cause.message : "Falha na autenticação.");
@@ -116,7 +116,7 @@ export function LoginPage() {
   };
 
   const logout = async () => {
-    if (busy) return;
+    if (busy || auth.kind !== "signed-in") return;
     setBusy(true);
     setError("");
     try {
@@ -124,7 +124,7 @@ export function LoginPage() {
         method: "POST", credentials: "same-origin", cache: "no-store",
       });
       if (!response.ok) throw new Error("Falha ao encerrar a sessão.");
-      setAuth({ kind: "signed-out" });
+      setAuth({ kind: "signed-out", siteKey: auth.siteKey });
       setPassword("");
     } catch { setError("Não foi possível encerrar a sessão. Tente novamente."); }
     finally { setBusy(false); }
