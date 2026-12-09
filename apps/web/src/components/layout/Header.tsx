@@ -65,13 +65,6 @@ export function Header() {
             <span aria-hidden="true" className="size-1.5 rounded-full bg-accent shadow-[0_0_10px_var(--c-accent)]" />
             Meu Corner
           </Link>
-          <Link
-            to="/entrar"
-            className="inline-flex h-9 items-center rounded-sm px-2.5 text-sm font-medium text-muted transition-colors hover:bg-hover hover:text-text"
-            aria-label="Entrar na conta pessoal"
-          >
-            Entrar
-          </Link>
           <button
             type="button"
             onClick={toggle}
