@@ -123,6 +123,19 @@ A base SQLite versionada no branch `data` já possui `round_stats` por lutador, 
 - **Temporalidade:** esse é o histórico após a publicação dos resultados e não um feed golpe a golpe durante a luta. Para atualizações ao vivo é preciso um canal diferente, com provedor autorizado, timestamp, qualidade e contrato de publicação independentes.
 - **Retrocompatibilidade:** `rounds` é opcional no Zod do frontend; snapshots anteriores não deixam de carregar. Novos dados continuam assinados no manifest e sujeitos às guardas de publicação.
 
+## Fight Intelligence 2.0 — leitura histórica de golpes por round (PR #30)
+
+Na comparação completa, a seção **Golpes conectados por round** apresenta a média descritiva de golpes significativos registrados nos rounds 1, 2 e 3, separadamente para cada atleta. A base são **até cinco lutas concluídas e datadas mais recentes**, e cada round só aparece se houver **pelo menos duas observações numéricas válidas**.
+
+Uma luta só entra no cálculo quando seu histórico de rounds é contínuo de R1 até o round final registrado e está presente no snapshot verificado. Confrontos futuros, IDs duplicados, sequências incompletas, `null`, valores negativos e dados não finitos são excluídos das respectivas métricas. **Zero registrado é zero real, ausência não vira zero.**
+
+- Cada round informa `n`, o número de lutas que contribuíram para aquela média; `n` pode variar entre os rounds por término da luta ou dados ausentes.
+- Os números são **contagens por round**, não normalizadas por tempo efetivo, adversário ou categoria e **não comparam necessariamente as mesmas lutas** entre R1 e R3. Não há interpretação causal, modelo preditivo nem previsão de desempenho.
+- Não é feed ao vivo. Cards compactos permanecem enxutos: o detalhamento extra só aparece na comparação completa.
+- Sem endpoint externo, dependência, mudança de pipeline ou recálculo do snapshot histórico.
+
+Implementação: `verifiedRoundVolume` em `apps/web/src/lib/fightIntelligence.ts` e apresentação em `FightIntelligence.tsx`. Testes cobrem rounds completos, amostras mínimas, `null`, zero real e confrontos futuros.
+
 ## Próximos indicadores (fase 4–5)
 
 - Ajuste por oposição (média dos adversários enfrentados nas mesmas métricas).
