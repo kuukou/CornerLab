@@ -9,6 +9,8 @@ import { CardInsights } from "./home/CardInsights";
 import { BoutRow } from "@/components/fight/BoutRow";
 import { Icon } from "@/components/ui/Icon";
 import { FighterPhoto } from "@/components/fighter/FighterPhoto";
+import { LiveOverview } from "@/components/live/LiveOverview";
+import { EventCountdown } from "@/components/live/EventCountdown";
 
 function countdown(iso: string | null) {
   const d = daysUntil(iso);
@@ -80,6 +82,7 @@ function FeaturedPanel({ e }: { e: EventSummary }) {
           {schedule ? (
             <p><span className="font-semibold text-text">Início: {brtTime(schedule.eventStartUtc)}</span> · Card principal: {brtTime(schedule.mainCardStartUtc)} (Brasília) <a className="underline underline-offset-2 hover:text-text" href={schedule.source} target="_blank" rel="noreferrer">Fonte: UFC</a></p>
           ) : <p>Horário oficial ainda não disponível na base.</p>}
+          {schedule && <p className="mt-1"><EventCountdown schedule={schedule} /></p>}
         </div>
       )}
 
@@ -198,6 +201,7 @@ function FeaturedCard({ summary, recent }: { summary: EventSummary; recent: Even
   return (
     <div className="container-page mt-16 grid gap-20 lg:grid-cols-[minmax(0,1fr)_20rem] lg:gap-16">
       <div className="min-w-0">
+        <LiveOverview event={event.data} />
         <EventCard event={event.data} />
         {recent.length > 0 && <RecentResults events={recent} />}
       </div>
