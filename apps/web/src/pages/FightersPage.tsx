@@ -7,10 +7,9 @@ import { ageFrom, fmt, stance, weightClass } from "@/lib/format";
 import { ChipGroup, EmptyState, PageSkeleton, Segmented } from "@/components/ui/primitives";
 import { Icon } from "@/components/ui/Icon";
 import { FighterPhoto } from "@/components/fighter/FighterPhoto";
+import { createFighterSearchIndex, searchFighterIndex } from "@/lib/fighterSearch";
 import { WatchButton } from "@/components/fighter/WatchButton";
 import { NoData } from "./HomePage";
-
-const norm = (s: string) => s.normalize("NFD").replace(/\p{Diacritic}/gu, "").toLowerCase();
 
 type SortKey = "recent" | "name" | "wins" | "reach" | "height";
 const SORTS: { key: SortKey; label: string }[] = [
@@ -39,21 +38,18 @@ export function FightersPage() {
     setParams(next, { replace: true });
   };
 
+  const fighters = state.status === "ready" ? state.data : null;
+  const searchIndex = useMemo(() => createFighterSearchIndex(fighters ?? []), [fighters]);
   const list = useMemo(() => {
-    if (state.status !== "ready") return [];
-    const nq = norm(dq.trim());
-    const filtered = state.data.filter(
-      (f) =>
-        (!wc || f.weight_class === wc) &&
-        (!nq || norm(f.name).includes(nq) || (f.nickname && norm(f.nickname).includes(nq))),
-    );
+    const filtered = searchFighterIndex(searchIndex, dq)
+      .filter((f) => !wc || f.weight_class === wc);
     if (sort === "name") return filtered;
     if (sort === "recent")
       return [...filtered].sort((x, y) => (y.last_fight_date ?? "").localeCompare(x.last_fight_date ?? ""));
     const val = (f: FighterSummary): number | null =>
       sort === "wins" ? f.record.wins : sort === "reach" ? f.reach_cm : f.height_cm;
     return [...filtered].sort((x, y) => (val(y) ?? -Infinity) - (val(x) ?? -Infinity));
-  }, [state, dq, wc, sort]);
+  }, [searchIndex, dq, wc, sort]);
 
   if (state.status === "loading") return <PageSkeleton />;
   if (state.status === "error") return <NoData />;
