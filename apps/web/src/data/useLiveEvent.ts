@@ -79,6 +79,9 @@ export function useLiveEvent(event: FightEvent | null) {
           stopFeed();
           expectedProvider = availability.provider;
           setState({ key, status: "checking", observation: null, provider: expectedProvider });
+          // A previous provider fetch may still be in flight. A retry timer
+          // guarantees the new provider starts even if the immediate call is busy.
+          feedTimer = setTimeout(refreshFeed, POLL_MS);
           void refreshFeed();
         }
       } catch {
