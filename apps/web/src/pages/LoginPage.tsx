@@ -1,7 +1,7 @@
 import { useEffect, useState, type FormEvent } from "react";
 import { Link, useLocation } from "react-router";
 import {
-  applyEmailLink, currentUser, loadPublicAuthConfig, recover, register, signIn, signInGoogle, signOut,
+  applyEmailLink, currentUser, diagnoseAuthConnection, loadPublicAuthConfig, recover, register, signIn, signInGoogle, signOut,
   updatePassword, type PublicAuthConfig, type PublicUser,
 } from "@/auth/firebaseAuth";
 
@@ -19,6 +19,8 @@ export function LoginPage() {
   const [busy, setBusy] = useState(false);
   const [notice, setNotice] = useState("");
   const [error, setError] = useState("");
+  const [diagnostic, setDiagnostic] = useState("");
+  const [diagnosing, setDiagnosing] = useState(false);
   const action = new URLSearchParams(location.search);
   const actionMode = action.get("mode");
   const actionCode = action.get("oobCode") ?? "";
@@ -56,6 +58,7 @@ export function LoginPage() {
     if (busy || !config) return;
     setError("");
     setNotice("");
+    setDiagnostic("");
     if ((mode === "signup" || mode === "reset") && password !== passwordAgain) {
       setError("As senhas não coincidem."); return;
     }
@@ -64,8 +67,13 @@ export function LoginPage() {
       if (mode === "signup") {
         if (name.trim().length < 2 || name.trim().length > 40) throw new Error("O nome deve ter entre 2 e 40 caracteres.");
         if (password.length < 12 || password.length > 128) throw new Error("Use uma senha entre 12 e 128 caracteres.");
-        await register(config, email.trim().toLowerCase(), password, name.trim());
-        setNotice("Cadastro recebido. Confira seu e-mail para confirmar a conta antes de entrar.");
+        const result = await register(config, email.trim().toLowerCase(), password, name.trim());
+        if (result.verificationSent) {
+          setNotice("Conta criada! Confira seu e-mail para confirmar o cadastro antes de entrar.");
+        } else {
+          setNotice("A conta foi criada, mas não foi possível enviar o e-mail de confirmação. Não crie outra conta com o mesmo endereço.");
+          setError("O envio da verificação falhou. O suporte ao reenvio será disponibilizado na tela de entrada.");
+        }
       } else if (mode === "login") {
         setUser(await signIn(config, email.trim().toLowerCase(), password));
         setNotice("Você entrou na sua conta.");
@@ -78,7 +86,11 @@ export function LoginPage() {
         setNotice("Senha atualizada. Volte à tela de entrada.");
       }
     } catch (cause) {
-      setError(cause instanceof Error ? cause.message : "Não foi possível concluir.");
+      const message = cause instanceof Error ? cause.message : "Não foi possível concluir.";
+      setError(message);
+      if (message === "Não foi possível conectar ao Firebase.") {
+        setDiagnostic(await diagnoseAuthConnection(config));
+      }
     } finally { setPassword(""); setPasswordAgain(""); setBusy(false); }
   };
 
@@ -171,6 +183,18 @@ export function LoginPage() {
         )}
         {notice && <p className="mt-4 text-sm text-muted" role="status">{notice}</p>}
         {error && <p className="mt-4 text-sm text-negative" role="alert">{error}</p>}
+        {diagnostic && <p className="mt-3 text-xs text-muted" role="status">{diagnostic}</p>}
+        {!loading && config && <div className="mt-4">
+          <button type="button" disabled={busy || diagnosing}
+            onClick={async () => {
+              setDiagnosing(true);
+              try { setDiagnostic(await diagnoseAuthConnection(config)); }
+              finally { setDiagnosing(false); }
+            }}
+            className="text-xs text-muted underline underline-offset-4 disabled:opacity-50">
+            {diagnosing ? "Testando conexão..." : "Testar conexão com Firebase (sem enviar dados pessoais)"}
+          </button>
+        </div>}
         {mode !== "reset" && mode !== "verify" && <div className="mt-6 flex flex-wrap gap-x-5 gap-y-2 text-sm">
           {mode !== "login" && <Link to="/entrar" onClick={() => { setRecoverMode(false); setError(""); setNotice(""); }}
             className="text-muted underline underline-offset-4">Entrar</Link>}
