@@ -68,19 +68,24 @@ export function BoutRow({ bout, label, defaultOpen = false, liveBout }: { bout: 
           )}
         </span>
         <span className="min-w-0">
-          <span className="flex flex-wrap items-baseline gap-x-3 gap-y-0.5 text-base font-medium">
-            <span className="inline-flex items-center gap-2">
+          <span className="mb-1.5 flex flex-wrap items-center gap-x-2 gap-y-1 text-xs text-faint sm:hidden">
+            <span>{label ?? weightClass(bout.weight_class)}</span>
+            {label && <span>{weightClass(bout.weight_class)}</span>}
+            {bout.title_fight && <span className="inline-flex items-center gap-1 text-accent"><Icon name="belt" size={14} /> Cinturão</span>}
+          </span>
+          <span className="grid grid-cols-[minmax(0,1fr)_auto_minmax(0,1fr)] items-center gap-x-2 text-sm font-medium sm:text-base">
+            <span className="flex min-w-0 items-center gap-2">
               {getFighterPhoto(bout.a_id) && <FighterPhoto id={bout.a_id} name={bout.a_name} />}
-              <FighterLink id={bout.a_id} className={loser(bout.a_id)}>
+              <FighterLink id={bout.a_id} className={`min-w-0 break-words ${loser(bout.a_id)}`}>
                 {bout.a_name}
               </FighterLink>
             </span>
-            <span className="text-xs font-normal text-faint">vs</span>
-            <span className="inline-flex items-center gap-2">
-              {getFighterPhoto(bout.b_id) && <FighterPhoto id={bout.b_id} name={bout.b_name} />}
-              <FighterLink id={bout.b_id} className={loser(bout.b_id)}>
+            <span className="text-xs font-normal text-faint" aria-label="versus">vs</span>
+            <span className="flex min-w-0 items-center justify-end gap-2 text-right">
+              <FighterLink id={bout.b_id} className={`min-w-0 break-words ${loser(bout.b_id)}`}>
                 {bout.b_name}
               </FighterLink>
+              {getFighterPhoto(bout.b_id) && <FighterPhoto id={bout.b_id} name={bout.b_name} />}
             </span>
           </span>
           {bout.result && <span className="mt-0.5 block text-xs text-faint">{resultLine(bout)}</span>}
@@ -109,7 +114,7 @@ export function BoutRow({ bout, label, defaultOpen = false, liveBout }: { bout: 
             onClick={() => setOpen((v) => !v)}
             aria-expanded={open}
             aria-controls={panel}
-            className="press inline-flex h-9 w-fit items-center gap-1.5 rounded-sm border border-line px-3 text-sm font-medium hover:border-faint hover:bg-hover"
+            className="press inline-flex min-h-11 w-fit items-center gap-1.5 rounded-sm border border-line px-4 text-sm font-medium hover:border-faint hover:bg-hover focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-text"
           >
             {open ? "Fechar análise" : "Ver análise"}
             <Icon name="chevronDown" size={16} className={`transition-transform duration-200 ${open ? "rotate-180" : ""}`} />
