@@ -144,6 +144,35 @@ export function FightIntelligence({ a, b, variant = "full" }: {
           <RecentCard f={report.a} side="a" compact={compact} />
           <RecentCard f={report.b} side="b" compact={compact} />
         </div>
+        {!compact && (report.a.roundVolume.length > 0 || report.b.roundVolume.length > 0) && (
+          <div className="mt-6">
+            <h3 className="mb-2 text-base font-semibold">Golpes conectados por round</h3>
+            <p className="mb-3 text-xs text-muted">
+              Contagem média em até cinco lutas concluídas recentes com sequência de rounds verificada.
+              Apenas rounds com pelo menos duas observações. Não são taxas por minuto.
+            </p>
+            <div className="grid gap-3 sm:grid-cols-2">
+              {([report.a, report.b] as const).map((fighter, index) => (
+                <div key={fighter.id} className="rounded-sm border border-line p-4">
+                  <h4 className="mb-2 flex items-center gap-2 text-sm font-semibold">
+                    <span className={"size-2 rounded-[2px] " + (index === 0 ? "bg-side-a" : "bg-side-b")} aria-hidden="true" />
+                    {fighter.name}
+                  </h4>
+                  {fighter.roundVolume.length ? (
+                    <dl className="space-y-2">
+                      {fighter.roundVolume.map((entry) => (
+                        <div key={entry.round} className="flex items-center justify-between gap-4 text-sm">
+                          <dt className="text-muted">Round {entry.round} <span className="text-xs text-faint num">(n={entry.sample})</span></dt>
+                          <dd className="font-semibold num">{fmt.dec1(entry.average)}</dd>
+                        </div>
+                      ))}
+                    </dl>
+                  ) : <p className="text-sm text-muted">Sem amostra verificada suficiente por round.</p>}
+                </div>
+              ))}
+            </div>
+          </div>
+        )}
         <p className="mt-3 text-xs leading-relaxed text-faint">
           Janelas de 3 + 3 lutas são exibidas somente com pelo menos 2 registros válidos em cada janela.
           São contagens por luta, não taxas por minuto: duração, adversários e categoria podem alterar a leitura.
