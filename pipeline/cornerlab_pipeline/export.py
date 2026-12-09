@@ -80,11 +80,19 @@ def _round_details(con: sqlite3.Connection) -> dict[tuple[str, str], list[dict]]
     recorded zero. The raw SQLite table remains the source of truth.
     """
     by_round: dict[tuple[str, int], dict[str, sqlite3.Row]] = defaultdict(dict)
+    duplicated: set[tuple[str, int]] = set()
     for row in con.execute("select * from round_stats order by bout_id, round, fighter_id"):
-        by_round[(row["bout_id"], row["round"])][row["fighter_id"]] = row
+        key = (row["bout_id"], row["round"])
+        fighter_id = row["fighter_id"]
+        if fighter_id in by_round[key]:
+            # Two rows for the same corner/round are ambiguous even if their
+            # numbers happen to match. Never silently overwrite a source row.
+            duplicated.add(key)
+        else:
+            by_round[key][fighter_id] = row
     out: dict[tuple[str, str], list[dict]] = defaultdict(list)
     for (bout_id, number), sides in by_round.items():
-        if len(sides) != 2:
+        if (bout_id, number) in duplicated or len(sides) != 2:
             continue
         for fighter_id, me in sides.items():
             opponent = next((v for fid, v in sides.items() if fid != fighter_id), None)
