@@ -68,7 +68,7 @@ function Profile({ f }: { f: FighterProfile }) {
             <div className="flex min-w-0 flex-1 items-center gap-5">
               <FighterPhoto id={f.id} name={f.name} size="profile" eager />
               <div className="min-w-0">
-                <h1 className="break-words text-4xl font-extrabold leading-[0.95] tracking-tight wdth-condensed sm:text-[4.5rem]">
+                <h1 className="break-words text-3xl font-extrabold leading-[1.05] tracking-tight wdth-condensed sm:text-[4.5rem] sm:leading-[0.95]">
                   {f.name}
                 </h1>
                 {f.nickname && <p className="mt-2 text-lg text-muted">“{f.nickname}”</p>}
@@ -138,12 +138,12 @@ function Profile({ f }: { f: FighterProfile }) {
             </Link>
           )}
         </div>
-        <nav aria-label="Seções do perfil" className="container-page -mb-px flex gap-6 overflow-x-auto">
+        <nav aria-label="Seções do perfil" className="container-page -mb-px flex gap-2 overflow-x-auto overscroll-x-contain pb-px sm:gap-4">
           {SECTIONS.map((s) => (
             <a
               key={s.id}
               href={`#${s.id}`}
-              className="whitespace-nowrap border-b-2 border-transparent pb-3 text-sm text-muted transition-colors hover:border-line hover:text-text"
+              className="inline-flex min-h-11 shrink-0 items-center whitespace-nowrap rounded-t-sm border-b-2 border-transparent px-3 text-sm text-muted transition-colors hover:border-line hover:text-text focus-visible:outline-2 focus-visible:outline-offset-[-2px] focus-visible:outline-text sm:px-2"
             >
               {s.label}
             </a>
