@@ -2,6 +2,10 @@
 
 > Estado em 2026-12-08: **nenhum feed contratado, validado ou conectado**. Este documento não autoriza a ativação. A produção deve continuar com `/live/status.json` em `mode: "disabled"`.
 
+## Restrição do projeto: custo zero (decisão de 2026-12-08)
+
+O CornerLab é um projeto pessoal de entusiasta. **Não contratar APIs, não exigir cartão, não criar infraestrutura recorrente paga e não ativar testes gratuitos que passem a cobrar.** A documentação abaixo descreve a arquitetura *somente* para uma fonte futura comprovadamente gratuita e com uso permitido; não é recomendação de compra. Se não houver fonte elegível, manter a funcionalidade live desativada. Veja [levantamento de fontes gratuitas](live-free-sources.md).
+
 ## O que já existe e o que falta
 
 A PR #22 introduziu um leitor frontend *somente leitura* de `/live/status.json` e `/live/events/{event_id}.json`, contrato Zod estrito, proteção de identidade e expiração, e atualização de 15 segundos apenas no modo ativo. Histórico publicado e seus hashes continuam independentes. Ainda **não existe** ingestor server-side, autenticação de origem, contrato comercial ou autorização de redistribuição de dados ao vivo.
