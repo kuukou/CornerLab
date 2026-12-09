@@ -35,8 +35,8 @@ export function HomePage() {
 
   return (
     <>
-      <section aria-label="Calendário" className="border-b border-line-soft">
-        <div className="container-page grid gap-6 py-10 sm:py-12 lg:grid-cols-[minmax(0,1.65fr)_minmax(0,1fr)] lg:gap-8">
+      <section aria-label="Calendário" className="relative overflow-hidden border-b border-line-soft">
+        <div className="container-page grid gap-6 py-10 sm:py-14 lg:grid-cols-[minmax(0,1.65fr)_minmax(0,1fr)] lg:gap-8">
           <FeaturedPanel e={featured} />
           <UpcomingList events={upcoming.filter((e) => e.id !== featured.id)} />
         </div>
@@ -59,26 +59,27 @@ function FeaturedPanel({ e }: { e: EventSummary }) {
   const tag = !upcoming ? "Último evento" : thisWeek ? "Esta semana" : "Próximo evento";
   const main = e.main;
   return (
-    <article className="interactive-panel relative overflow-hidden rounded-lg border border-line bg-surface p-6 sm:p-8">
-      <span className="absolute inset-y-0 left-0 w-1 bg-accent" aria-hidden="true" />
-      <div className="flex flex-wrap items-center gap-x-4 gap-y-1 text-sm">
-        <span className="rounded-full bg-accent px-2.5 py-0.5 text-xs font-semibold text-on-accent">{tag}</span>
+    <article className="interactive-panel corner-hero corner-reveal relative overflow-hidden rounded-xl border border-line bg-surface p-6 shadow-[0_28px_70px_-45px_var(--c-accent)] sm:p-9">
+      <span className="corner-accent-line absolute inset-y-0 left-0 w-1" aria-hidden="true" />
+      <div className="relative flex flex-wrap items-center gap-x-4 gap-y-2 text-sm">
+        <span className="inline-flex items-center gap-2 rounded-full border border-accent/35 bg-side-a-soft px-3 py-1 text-xs font-bold uppercase tracking-wide text-text"><span className="corner-pulse size-1.5 rounded-full bg-accent" aria-hidden="true" />{tag}</span>
         <span className="text-muted first-letter:uppercase">{e.date ? fmt.dateLong(e.date) : "Data a definir"}</span>
         {upcoming && countdown(e.date) && <span className="num font-medium">{countdown(e.date)}</span>}
       </div>
-      <h1 className="mt-4 text-xl font-semibold tracking-tight wdth-semi sm:text-2xl">
+      <p className="relative mt-7 text-[0.65rem] font-bold uppercase tracking-[0.25em] text-accent">O PRÓXIMO CAPÍTULO DO OCTÓGONO</p>
+      <h1 className="relative mt-2 max-w-2xl text-3xl font-extrabold tracking-tight wdth-condensed sm:text-[clamp(2.2rem,4vw,3.4rem)] sm:leading-[1.02]">
         <Link to={`/eventos/${e.id}`} className="hover:underline">
           {e.name}
         </Link>
       </h1>
-      {e.location && <p className="mt-1 text-sm text-muted">{e.location}</p>}
+      {e.location && <p className="relative mt-3 text-sm text-muted">{e.location}</p>}
 
       {main && (
         <>
           <p className="sr-only">
             Luta principal: {main.a_name} contra {main.b_name}
           </p>
-          <div className="mt-7 grid grid-cols-[minmax(0,1fr)_auto_minmax(0,1fr)] items-end gap-2.5 sm:gap-5">
+          <div className="relative mt-9 grid grid-cols-[minmax(0,1fr)_auto_minmax(0,1fr)] items-end gap-2.5 sm:gap-6">
             <div className="flex min-w-0 flex-col items-start gap-3">
               <FighterPhoto id={main.a_id} name={main.a_name} size="poster" eager />
               <span className="min-w-0 break-words text-[clamp(1.35rem,4vw,2.9rem)] font-extrabold uppercase leading-[0.95] tracking-tight wdth-condensed">
@@ -86,7 +87,7 @@ function FeaturedPanel({ e }: { e: EventSummary }) {
                 <span className="mt-2 block h-1 w-12 bg-side-a" />
               </span>
             </div>
-            <span aria-hidden="true" className="pb-4 text-xs font-bold text-faint">VS</span>
+            <span aria-hidden="true" className="mb-10 self-center rounded-full border border-line bg-bg/60 px-3 py-2 text-xs font-black tracking-widest text-accent shadow-lg">VS</span>
             <div className="flex min-w-0 flex-col items-end gap-3 text-right">
               <FighterPhoto id={main.b_id} name={main.b_name} size="poster" eager />
               <span className="min-w-0 break-words text-[clamp(1.35rem,4vw,2.9rem)] font-extrabold uppercase leading-[0.95] tracking-tight wdth-condensed">
@@ -109,10 +110,10 @@ function FeaturedPanel({ e }: { e: EventSummary }) {
           )}
         </>
       )}
-      <div className="mt-8 flex flex-wrap gap-3">
+      <div className="relative mt-9 flex flex-wrap gap-3">
         <a
           href="#card"
-          className="press inline-flex h-10 items-center rounded-sm bg-accent px-4 text-sm font-semibold text-on-accent hover:bg-accent-strong"
+          className="corner-action press inline-flex h-11 items-center rounded-sm bg-accent px-5 text-sm font-bold text-on-accent hover:bg-accent-strong"
         >
           {upcoming ? "Ver card e análises" : "Ver resultados e análises"}
         </a>
@@ -145,7 +146,7 @@ function UpcomingList({ events }: { events: EventSummary[] }) {
             const d = e.date ? new Date(`${e.date}T00:00:00Z`) : null;
             return (
               <li key={e.id} className="border-b border-line-soft">
-                <Link to={`/eventos/${e.id}`} className="group flex items-center gap-4 py-3 transition-colors hover:bg-hover sm:px-1">
+                <Link to={`/eventos/${e.id}`} className="group flex items-center gap-4 rounded-sm py-3 transition-all duration-200 hover:bg-hover hover:pl-2 sm:px-1">
                   <span className="w-10 shrink-0 text-center">
                     <span className="block text-xl font-bold leading-none num wdth-condensed">{d ? d.getUTCDate() : "—"}</span>
                     <span className="mt-0.5 block text-2xs text-faint">{d ? month.format(d).replace(".", "") : "a definir"}</span>

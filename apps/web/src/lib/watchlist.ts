@@ -96,3 +96,26 @@ export function toggleWatched(id: string): boolean {
 export function useWatchlist(): readonly string[] {
   return useSyncExternalStore(subscribe, getSnapshot, getServerSnapshot);
 }
+
+/** Replace only with strictly validated IDs. Used for explicit account cloud merge.
+ * Never clear existing favorites due to a failed network response.
+ */
+export function mergeWatched(ids: readonly string[]): { saved: number; total: number } | null {
+  if (typeof window === "undefined") return null;
+  ensureLoaded();
+  const merged = new Set(snapshot);
+  let added = 0;
+  for (const id of ids) {
+    if (!ID.test(id)) continue;
+    if (merged.size >= LIMIT) break;
+    if (!merged.has(id)) { merged.add(id); added++; }
+  }
+  try {
+    window.localStorage.setItem(STORAGE_KEY, JSON.stringify([...merged]));
+  } catch {
+    return null;
+  }
+  snapshot = Object.freeze([...merged]);
+  notify();
+  return { saved: added, total: merged.size };
+}

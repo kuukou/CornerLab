@@ -24,11 +24,11 @@
   --gray-850: #15171a;
   --gray-900: #0c0d0f;
 
-  --red-400: #e0525a;
-  --red-500: #d63a44;
+  --red-400: #ff6372;
+  --red-500: #ed4051;
   --red-600: #a8262d;
   --blue-400: #6b93cc;
-  --blue-500: #5485cb;
+  --blue-500: #5994ec;
   --blue-600: #2f5e9e;
 
   /* ---------- tipografia ---------- */
@@ -45,14 +45,14 @@
 :root,
 [data-theme="dark"] {
   color-scheme: dark;
-  --c-bg: var(--gray-900);
-  --c-surface: var(--gray-850);
-  --c-raised: var(--gray-800);
+  --c-bg: #0b0e15;
+  --c-surface: #131824;
+  --c-raised: #1d2431;
   --c-sunken: #090a0b;
-  --c-line: var(--gray-700);
-  --c-line-soft: var(--gray-750);
-  --c-text: #eceae6;
-  --c-muted: #9a9ea5;
+  --c-line: #303849;
+  --c-line-soft: #252c3b;
+  --c-text: #f5f4f3;
+  --c-muted: #b2b8c5;
   --c-faint: #6b7078;
   --c-accent: var(--red-500);
   --c-accent-strong: var(--red-400);
@@ -96,4 +96,17 @@
   --c-focus: #1e2024;
   --c-hover: color-mix(in oklab, var(--c-text) 4%, transparent);
   --shadow-pop: 0 12px 32px -14px rgb(30 32 36 / 0.25), 0 0 0 1px var(--c-line);
+}
+
+/* Alternate accent: user selectable; keeps fight-side colors semantically distinct. */
+[data-accent="blue"][data-theme="dark"],
+[data-accent="blue"]:root {
+  --c-accent: #5994ec;
+  --c-accent-strong: #85b4ff;
+  --c-side-a-soft: color-mix(in oklab, var(--c-accent) 19%, transparent);
+}
+[data-accent="blue"][data-theme="light"] {
+  --c-accent: #2f5e9e;
+  --c-accent-strong: #477dcc;
+  --c-side-a-soft: color-mix(in oklab, var(--c-accent) 13%, transparent);
 }

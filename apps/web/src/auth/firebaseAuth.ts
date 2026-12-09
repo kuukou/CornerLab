@@ -11,6 +11,7 @@ import {
   confirmPasswordReset,
   createUserWithEmailAndPassword,
   getAuth,
+  getIdToken,
   onAuthStateChanged,
   sendEmailVerification,
   sendPasswordResetEmail,
@@ -208,4 +209,14 @@ export async function signOut(config: PublicAuthConfig) {
   const { auth } = await getClient(config);
   try { await firebaseSignOut(auth); }
   catch (cause) { throw friendlyError(cause); }
+}
+
+/** Return a short-lived ID token for one explicit user action.
+ * Never persist or log tokens; Firestore verifies them in its security rules.
+ */
+export async function getAccountIdentity(config: PublicAuthConfig) {
+  const { auth } = await getClient(config);
+  const user = auth.currentUser;
+  if (!user || !user.emailVerified) throw new Error("Entre na sua conta confirmada para sincronizar.");
+  return { uid: user.uid, token: await getIdToken(user), email: user.email };
 }

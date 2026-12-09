@@ -206,3 +206,138 @@
     max-width: 68ch;
   }
 }
+
+/* CornerLab / visual refresh — atmospheric surfaces, readable hierarchy, tactile controls.
+   Motion is only decorative: no fake realtime counters or misleading data animation. */
+@keyframes corner-ambient {
+  0%, 100% { transform: translate3d(0, 0, 0) scale(1); opacity: .58; }
+  50% { transform: translate3d(5%, -4%, 0) scale(1.07); opacity: .82; }
+}
+@keyframes corner-sweep {
+  from { background-position: -100% 0; }
+  to { background-position: 200% 0; }
+}
+@keyframes corner-rise {
+  from { opacity: 0; transform: translateY(18px); }
+  to { opacity: 1; transform: translateY(0); }
+}
+@keyframes corner-breathe {
+  0%, 100% { opacity: .7; box-shadow: 0 0 0 0 color-mix(in oklab, var(--c-accent) 35%, transparent); }
+  50% { opacity: 1; box-shadow: 0 0 0 7px transparent; }
+}
+:root {
+  scroll-behavior: smooth;
+}
+body {
+  background: var(--c-bg);
+  background-image: radial-gradient(ellipse 62rem 44rem at 80% -12%, color-mix(in oklab, var(--c-side-b) 11%, transparent), transparent 72%);
+  background-attachment: fixed;
+}
+.corner-topbar {
+  background: color-mix(in oklab, var(--c-bg) 84%, transparent);
+  box-shadow: 0 1px 0 color-mix(in oklab, var(--c-accent) 11%, var(--c-line-soft));
+}
+.corner-topbar::before {
+  content: "";
+  position: absolute;
+  inset: auto 0 0;
+  height: 1px;
+  background: linear-gradient(90deg, transparent, var(--c-side-a), var(--c-side-b), transparent);
+  opacity: .55;
+  pointer-events: none;
+}
+.corner-hero {
+  isolation: isolate;
+  background:
+    radial-gradient(ellipse at 92% 18%, color-mix(in oklab, var(--c-side-b) 19%, transparent), transparent 46%),
+    radial-gradient(ellipse at 0% 100%, color-mix(in oklab, var(--c-accent) 13%, transparent), transparent 55%),
+    var(--c-surface);
+}
+.corner-hero::before {
+  content: "";
+  position: absolute;
+  inset: -45% -20% auto 25%;
+  height: 105%;
+  z-index: -1;
+  border-radius: 50%;
+  background: radial-gradient(ellipse, color-mix(in oklab, var(--c-accent) 14%, transparent), transparent 65%);
+  animation: corner-ambient 12s ease-in-out infinite;
+  pointer-events: none;
+}
+.corner-hero::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  background-image: linear-gradient(color-mix(in oklab, var(--c-text) 3%, transparent) 1px, transparent 1px),
+    linear-gradient(90deg, color-mix(in oklab, var(--c-text) 3%, transparent) 1px, transparent 1px);
+  background-size: 38px 38px;
+  mask-image: linear-gradient(100deg, transparent 15%, black 100%);
+  opacity: .34;
+  pointer-events: none;
+}
+.account-hero {
+  isolation: isolate;
+  background: radial-gradient(circle at 90% 30%, color-mix(in oklab, var(--c-side-b) 23%, transparent), transparent 42%),
+    linear-gradient(115deg, color-mix(in oklab, var(--c-accent) 12%, var(--c-surface)), var(--c-surface) 65%);
+}
+.account-hero::after {
+  content: "";
+  position: absolute;
+  right: -6rem;
+  top: -8rem;
+  width: 28rem;
+  height: 28rem;
+  border-radius: 50%;
+  border: 1px solid color-mix(in oklab, var(--c-accent) 24%, transparent);
+  box-shadow: 0 0 0 4rem color-mix(in oklab, var(--c-accent) 4%, transparent), 0 0 0 9rem color-mix(in oklab, var(--c-side-b) 3%, transparent);
+  pointer-events: none;
+}
+.stat-tile { position: relative; overflow: hidden; }
+.stat-tile::before {
+  content: "";
+  position: absolute;
+  left: 1.25rem;
+  right: 1.25rem;
+  top: 0;
+  height: 2px;
+  background: linear-gradient(90deg, var(--c-accent), var(--c-side-b), transparent);
+  opacity: .7;
+}
+.corner-pulse {
+  animation: corner-breathe 2.4s ease-in-out infinite;
+}
+.corner-reveal {
+  animation: corner-rise .6s var(--ease-out) both;
+}
+.corner-reveal-delay {
+  animation-delay: .12s;
+}
+.corner-accent-line {
+  background: linear-gradient(90deg, var(--c-accent), var(--c-side-b));
+}
+.corner-shimmer {
+  background: linear-gradient(110deg, transparent 20%, color-mix(in oklab, var(--c-accent) 24%, transparent) 50%, transparent 80%);
+  background-size: 240% 100%;
+  animation: corner-sweep 7s linear infinite;
+}
+.corner-action {
+  transition: transform .2s var(--ease-out), box-shadow .2s var(--ease-out), background-color .2s;
+}
+.corner-action:hover {
+  transform: translateY(-2px);
+  box-shadow: 0 10px 32px -16px color-mix(in oklab, var(--c-accent) 72%, transparent);
+}
+.corner-action:active { transform: translateY(0) scale(.98); }
+
+[data-motion="reduced"] *,
+[data-motion="reduced"] *::before,
+[data-motion="reduced"] *::after {
+  animation-duration: .01ms !important;
+  transition-duration: .01ms !important;
+  scroll-behavior: auto !important;
+}
+@media (prefers-reduced-motion: reduce) {
+  :root { scroll-behavior: auto; }
+  .corner-action:hover { transform: none; }
+}

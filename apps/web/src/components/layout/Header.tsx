@@ -39,7 +39,7 @@ export function Header() {
     }`;
 
   return (
-    <header className="sticky top-0 z-30 border-b border-line-soft bg-bg/85 backdrop-blur-md">
+    <header className="corner-topbar sticky top-0 z-30 border-b border-line-soft backdrop-blur-xl">
       <a
         href="#conteudo"
         className="sr-only focus:not-sr-only focus:absolute focus:left-4 focus:top-3 focus:rounded-sm focus:bg-surface focus:px-3 focus:py-2 focus:text-sm"
@@ -56,12 +56,14 @@ export function Header() {
           ))}
         </nav>
         <div className="flex items-center gap-1">
+          <Link to="/minha-conta" className="inline-flex size-9 items-center justify-center rounded-sm border border-line text-accent sm:hidden" aria-label="Meu Corner e configurações"><span aria-hidden="true">★</span></Link>
           <Link
-            to="/entrar"
-            className="inline-flex h-9 items-center rounded-sm px-2.5 text-sm font-medium text-muted transition-colors hover:bg-hover hover:text-text"
-            aria-label="Entrar na conta pessoal"
+            to="/minha-conta"
+            className="group relative hidden h-9 items-center gap-2 rounded-sm border border-line px-3 text-sm font-semibold text-text transition-all hover:border-accent hover:bg-hover sm:inline-flex"
+            aria-label="Minha área e configurações"
           >
-            Entrar
+            <span aria-hidden="true" className="size-1.5 rounded-full bg-accent shadow-[0_0_10px_var(--c-accent)]" />
+            Meu Corner
           </Link>
           <button
             type="button"

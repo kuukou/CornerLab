@@ -9,4 +9,13 @@
     /* armazenamento indisponível: segue o padrão */
   }
   document.documentElement.dataset.theme = theme;
+  try {
+    var accent = localStorage.getItem("cornerlab:accent");
+    var motion = localStorage.getItem("cornerlab:motion");
+    document.documentElement.dataset.accent = accent === "blue" ? "blue" : "red";
+    document.documentElement.dataset.motion = motion === "reduced" ? "reduced" : "normal";
+  } catch (e) {
+    document.documentElement.dataset.accent = "red";
+    document.documentElement.dataset.motion = "normal";
+  }
 })();
