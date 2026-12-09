@@ -181,7 +181,7 @@ function UpcomingList({ events }: { events: EventSummary[] }) {
 
 function UpcomingSecondary({ e }: { e: EventSummary }) {
   const detail = useData(() => api.event(e.id), `sidebar-event-${e.id}`);
-  if (detail.status !== "success") {
+  if (detail.status !== "ready") {
     return <span className="block truncate text-xs text-muted">{detail.status === "loading" ? "Consultando card…" : "Card a confirmar"}</span>;
   }
   const coMain = detail.data.bouts[1];
