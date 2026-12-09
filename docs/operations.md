@@ -4,7 +4,7 @@
 
 | Rotina | Quando | Workflow |
 | --- | --- | --- |
-| Carga do espelho no banco e publicação | 09:17 e 21:17 UTC (06:17 e 18:17 em Brasília); sem mudança nas fontes, sem commit | `data-refresh.yml` |
+| Carga do espelho no banco e publicação | Ter–qui às 09:17 e 21:17 UTC; sex–seg às 03:17, 09:17, 15:17 e 21:17 UTC; sem mudança nas fontes, sem commit | `data-refresh.yml` |
 | Deploy Cloudflare (Git) | Todo push em `main` | integração Git da Cloudflare |
 | Deploy após carga | Logo após cada carga que muda a base | `data-refresh.yml` (segredo `CLOUDFLARE_DEPLOY_HOOK`) |
 | Deploy de garantia | A cada 28 horas exatas | `scheduled-deploy.yml` (mesmo segredo) |
@@ -16,6 +16,12 @@
 | Análise estática | Push, PR e semanal | `codeql.yml` |
 | Segredos | Push e PR | `secret-scan.yml` |
 | Dependências | Semanal | Dependabot |
+
+### Atualização gratuita em fins de semana de luta
+
+O workflow `data-refresh.yml` usa o mesmo espelho público gratuito e o mesmo pipeline de validação, sem incluir APIs pagas, serviço novo ou custos de assinatura. Entre sexta e segunda, consulta a fonte a cada 6 horas; de terça a quinta, a cada 12 horas. Esses horários são **UTC** e o agendamento do GitHub Actions pode atrasar.
+
+**Limites:** frequência da carga não é frequência de atualização da fonte. O espelho pode demorar para publicar resultados, golpes e estatísticas por round. Esta melhoria não constitui transmissão em tempo real, não ativa o feed Live e não garante cobertura durante o round. Não se deve apresentar números antigos como se fossem ao vivo. O deploy automático após nova carga continua dependendo do segredo `CLOUDFLARE_DEPLOY_HOOK` existente; sem ele, o branch de dados atualiza mas o site Cloudflare pode não refletir a carga imediatamente.
 
 ## Monitoramento de produção — PR #16
 
@@ -131,7 +137,7 @@ Com o segredo `CLOUDFLARE_DEPLOY_HOOK` configurado, o workflow dispara o build d
 Se ele já lutou no UFC, é grafia diferente (transliteração, ordem do nome, apelido). Adicione uma linha em `data/upcoming/aliases.csv` com o id da página dele no UFCStats. Se é estreante, está correto: não há o que comparar.
 
 **Troca de última hora que a Wikipédia ainda não mostra**
-Adicione uma linha em `data/upcoming/confirmations.csv` (ação `substituir`, `adicionar`, `remover` ou `nota`) com o link da notícia. Vale a partir da próxima carga (duas por dia) ou rodando **Data refresh** manualmente.
+Adicione uma linha em `data/upcoming/confirmations.csv` (ação `substituir`, `adicionar`, `remover` ou `nota`) com o link da notícia. Vale a partir da próxima carga automática (duas por dia entre terça e quinta; quatro por dia entre sexta e segunda).
 
 **Muitos itens em quarentena**
 Provável mudança de layout no UFCStats. Rode localmente com `--save-raw`, compare o HTML com os seletores em `sources/ufcstats.py`.
