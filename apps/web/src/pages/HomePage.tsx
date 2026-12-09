@@ -59,7 +59,7 @@ function FeaturedPanel({ e }: { e: EventSummary }) {
   const tag = !upcoming ? "Último evento" : thisWeek ? "Esta semana" : "Próximo evento";
   const main = e.main;
   return (
-    <article className="relative overflow-hidden rounded-lg border border-line bg-surface p-6 sm:p-8">
+    <article className="interactive-panel relative overflow-hidden rounded-lg border border-line bg-surface p-6 sm:p-8">
       <span className="absolute inset-y-0 left-0 w-1 bg-accent" aria-hidden="true" />
       <div className="flex flex-wrap items-center gap-x-4 gap-y-1 text-sm">
         <span className="rounded-full bg-accent px-2.5 py-0.5 text-xs font-semibold text-on-accent">{tag}</span>
