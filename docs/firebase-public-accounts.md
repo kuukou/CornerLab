@@ -44,3 +44,9 @@ CI e análise de segurança devem passar antes de qualquer merge. A verificaçã
 ## Rollback
 
 Como não há backend próprio com credenciais privadas, para interromper novos registros, desative o provedor de e-mail em Firebase Authentication ou reverta a PR #34 na Cloudflare. Dados históricos públicos não mudam.
+
+## Diagnóstico de indisponibilidade no cadastro
+
+A tela de cadastro agora apresenta um botão **Testar conexão com Firebase (sem enviar dados pessoais)**. Ele faz uma leitura sem e-mail, senha ou token em `https://identitytoolkit.googleapis.com/v1/projects` usando somente a chave Web pública. Resposta HTTP — inclusive erro — significa que o navegador conseguiu alcançar a API; falha de `fetch` antes da resposta indica bloqueio de CSP, CORS, DNS ou extensão. Um HTTP 403 exige verificar restrições da API key Web, quota e habilitação da Identity Toolkit API no Google Cloud. Não registrar a URL completa com chave em logs.
+
+A criação da conta e o envio de verificação são agora avaliados separadamente: uma falha de envio não deve afirmar que a conta deixou de existir. Não repetir o cadastro do mesmo e-mail às cegas.

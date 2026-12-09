@@ -66,6 +66,28 @@ async function getClient(config: PublicAuthConfig): Promise<Client> {
   });
   return clientPromise;
 }
+/** Read-only connectivity check. Never sends credentials or tokens.
+ * A response, even an HTTP error, proves that the browser can reach the host.
+ */
+export async function diagnoseAuthConnection(config: PublicAuthConfig): Promise<string> {
+  const { apiKey } = config.firebaseConfig;
+  const endpoint = "https://identitytoolkit.googleapis.com/v1/projects?key=" + encodeURIComponent(apiKey);
+  try {
+    const response = await fetch(endpoint, {
+      method: "GET",
+      mode: "cors",
+      cache: "no-store",
+      referrerPolicy: "strict-origin-when-cross-origin",
+    });
+    if (response.ok) return "A API do Firebase respondeu normalmente (HTTP " + response.status + ").";
+    return "A API do Firebase respondeu HTTP " + response.status +
+      ". Verifique as restrições da chave Web e se Identity Toolkit API está habilitada no Google Cloud.";
+  } catch {
+    return "A conexão do navegador com identitytoolkit.googleapis.com falhou antes de receber resposta. " +
+      "Verifique no Console (F12) se há bloqueio CSP, CORS ou ERR_BLOCKED_BY_CLIENT.";
+  }
+}
+
 const userInfo = (user: User): PublicUser => ({
   uid: user.uid, email: user.email, displayName: user.displayName, emailVerified: user.emailVerified,
 });
@@ -92,14 +114,47 @@ function friendlyError(cause: unknown): Error {
 
 export async function register(config: PublicAuthConfig, email: string, password: string, displayName: string) {
   const { auth } = await getClient(config);
+  let user: User;
   try {
-    const { user } = await createUserWithEmailAndPassword(auth, email, password);
-    await updateProfile(user, { displayName });
-    await sendEmailVerification(user);
-    await firebaseSignOut(auth);
+    ({ user } = await createUserWithEmailAndPassword(auth, email, password));
   } catch (cause) {
     throw friendlyError(cause);
   }
+
+  // Once createUser succeeds, the account exists even when email delivery fails.
+  // Never imply the signup was rolled back and never leave an unverified user signed in.
+  let verificationSent = false;
+  let profileUpdated = false;
+  try {
+    await updateProfile(user, { displayName });
+    profileUpdated = true;
+  } catch {
+    // A display-name failure must not prevent confirmation of an existing account.
+  }
+  try {
+    await sendEmailVerification(user);
+    verificationSent = true;
+  } catch {
+    // Keep result accurate: this account EXISTS but may need verification resent.
+  } finally {
+    await firebaseSignOut(auth);
+  }
+  return { verificationSent, profileUpdated };
+}
+
+/** Resend confirmation for an existing unverified e-mail/password account. */
+export async function resendVerification(config: PublicAuthConfig, email: string, password: string) {
+  const { auth } = await getClient(config);
+  let account: User;
+  try {
+    ({ user: account } = await signInWithEmailAndPassword(auth, email, password));
+  } catch (cause) { throw friendlyError(cause); }
+  try {
+    if (account.emailVerified) return "Este e-mail já foi confirmado. Você pode entrar.";
+    await sendEmailVerification(account);
+    return "Enviamos uma nova mensagem de confirmação para seu e-mail.";
+  } catch (cause) { throw friendlyError(cause); }
+  finally { await firebaseSignOut(auth); }
 }
 export async function signIn(config: PublicAuthConfig, email: string, password: string): Promise<PublicUser> {
   const { auth } = await getClient(config);
