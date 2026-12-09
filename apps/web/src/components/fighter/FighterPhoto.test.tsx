@@ -39,4 +39,18 @@ describe("FighterPhoto", () => {
     expect(screen.getByRole("img", { name: "Foto de Atleta Desconhecido não disponível" })).toHaveTextContent("AD");
     expect(screen.queryByAltText("Foto de Atleta Desconhecido")).not.toBeInTheDocument();
   });
+
+  it("reserva dimensões coerentes com o espaço e mantém carregamento preguiçoso", () => {
+    const { rerender } = render(<FighterPhoto id="07225ba28ae309b6" name="Charles Oliveira" size="avatar" />);
+    const avatar = screen.getByAltText("Foto de Charles Oliveira");
+    expect(avatar).toHaveAttribute("width", "72");
+    expect(avatar).toHaveAttribute("height", "72");
+    expect(avatar).toHaveAttribute("sizes", "36px");
+    expect(avatar).toHaveAttribute("loading", "lazy");
+    rerender(<FighterPhoto id="07225ba28ae309b6" name="Charles Oliveira" size="profile" eager />);
+    const profile = screen.getByAltText("Foto de Charles Oliveira");
+    expect(profile).toHaveAttribute("width", "224");
+    expect(profile).toHaveAttribute("height", "288");
+    expect(profile).toHaveAttribute("loading", "eager");
+  });
 });
