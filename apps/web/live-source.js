@@ -27,7 +27,7 @@ export function licensedConfig(env) {
   const host = env.CORNERLAB_LIVE_ALLOWED_HOST;
   const provider = env.CORNERLAB_LIVE_PROVIDER;
   const token = env.CORNERLAB_LIVE_SOURCE_TOKEN;
-  if (typeof host !== "string" || !/^[a-z0-9-]+(?:\.[a-z0-9-]+)+$/.test(host) ||
+  if (typeof host !== "string" || !/^[a-z0-9-]+(?:\.[a-z0-9-]+)*\.[a-z]{2,}$/.test(host) ||
       typeof provider !== "string" || !/^[a-zA-Z0-9_-]{2,48}$/.test(provider) ||
       typeof token !== "string" || token.length < 16 || token.length > 1024 ||
       typeof env.CORNERLAB_LIVE_SOURCE_URL !== "string") return null;
