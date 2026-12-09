@@ -49,14 +49,15 @@ export function AccountPage() {
     return () => { live = false; };
   }, []);
 
+  useEffect(() => { document.documentElement.dataset.accent = accent; }, [accent]);
+  useEffect(() => { document.documentElement.dataset.motion = motion; }, [motion]);
+
   const saveAccent = (next: Accent) => {
     setAccent(next);
-    document.documentElement.dataset.accent = next;
     try { localStorage.setItem("cornerlab:accent", next); } catch { /* applies only to this visit */ }
   };
   const saveMotion = (next: Motion) => {
     setMotion(next);
-    document.documentElement.dataset.motion = next;
     try { localStorage.setItem("cornerlab:motion", next); } catch { /* applies only to this visit */ }
   };
   const sync = async () => {
