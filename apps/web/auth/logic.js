@@ -23,6 +23,38 @@ export const configured = (env) => typeof env?.CORNERLAB_LOGIN_USER === "string"
     try { return fromB64(env.CORNERLAB_SESSION_KEY).length >= 32; } catch { return false; }
   })();
 
+/** Requires both Turnstile values before enabling login. Site key is public; secret never leaves Workers. */
+export const turnstileConfigured = (env) =>
+  typeof env?.CORNERLAB_TURNSTILE_SITE_KEY === "string" &&
+  /^[A-Za-z0-9_-]{12,100}$/.test(env.CORNERLAB_TURNSTILE_SITE_KEY) &&
+  typeof env?.CORNERLAB_TURNSTILE_SECRET === "string" &&
+  /^[A-Za-z0-9_-]{12,150}$/.test(env.CORNERLAB_TURNSTILE_SECRET);
+
+/** Server-side validation is mandatory. No successful check => no password verification. */
+export async function verifyTurnstile(request, env, token) {
+  if (!turnstileConfigured(env) || typeof token !== "string" ||
+      token.length < 20 || token.length > 2048) return false;
+  try {
+    const body = new URLSearchParams({
+      secret: env.CORNERLAB_TURNSTILE_SECRET,
+      response: token,
+    });
+    const reply = await fetch("https://challenges.cloudflare.com/turnstile/v0/siteverify", {
+      method: "POST",
+      headers: { "Content-Type": "application/x-www-form-urlencoded" },
+      body,
+      signal: AbortSignal.timeout(5000),
+    });
+    if (!reply.ok) return false;
+    const check = await reply.json();
+    return check?.success === true &&
+      check?.action === "cornerlab_login" &&
+      check?.hostname === new URL(request.url).hostname;
+  } catch {
+    return false; // network or API trouble fails closed
+  }
+}
+
 export async function verifyCredentials(env, username, password) {
   if (!configured(env) || typeof username !== "string" || typeof password !== "string" ||
       username.length > 80 || password.length > 256) return false;
@@ -76,7 +108,7 @@ export function sameOrigin(request) {
 }
 export async function smallJson(request) {
   if (!request.headers.get("content-type")?.startsWith("application/json")) return null;
-  if (Number(request.headers.get("content-length") ?? 0) > 1024) return null;
+  if (Number(request.headers.get("content-length") ?? 0) > 4096) return null;
   const reader = request.body?.getReader();
   if (!reader) return null;
   let length = 0;
@@ -86,7 +118,7 @@ export async function smallJson(request) {
       const { value, done } = await reader.read();
       if (done) break;
       length += value.byteLength;
-      if (length > 1024) { await reader.cancel(); return null; }
+      if (length > 4096) { await reader.cancel(); return null; }
       chunks.push(value);
     }
     const buf = new Uint8Array(length);
