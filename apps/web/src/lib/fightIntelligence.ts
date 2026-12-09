@@ -38,12 +38,19 @@ export interface VolumeWindow {
   previousSample: number;
 }
 
+export interface RoundVolume {
+  round: number;
+  average: number;
+  sample: number;
+}
+
 export interface FighterRecent {
   name: string;
   id: string;
   ufcFights: number;
   results: RecentResults;
   windows: VolumeWindow[];
+  roundVolume: RoundVolume[];
 }
 
 export interface FightIntelligenceReport {
@@ -110,6 +117,29 @@ export function recentVolumeWindows(fighter: FighterProfile): VolumeWindow[] {
   });
 }
 
+/**
+ * Verified historical round counts, last five completed dated UFC fights.
+ * Only publish samples from fights with complete round sequences up to their
+ * known final round. No minute normalization and no extrapolated numbers.
+ */
+export function verifiedRoundVolume(fighter: FighterProfile): RoundVolume[] {
+  const fights = completedDatedFights(fighter).slice(0, RECENT_LIMIT);
+  const complete = fights.filter((fight) => {
+    if (fight.round === null || !Number.isInteger(fight.round) || fight.round < 1 ||
+        !fight.rounds || fight.rounds.length !== fight.round) return false;
+    const numbers = new Set(fight.rounds.map((row) => row.round));
+    return numbers.size === fight.round &&
+      Array.from({ length: fight.round }, (_, i) => i + 1).every((n) => numbers.has(n));
+  });
+  return [1, 2, 3].flatMap((round) => {
+    const values = complete
+      .map((fight) => fight.rounds!.find((r) => r.round === round)?.sig_strikes)
+      .filter((n): n is number => typeof n === "number" && Number.isFinite(n) && n >= 0);
+    if (values.length < 2) return [];
+    return [{ round, sample: values.length, average: values.reduce((a, b) => a + b, 0) / values.length }];
+  });
+}
+
 export function fighterRecent(fighter: FighterProfile): FighterRecent {
   const dated = completedDatedFights(fighter);
   const last = dated.slice(0, RECENT_LIMIT);
@@ -126,6 +156,7 @@ export function fighterRecent(fighter: FighterProfile): FighterRecent {
     ufcFights: fighter.derived.ufc_fights,
     results,
     windows: recentVolumeWindows(fighter),
+    roundVolume: verifiedRoundVolume(fighter),
   };
 }
 
