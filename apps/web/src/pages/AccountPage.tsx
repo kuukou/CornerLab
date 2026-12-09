@@ -6,7 +6,7 @@ import { useData } from "@/data/useData";
 import { FighterPhoto } from "@/components/fighter/FighterPhoto";
 import { WatchButton } from "@/components/fighter/WatchButton";
 import { weightClass } from "@/lib/format";
-import { mergeWatched, useWatchlist } from "@/lib/watchlist";
+import { activeWatchlistUid, importGuestFavorites, mergeWatched, readGuestFavorites, useWatchlist } from "@/lib/watchlist";
 import { resolveFavorites } from "@/lib/watchlistSelectors";
 import { currentUser, loadPublicAuthConfig, signOut, type PublicUser, type PublicAuthConfig } from "@/auth/firebaseAuth";
 
@@ -27,6 +27,7 @@ export function AccountPage() {
   const [cfg, setCfg] = useState<PublicAuthConfig | null>(null);
   const [loading, setLoading] = useState(true);
   const [syncBusy, setSyncBusy] = useState(false);
+  const [guestImported, setGuestImported] = useState(false);
   const [feedback, setFeedback] = useState("");
   const [syncError, setSyncError] = useState(false);
   const [accent, setAccent] = useState<Accent>(() => stored("cornerlab:accent", ["red", "blue"], "red") as Accent);
@@ -60,8 +61,23 @@ export function AccountPage() {
     setMotion(next);
     try { localStorage.setItem("cornerlab:motion", next); } catch { /* applies only to this visit */ }
   };
+  const guestCount = readGuestFavorites().length;
+  const importGuest = () => {
+    if (!user || activeWatchlistUid() !== user.uid) {
+      setSyncError(true);
+      setFeedback("A sessão ainda não foi identificada. Abra sua conta novamente.");
+      return;
+    }
+    const result = importGuestFavorites(user.uid);
+    setSyncError(!result);
+    if (result) {
+      setGuestImported(true);
+      setFeedback(result.saved + " favoritos antigos importados para esta conta. " +
+        "Para usar em outro dispositivo, clique em Sincronizar favoritos na nuvem.");
+    } else setFeedback("Não foi possível importar os favoritos. Nada foi apagado.");
+  };
   const sync = async () => {
-    if (!cfg || !user || syncBusy) return;
+    if (!cfg || !user || syncBusy || activeWatchlistUid() !== user.uid) return;
     setSyncBusy(true); setFeedback(""); setSyncError(false);
     try {
       // Route code stays small; Firestore is loaded only when explicitly requested.
@@ -147,10 +163,23 @@ export function AccountPage() {
           <div className="mt-7 rounded-lg border border-line bg-surface p-5">
             <h3 className="text-lg font-semibold">Backup da Watchlist</h3>
             <p className="mt-2 text-sm leading-relaxed text-muted">
-              Seus favoritos ficam neste navegador. Com a conta conectada e o Firestore configurado,
-              você pode sincronizá-los manualmente entre dispositivos. A operação combina as listas,
-              sem substituir os favoritos locais.
+              Sua lista é separada por conta neste navegador. O backup manual combina apenas os
+              favoritos desta conta com os que ela já possui na nuvem. Favoritos antigos de visitante
+              não são importados automaticamente.
             </p>
+            {user && guestCount > 0 && !guestImported && (
+              <div className="mt-4 rounded-md border border-line bg-bg/60 p-4">
+                <p className="text-sm font-semibold">Favoritos antigos encontrados: {guestCount}</p>
+                <p className="mt-1 text-xs leading-relaxed text-muted">
+                  Estes atletas foram acompanhados antes da separação de contas. Importe-os somente
+                  se forem seus. A lista de visitante será preservada, sem compartilhamento automático.
+                </p>
+                <button type="button" onClick={importGuest} disabled={syncBusy}
+                  className="press mt-3 rounded-sm border border-accent px-3 py-2 text-sm font-semibold hover:bg-hover disabled:opacity-40">
+                  Importar {guestCount} favoritos antigos para minha conta
+                </button>
+              </div>
+            )}
             <button type="button" disabled={!user || !cfg || syncBusy} onClick={sync}
               className="press mt-4 rounded-sm bg-accent px-4 py-2.5 text-sm font-semibold text-on-accent hover:bg-accent-strong disabled:cursor-not-allowed disabled:opacity-40">
               {syncBusy ? "Sincronizando..." : "Sincronizar favoritos na nuvem"}
@@ -199,7 +228,7 @@ export function AccountPage() {
               </div>
             </div>
             <p className="border-t border-line-soft pt-4 text-xs leading-relaxed text-faint">
-              Aparência salva neste dispositivo. A sincronização da Watchlist é manual, não envia notificações
+              Aparência salva neste dispositivo. Cada conta mantém favoritos locais separados; a sincronização da Watchlist é manual, não envia notificações
               e não concede acesso a dados privados de outros usuários.
             </p>
           </div>
