@@ -100,6 +100,18 @@ A seção **Histórico e adversários** no perfil dos lutadores mostra dois reco
 
 A implementação usa `apps/web/src/lib/oppositionContext.ts` com testes contra vazamento de dados de lutas futuras, duplicatas, métodos desconhecidos e adversários sem ID.
 
+## Comparador — contexto dos adversários (PR #26)
+
+O comparador de dois lutadores inclui os cartéis UFC históricos de **até três adversários distintos recentes por atleta**, usando os mesmos perfis e as verificações de identidade da seção de oposição do PR #20. O objetivo é dar contexto descritivo sem produzir uma nota de dificuldade, uma classificação da qualidade dos rivais ou previsão de resultado.
+
+- Seleção: apenas lutas concluídas, datadas, com IDs exatos de rival e sem repetições do mesmo adversário; nenhuma busca aproximada por nome.
+- Reconstrução temporal: o cartel do rival usa somente confrontos UFC com data estritamente anterior ao encontro. Lutas no mesmo dia, posteriores ou sem data não entram no recorte.
+- Transparência: um rival com zero lutas anteriores no UFC recebe `0 V / 0 D, n=0`; falha de consulta ou incompatibilidade de ID aparece como histórico indisponível e **não** como zero.
+- Recursos: no máximo seis perfis adicionais por comparação, carregados sob demanda após selecionar ambos os atletas. O cache do snapshot existente é reutilizado, sem nova API ou dependência.
+- Dados: somente leitura, nenhuma modificação de médias, ETL, banco, manifest assinado ou probabilidades.
+
+Implementação: `apps/web/src/lib/compareOpposition.ts`, `apps/web/src/components/fight/CompareOpposition.tsx` e testes `compareOpposition.test.ts`.
+
 ## Estatísticas históricas por round (PR #21)
 
 A base SQLite versionada no branch `data` já possui `round_stats` por lutador, confronto e round. O PR #21 exporta esses registros comprovados no campo opcional `fights[].rounds` dos perfis, sem coletar dados extras nem reprocessar médias já publicadas.
