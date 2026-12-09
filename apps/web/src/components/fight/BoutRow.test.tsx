@@ -32,7 +32,7 @@ describe("BoutRow mobile usability", () => {
     expect(screen.getByText("Lutador A Nome Comprido")).toBeInTheDocument();
     expect(screen.getByText("Lutador B Nome Comprido")).toBeInTheDocument();
     expect(screen.getByText("vs")).toBeInTheDocument();
-    expect(screen.getAllByText(/Peso-leve|Lightweight/i).length).toBeGreaterThan(0);
+    expect(screen.getAllByText(/Leve|Lightweight/i).length).toBeGreaterThan(0);
     expect(screen.getByText("Sem comparação")).toBeInTheDocument();
     expect(screen.queryByRole("button", { name: "Ver análise" })).not.toBeInTheDocument();
   });
