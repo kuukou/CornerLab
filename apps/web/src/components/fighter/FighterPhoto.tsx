@@ -3,6 +3,12 @@ import { getFighterPhoto } from "@/data/fighterPhotos";
 
 type Size = "avatar" | "poster" | "profile";
 
+const dimensions: Record<Size, { width: number; height: number; sizes: string }> = {
+  avatar: { width: 72, height: 72, sizes: "36px" },
+  poster: { width: 320, height: 352, sizes: "(min-width: 640px) 176px, 160px" },
+  profile: { width: 224, height: 288, sizes: "(min-width: 640px) 112px, 96px" },
+};
+
 const classes: Record<Size, string> = {
   avatar: "size-9 shrink-0 rounded-sm text-xs",
   poster: "h-32 w-full max-w-40 rounded-md text-3xl sm:h-44 sm:max-w-44",
@@ -54,8 +60,9 @@ export function FighterPhoto({
         <img
           src={src}
           alt={`Foto de ${name}`}
-          width={320}
-          height={320}
+          width={dimensions[size].width}
+          height={dimensions[size].height}
+          sizes={dimensions[size].sizes}
           decoding="async"
           loading={eager ? "eager" : "lazy"}
           fetchPriority={eager ? "high" : "auto"}
