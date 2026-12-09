@@ -1,12 +1,16 @@
 /**
- * Private-to-the-browser watchlist. Stores validated fighter IDs only, never
- * user identity, names or source payloads. No server, cookies or analytics.
+ * Scoped browser-only watchlists. No user can see another Firebase UID's
+ * browser favorites when switching accounts on the same device.
+ * Legacy v1 guest favorites are preserved for explicit, opt-in import.
  */
 import { useSyncExternalStore } from "react";
 
-const STORAGE_KEY = "cornerlab:watchlist:v1";
+const GUEST_KEY = "cornerlab:watchlist:v1";
+const USER_PREFIX = "cornerlab:watchlist:user:v1:";
 const LIMIT = 100;
 const ID = /^[0-9a-f]{16}$/;
+const UID = /^[A-Za-z0-9_-]{1,128}$/;
+const GUEST = "guest";
 
 export function parseWatchlist(raw: string | null): string[] {
   if (!raw || raw.length > 6000) return [];
@@ -18,42 +22,52 @@ export function parseWatchlist(raw: string | null): string[] {
       if (typeof item === "string" && ID.test(item) && unique.size < LIMIT) unique.add(item);
     }
     return [...unique];
-  } catch {
-    return [];
-  }
+  } catch { return []; }
 }
 
+export function storageKeyForScope(scope: string): string | null {
+  if (scope === GUEST) return GUEST_KEY;
+  if (scope.startsWith("user:") && UID.test(scope.slice(5))) return USER_PREFIX + scope.slice(5);
+  return null;
+}
+
+// "pending" denies writes until Firebase has resolved the signed-in user.
+// This prevents a signed-in user's watchlist from briefly showing as guest.
+let scope = "pending";
 let snapshot: readonly string[] = Object.freeze([]);
-let initialized = false;
 const subscribers = new Set<() => void>();
 
-function readStorage(): readonly string[] {
-  if (typeof window === "undefined") return snapshot;
-  try {
-    return parseWatchlist(window.localStorage.getItem(STORAGE_KEY));
-  } catch {
-    return [];
-  }
+function readKey(key: string | null): readonly string[] {
+  if (!key || typeof window === "undefined") return [];
+  try { return parseWatchlist(window.localStorage.getItem(key)); }
+  catch { return []; }
 }
-
-function notify() {
-  for (const fn of subscribers) fn();
+function notify() { for (const fn of subscribers) fn(); }
+export function setWatchlistScope(uid: string | null): void {
+  const next = uid === null ? GUEST : "user:" + uid;
+  if (!storageKeyForScope(next)) return;
+  if (next === scope) return;
+  scope = next;
+  snapshot = Object.freeze(readKey(storageKeyForScope(scope)));
+  notify();
 }
-
-function ensureLoaded() {
-  if (initialized || typeof window === "undefined") return;
-  initialized = true;
-  snapshot = Object.freeze(readStorage());
+export function activeWatchlistUid(): string | null {
+  return scope.startsWith("user:") ? scope.slice(5) : null;
+}
+export function readGuestFavorites(): readonly string[] {
+  return readKey(GUEST_KEY);
+}
+export function getWatchlistScopeStatus(): "pending" | "guest" | "account" {
+  return scope === "pending" ? "pending" : scope === GUEST ? "guest" : "account";
 }
 
 function onStorage(event: StorageEvent) {
-  if (event.key !== null && event.key !== STORAGE_KEY) return;
-  snapshot = Object.freeze(readStorage());
+  const key = storageKeyForScope(scope);
+  if (!key || (event.key !== null && event.key !== key)) return;
+  snapshot = Object.freeze(readKey(key));
   notify();
 }
-
 function subscribe(callback: () => void) {
-  ensureLoaded();
   subscribers.add(callback);
   if (subscribers.size === 1 && typeof window !== "undefined") {
     window.addEventListener("storage", onStorage);
@@ -65,44 +79,30 @@ function subscribe(callback: () => void) {
     }
   };
 }
+function getSnapshot(): readonly string[] { return snapshot; }
+function getServerSnapshot(): readonly string[] { return []; }
 
-function getSnapshot() {
-  ensureLoaded();
-  return snapshot;
-}
-
-function getServerSnapshot(): readonly string[] {
-  return [];
-}
-
-/** False means unavailable storage or limit exceeded; UI must not claim saved. */
 export function toggleWatched(id: string): boolean {
-  if (!ID.test(id) || typeof window === "undefined") return false;
-  ensureLoaded();
+  const key = storageKeyForScope(scope);
+  if (!ID.test(id) || !key || typeof window === "undefined") return false;
   const next = new Set(snapshot);
   if (next.has(id)) next.delete(id);
   else if (next.size < LIMIT) next.add(id);
   else return false;
-  try {
-    window.localStorage.setItem(STORAGE_KEY, JSON.stringify([...next]));
-  } catch {
-    return false;
-  }
+  try { window.localStorage.setItem(key, JSON.stringify([...next])); }
+  catch { return false; }
   snapshot = Object.freeze([...next]);
   notify();
   return true;
 }
-
 export function useWatchlist(): readonly string[] {
   return useSyncExternalStore(subscribe, getSnapshot, getServerSnapshot);
 }
 
-/** Replace only with strictly validated IDs. Used for explicit account cloud merge.
- * Never clear existing favorites due to a failed network response.
- */
+/** Merge only into current account scope: never silently bring guest favorites in. */
 export function mergeWatched(ids: readonly string[]): { saved: number; total: number } | null {
-  if (typeof window === "undefined") return null;
-  ensureLoaded();
+  const key = storageKeyForScope(scope);
+  if (!key || typeof window === "undefined") return null;
   const merged = new Set(snapshot);
   let added = 0;
   for (const id of ids) {
@@ -110,12 +110,14 @@ export function mergeWatched(ids: readonly string[]): { saved: number; total: nu
     if (merged.size >= LIMIT) break;
     if (!merged.has(id)) { merged.add(id); added++; }
   }
-  try {
-    window.localStorage.setItem(STORAGE_KEY, JSON.stringify([...merged]));
-  } catch {
-    return null;
-  }
+  try { window.localStorage.setItem(key, JSON.stringify([...merged])); }
+  catch { return null; }
   snapshot = Object.freeze([...merged]);
   notify();
   return { saved: added, total: merged.size };
+}
+/** An explicit account-only import. Guest list stays untouched for safety. */
+export function importGuestFavorites(uid: string): { saved: number; total: number } | null {
+  if (activeWatchlistUid() !== uid) return null;
+  return mergeWatched(readGuestFavorites());
 }
