@@ -14,6 +14,7 @@ const EventPage = lazy(() => import("@/pages/EventsPage").then((m) => ({ default
 const MethodologyPage = lazy(() => import("@/pages/MethodologyPage").then((m) => ({ default: m.MethodologyPage })));
 const WatchlistPage = lazy(() => import("@/pages/WatchlistPage").then((m) => ({ default: m.WatchlistPage })));
 const DataLabPage = lazy(() => import("@/pages/DataLabPage").then((m) => ({ default: m.DataLabPage })));
+const LoginPage = lazy(() => import("@/pages/LoginPage").then((m) => ({ default: m.LoginPage })));
 
 const s = (node: ReactNode) => <Suspense fallback={<PageSkeleton />}>{node}</Suspense>;
 
@@ -31,6 +32,7 @@ export const router = createBrowserRouter([
       { path: "eventos", element: s(<EventsPage />) },
       { path: "eventos/:id", element: s(<EventPage />) },
       { path: "metodologia", element: s(<MethodologyPage />) },
+      { path: "entrar", element: s(<LoginPage />) },
       { path: "*", element: <NotFoundPage /> },
     ],
   },
