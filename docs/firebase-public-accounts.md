@@ -8,7 +8,7 @@ O login único de dono das PRs #32/#33 foi removido do código, incluindo o gera
 - Google: entrada via `signInWithPopup` (não redirect) para funcionar no domínio Cloudflare Pages.
 - Nome de exibição (não exclusivo), não login por nickname: usuários entram pelo **e-mail** ou Google.
 - Sessões por aba via `browserSessionPersistence`. Tokens ficam exclusivamente com o SDK Firebase; não escreva tokens em logs.
-- O frontend utiliza o SDK oficial modular `firebase@13.4.0` instalado pelo npm com `package-lock.json` versionado e empacotado pelo Vite. A página de contas continua carregada sob demanda por rota, sem importações de módulos CDN em tempo de execução.
+- O frontend utiliza o módulos mantidos pelo Firebase `@firebase/app@0.16.7` e `@firebase/auth@1.13.11`, instalados pelo npm com `package-lock.json` versionado e empacotados pelo Vite (sem dependências desnecessárias de Firestore). A página de contas continua carregada sob demanda por rota, sem importações de módulos CDN em tempo de execução.
 - O endpoint `/api/auth/config` expõe **somente** apiKey, authDomain, projectId, appId do aplicativo Web (todos públicos), e apenas quando `CORNERLAB_FIREBASE_API_KEY` foi configurada no ambiente Cloudflare. Não há chave de administração nem API com autorização a dados privados.
 - As estatísticas públicas, fotos, pipeline UFC, snapshots assinados, rotas live e Data Lab não foram alterados.
 - A Watchlist ainda persiste somente no navegador: não promete sincronização.
