@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState, type FormEvent } from "react";
+import { useEffect, useRef, useState, type FormEvent, type RefObject } from "react";
 import { Link } from "react-router";
 
 type AuthState =
@@ -24,7 +24,7 @@ const scriptUrl = "https://challenges.cloudflare.com/turnstile/v0/api.js?render=
 function HumanCheck({ siteKey, onToken, widgetId }: {
   siteKey: string;
   onToken: (token: string) => void;
-  widgetId: React.RefObject<string | null>;
+  widgetId: RefObject<string | null>;
 }) {
   const container = useRef<HTMLDivElement>(null);
   useEffect(() => {
