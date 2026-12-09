@@ -28,6 +28,6 @@ O CornerLab continua **inteiramente público**: agenda, estatísticas, snapshots
 
 ## Testes
 
-`cd apps/web && node --test auth/logic.test.mjs`
+`cd apps/web && node --test auth/logic.check.mjs`
 
 Cobertura: falha fechada sem configuração, usuário/senha errados, PBKDF2, assinatura/expiração, rejeição de origem, tamanho do corpo, cookie HttpOnly e logout. São usados apenas segredos artificiais gerados durante o teste, sem acesso à Cloudflare.
