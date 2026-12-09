@@ -9,7 +9,7 @@ O login único de dono das PRs #32/#33 foi removido do código, incluindo o gera
 - Nome de exibição (não exclusivo), não login por nickname: usuários entram pelo **e-mail** ou Google.
 - Sessões por aba via `browserSessionPersistence`. Tokens ficam exclusivamente com o SDK Firebase; não escreva tokens em logs.
 - O frontend usa o SDK oficial modular do Firebase carregado sob demanda de um CDN `www.gstatic.com/firebasejs/13.4.0`, com versão fixada e CSP explícita. A versão via npm é preferível em evolução futura para suprimento de dependências reprodutível; neste estágio evitamos alterar lockfile e adicionar pacote manual.
-- O endpoint `/api/auth/config` expõe **somente** apiKey, authDomain, projectId, appId do aplicativo Web (todos públicos). Não há chave de administração nem API com autorização a dados privados.
+- O endpoint `/api/auth/config` expõe **somente** apiKey, authDomain, projectId, appId do aplicativo Web (todos públicos), e apenas quando `CORNERLAB_FIREBASE_API_KEY` foi configurada no ambiente Cloudflare. Não há chave de administração nem API com autorização a dados privados.
 - As estatísticas públicas, fotos, pipeline UFC, snapshots assinados, rotas live e Data Lab não foram alterados.
 - A Watchlist ainda persiste somente no navegador: não promete sincronização.
 - **Importante:** cadastro e entrada estão implementados, mas dependem da configuração externa do Firebase (métodos, e-mail e domínio). E-mails devem ser validados ponta a ponta após o deploy, antes de promover a funcionalidade como pronta.
@@ -20,7 +20,8 @@ Projeto `corner-lab-ca2ae`, app Web `CornerLab Web`, plano Spark.
 
 1. `Authentication → Método de login`: confirmar que **E-mail/senha** e **Google** estão ativados. No Google, e-mail de suporte configurado.
 2. `Authentication → Configurações → Domínios autorizados`: `cornerlab-9op.pages.dev`. Não autorizar domínios amplos nem previews de desconhecidos.
-3. `Authentication → Modelos`: revisar os textos e links de confirmação e recuperação; com o handler padrão do Firebase, as ações de e-mail são tratadas na página do provedor. Confirmar que os e-mails chegam antes de convidar pessoas.
+3. `Cloudflare Pages → cornerlab → Settings → Variables and Secrets → Production`: cadastrar **Texto** `CORNERLAB_FIREBASE_API_KEY` com o valor público `apiKey` do aplicativo Web em **Firebase → Configurações do projeto → Seus apps → CornerLab Web**. O endpoint `/api/auth/config` permanece **desativado** sem essa variável. Nunca confundir esta chave web com chave de serviço/conta administrativa.
+4. `Authentication → Modelos`: revisar os textos e links de confirmação e recuperação; com o handler padrão do Firebase, as ações de e-mail são tratadas na página do provedor. Confirmar que os e-mails chegam antes de convidar pessoas.
 4. `Authentication → Configurações → Política de senha`: exigir política coerente (interface exige >=12 caracteres); caso o painel permita, ative verificações de complexidade e notificação.
 5. **Chaves de API Web são públicas**, mas devem ser protegidas contra abuso com restrições adequadas na Google Cloud API Keys (sem bloquear Identity Toolkit); habilitar quotas e monitoramento.
 6. **Teste manual em produção:** cadastro com novo e-mail, e-mail de confirmação, impedir entrada antes da confirmação, entrada com e-mail após confirmar, Google em popup (desktop/mobile), recuperação de senha e logout, duas contas diferentes, uso sem cadastro e manutenção dos dados UFC. Não compartilhe e-mail/senha em issues ou mensagens.
