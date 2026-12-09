@@ -111,7 +111,7 @@ export function WatchlistPage() {
         <h1 className="text-4xl font-extrabold tracking-tight wdth-condensed sm:text-5xl">Watchlist</h1>
         <p className="mt-3 max-w-2xl text-sm leading-relaxed text-muted">
           Acompanhe seus lutadores favoritos e os próximos confrontos em um só lugar.
-          Sua seleção fica apenas neste navegador, sem conta, sincronização ou rastreamento.
+          Sua seleção fica neste navegador. Entre no Meu Corner para fazer backup manual na sua conta e combinar favoritos entre dispositivos.
         </p>
       </header>
 
@@ -169,8 +169,9 @@ export function WatchlistPage() {
           </section>
         </>
       )}
+      <Link to="/minha-conta" className="mt-8 inline-flex rounded-sm border border-line px-4 py-2.5 text-sm font-semibold hover:border-accent hover:bg-hover">Meu Corner · Backup e configurações</Link>
       <p className="mt-10 text-xs text-faint">
-        Favoritos não geram alertas ou notificações. Limpar os dados do navegador apaga a seleção deste dispositivo.
+Favoritos não geram alertas ou notificações. Limpar os dados do navegador apaga a seleção local; backups exigem login e sincronização manual.
       </p>
     </div>
   );
