@@ -25,10 +25,10 @@
   --gray-900: #0c0d0f;
 
   --red-400: #e0525a;
-  --red-500: #c8323a;
+  --red-500: #d63a44;
   --red-600: #a8262d;
   --blue-400: #6b93cc;
-  --blue-500: #4a78b5;
+  --blue-500: #5485cb;
   --blue-600: #2f5e9e;
 
   /* ---------- tipografia ---------- */
@@ -61,7 +61,9 @@
   --c-side-a-soft: color-mix(in oklab, var(--red-500) 22%, transparent);
   --c-side-b: var(--blue-500);
   --c-side-b-soft: color-mix(in oklab, var(--blue-500) 24%, transparent);
-  --c-positive: #4f9e74;
+  --c-positive: #63ba8e;
+  --c-positive-soft: color-mix(in oklab, var(--c-positive) 17%, transparent);
+  --c-negative-soft: color-mix(in oklab, var(--c-negative) 16%, transparent);
   --c-negative: var(--red-400);
   --c-focus: #eceae6;
   --c-hover: color-mix(in oklab, var(--c-text) 5%, transparent);
@@ -87,7 +89,9 @@
   --c-side-a-soft: color-mix(in oklab, var(--red-600) 14%, transparent);
   --c-side-b: var(--blue-600);
   --c-side-b-soft: color-mix(in oklab, var(--blue-600) 14%, transparent);
-  --c-positive: #2f7d55;
+  --c-positive: #216b46;
+  --c-positive-soft: color-mix(in oklab, var(--c-positive) 12%, transparent);
+  --c-negative-soft: color-mix(in oklab, var(--c-negative) 11%, transparent);
   --c-negative: var(--red-600);
   --c-focus: #1e2024;
   --c-hover: color-mix(in oklab, var(--c-text) 4%, transparent);
