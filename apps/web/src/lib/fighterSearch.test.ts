@@ -19,6 +19,6 @@ describe("fighter search index", () => {
     expect(searchFighterIndex(index, " ", 0)).toEqual([]);
     expect(searchFighterIndex(index, "no match")).toEqual([]);
     expect(items).toHaveLength(3);
-    expect(items[0].name).toBe("José Aldo");
+    expect(items[0]!.name).toBe("José Aldo");
   });
 });
