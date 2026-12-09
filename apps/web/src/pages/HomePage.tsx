@@ -1,4 +1,5 @@
 import { Link } from "react-router";
+import { brtTime, estimatedFightWindow, eventSchedule } from "@/data/eventTiming";
 import { api } from "@/data/api";
 import type { EventSummary, FightEvent } from "@/data/schema";
 import { useData } from "@/data/useData";
@@ -58,6 +59,7 @@ function FeaturedPanel({ e }: { e: EventSummary }) {
   const thisWeek = days != null && days >= 0 && days <= 7;
   const tag = !upcoming ? "Último evento" : thisWeek ? "Esta semana" : "Próximo evento";
   const main = e.main;
+  const schedule = upcoming ? eventSchedule(e.name, e.date) : null;
   return (
     <article className="interactive-panel corner-hero corner-reveal relative overflow-hidden rounded-xl border border-line bg-surface p-6 shadow-[0_28px_70px_-45px_var(--c-accent)] sm:p-9">
       <span className="corner-accent-line absolute inset-y-0 left-0 w-1" aria-hidden="true" />
@@ -73,6 +75,13 @@ function FeaturedPanel({ e }: { e: EventSummary }) {
         </Link>
       </h1>
       {e.location && <p className="relative mt-3 text-sm text-muted">{e.location}</p>}
+      {upcoming && (
+        <div className="relative mt-4 text-xs text-muted">
+          {schedule ? (
+            <p><span className="font-semibold text-text">Início: {brtTime(schedule.eventStartUtc)}</span> · Card principal: {brtTime(schedule.mainCardStartUtc)} (Brasília) <a className="underline underline-offset-2 hover:text-text" href={schedule.source} target="_blank" rel="noreferrer">Fonte: UFC</a></p>
+          ) : <p>Horário oficial ainda não disponível na base.</p>}
+        </div>
+      )}
 
       {main && (
         <>
@@ -101,6 +110,7 @@ function FeaturedPanel({ e }: { e: EventSummary }) {
             {main.title_fight && ", disputa de cinturão"}
             {e.bout_count > 1 && <span className="num">. {e.bout_count} lutas no card</span>}
           </p>
+          {schedule && e.bout_count > 0 && <p className="mt-2 text-xs text-muted">Principal prevista: <span className="num font-semibold text-text">{estimatedFightWindow(schedule, 0, e.bout_count)}</span> (Brasília) · estimativa, sujeita a mudanças.</p>}
           {main.result && (
             <p className="mt-1 text-sm font-medium">
               {main.result.winner_id === main.a_id ? main.a_name : main.result.winner_id === main.b_id ? main.b_name : "Sem vencedor"}
@@ -153,9 +163,7 @@ function UpcomingList({ events }: { events: EventSummary[] }) {
                   </span>
                   <span className="min-w-0 flex-1">
                     <span className="block truncate text-sm font-medium">{e.name}</span>
-                    <span className="block truncate text-xs text-muted">
-                      {e.main ? `${e.main.a_name} vs ${e.main.b_name}` : "Card a definir"}
-                    </span>
+                    <UpcomingSecondary e={e} />
                   </span>
                   <Icon name="chevronRight" size={16} className="shrink-0 text-faint transition-transform group-hover:translate-x-0.5" />
                 </Link>
@@ -169,6 +177,18 @@ function UpcomingList({ events }: { events: EventSummary[] }) {
       )}
     </section>
   );
+}
+
+function UpcomingSecondary({ e }: { e: EventSummary }) {
+  const detail = useData(() => api.event(e.id), `sidebar-event-${e.id}`);
+  if (detail.status !== "ready") {
+    return <span className="block truncate text-xs text-muted">{detail.status === "loading" ? "Consultando card…" : "Card a confirmar"}</span>;
+  }
+  const coMain = detail.data.bouts[1];
+  if (!coMain?.a_name || !coMain.b_name || detail.data.bouts.length < 2) {
+    return <span className="block truncate text-xs text-muted">Co-main a confirmar</span>;
+  }
+  return <span className="block truncate text-xs text-muted">Co-main: {coMain.a_name} vs {coMain.b_name}</span>;
 }
 
 function FeaturedCard({ summary, recent }: { summary: EventSummary; recent: EventSummary[] }) {
@@ -189,6 +209,7 @@ function FeaturedCard({ summary, recent }: { summary: EventSummary; recent: Even
 }
 
 function EventCard({ event }: { event: FightEvent }) {
+  const schedule = event.status === "upcoming" ? eventSchedule(event.name, event.date) : null;
   return (
     <section aria-labelledby="card" className="scroll-mt-24">
       <SectionHeader
@@ -201,9 +222,15 @@ function EventCard({ event }: { event: FightEvent }) {
         }
         action={<TextLink to={`/eventos/${event.id}`}>Página do evento</TextLink>}
       />
+      {schedule && (
+        <p className="mb-4 text-xs text-muted">Horários de Brasília. Início oficial: {brtTime(schedule.eventStartUtc)} · card principal: {brtTime(schedule.mainCardStartUtc)}. Janelas abaixo são <strong>estimativas</strong> de 25–40 min por luta, não horários confirmados.</p>
+      )}
       <ol className="border-t border-line">
         {event.bouts.map((b, i) => (
-          <BoutRow key={b.id} bout={b} label={i === 0 ? "Luta principal" : undefined} defaultOpen={i === 0} />
+          <li key={b.id}>
+            {schedule && <p className="pt-3 text-xs text-muted">Previsão da luta: <span className="num font-semibold text-text">{estimatedFightWindow(schedule, i, event.bouts.length)}</span> (Brasília)</p>}
+            <BoutRow bout={b} label={i === 0 ? "Luta principal" : i === 1 ? "Co-main event" : undefined} defaultOpen={i === 0} />
+          </li>
         ))}
       </ol>
     </section>
