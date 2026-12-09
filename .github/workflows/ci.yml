@@ -41,8 +41,8 @@ jobs:
         run: node --test scripts/build-data-lab.check.mjs
       - name: Testar laboratório offline de fontes Live
         run: node --test ../../scripts/live-source-lab.test.mjs
-      - name: Testar autenticação opcional sem segredos reais
-        run: node --test auth/logic.check.mjs
+      - name: Testar configuração pública de autenticação sem chaves reais
+        run: node --test functions/api/auth/config.check.mjs
       - name: Auditoria de dependências (produção)
         run: npm audit --omit=dev --audit-level=high
       - name: Build de produção sem dados de demonstração

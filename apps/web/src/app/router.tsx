@@ -33,6 +33,7 @@ export const router = createBrowserRouter([
       { path: "eventos/:id", element: s(<EventPage />) },
       { path: "metodologia", element: s(<MethodologyPage />) },
       { path: "entrar", element: s(<LoginPage />) },
+      { path: "cadastro", element: s(<LoginPage />) },
       { path: "*", element: <NotFoundPage /> },
     ],
   },
