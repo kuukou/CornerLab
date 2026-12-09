@@ -17,9 +17,10 @@
     "node": ">=22"
   },
   "dependencies": {
+    "@firebase/app": "0.16.7",
+    "@firebase/auth": "1.13.11",
     "@fontsource-variable/archivo": "5.3.0",
     "echarts": "6.1.0",
-    "firebase": "13.4.0",
     "react": "19.3.1",
     "react-dom": "19.3.1",
     "react-router": "7.18.7",
