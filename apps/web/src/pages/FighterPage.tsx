@@ -55,8 +55,8 @@ function Profile({ f }: { f: FighterProfile }) {
 
   return (
     <article>
-      <header className="border-b border-line-soft">
-        <div className="container-page pb-10 pt-12">
+      <header className="corner-hero relative overflow-hidden border-b border-line-soft">
+        <div className="container-page relative pb-10 pt-12">
           <nav aria-label="Trilha" className="mb-6 text-sm text-faint">
             <Link to="/lutadores" className="hover:text-text">
               Lutadores
@@ -64,7 +64,7 @@ function Profile({ f }: { f: FighterProfile }) {
             <span className="mx-2" aria-hidden="true">/</span>
             <span className="text-muted">{f.name}</span>
           </nav>
-          <div className="flex flex-wrap items-end justify-between gap-8">
+          <div className="corner-reveal flex flex-wrap items-end justify-between gap-8">
             <div className="flex min-w-0 flex-1 items-center gap-5">
               <FighterPhoto id={f.id} name={f.name} size="profile" eager />
               <div className="min-w-0">
