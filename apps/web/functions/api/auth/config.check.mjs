@@ -1,5 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
+import { readFileSync } from "node:fs";
 import { onRequestGet } from "./config.js";
 
 const env = {
@@ -27,4 +28,22 @@ test("only publicly usable Firebase web identifiers are exposed", async () => {
   assert.equal(data.firebaseConfig.projectId, "corner-lab-ca2ae");
   assert.deepEqual(Object.keys(data.firebaseConfig).sort(), ["apiKey", "appId", "authDomain", "projectId"]);
   for (const value of Object.values(env).slice(1)) assert.equal(JSON.stringify(data).includes(value), false);
+});
+
+test("HTML meta CSP and Cloudflare HTTP CSP allow the same Firebase endpoints", () => {
+  const html = readFileSync(new URL("../../../index.html", import.meta.url), "utf8");
+  const headers = readFileSync(new URL("../../../public/_headers", import.meta.url), "utf8");
+  const htmlCsp = html.match(/<meta http-equiv="Content-Security-Policy" content="([^"]+)"/)?.[1];
+  const headerCsp = headers.match(/^  Content-Security-Policy: (.+)$/m)?.[1];
+  assert.ok(htmlCsp, "HTML meta CSP missing");
+  assert.ok(headerCsp, "Cloudflare CSP missing");
+  const comparable = headerCsp.replace("; frame-ancestors 'none'", "");
+  assert.equal(htmlCsp, comparable, "A CSP do HTML pode bloquear domínios mesmo que o servidor permita");
+  for (const endpoint of [
+    "https://identitytoolkit.googleapis.com",
+    "https://securetoken.googleapis.com",
+    "https://www.googleapis.com",
+  ]) {
+    assert.ok(htmlCsp.includes(endpoint), "Firebase endpoint not allowed: " + endpoint);
+  }
 });
