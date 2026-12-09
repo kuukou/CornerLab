@@ -1,0 +1,29 @@
+name: ESPN UFC source probe (manual)
+
+# Isolated diagnostics only. Does not publish ESPN data or switch on Live.
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: espn-ufc-source-probe
+  cancel-in-progress: false
+
+jobs:
+  probe:
+    name: Diagnose unofficial ESPN source
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
+        with:
+          python-version: "3.12"
+      - name: Validate offline parser
+        run: python -m unittest discover -s scripts -p 'test_probe_espn.py' -v
+      - name: One-shot endpoint inspection
+        run: python scripts/probe_espn.py | tee "$GITHUB_STEP_SUMMARY"
