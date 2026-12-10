@@ -10,6 +10,7 @@ import { FighterPicker } from "@/components/fighter/FighterPicker";
 import { FighterPhoto } from "@/components/fighter/FighterPhoto";
 import { FightIntelligence } from "@/components/fight/FightIntelligence";
 import { PremiumComparison } from "@/components/fight/PremiumComparison";
+import { FighterEvolutionCompare } from "@/components/fighter/FighterEvolutionCompare";
 import { ChanceButton } from "@/components/fight/ChanceButton";
 import { CompareOpposition } from "@/components/fight/CompareOpposition";
 import { EChart, baseAxis, baseTooltip } from "@/components/charts/EChart";
@@ -92,6 +93,7 @@ function Comparison({ aId, bId }: { aId: string; bId: string }) {
       <PremiumComparison key={`${a.id}-${b.id}`} a={a} b={b} />
       <ChanceButton key={`${a.id}-${b.id}`} a={a} b={b} />
       <FightIntelligence a={a} b={b} />
+      <FighterEvolutionCompare a={a} b={b} />
       <CompareOpposition a={a} b={b} />
       <div className="mt-16 grid gap-16 lg:grid-cols-[minmax(0,3fr)_minmax(0,2fr)]">
         <section aria-labelledby="medidas">
