@@ -28,10 +28,21 @@ class ApiSportsMmaLabTests(unittest.TestCase):
             with self.subTest(bad=bad), self.assertRaises(ValueError):
                 inspect(bad)
         payload = {"response": [{"id": 1, "status": "FT"}, {"id": 1, "status": "NS"}]}
-        with self.assertRaisesRegex(ValueError, "Duplicate"):
+        with self.assertRaisesRegex(ValueError, "duplicate_fight_id"):
             inspect(payload)
         with self.assertRaises(ValueError):
             inspect({"response": [{"id": i + 1} for i in range(201)]})
+
+    def test_provider_error_category_never_exposes_vendor_message(self):
+        private_message = "private-account-identifier-and-token"
+        with redirect_stderr(io.StringIO()) as stderr:
+            with patch("api_sports_mma_lab.OFFLINE_FIXTURE") as fixture:
+                fixture.read_text.return_value = json.dumps({
+                    "errors": {"token": private_message}, "response": [],
+                })
+                self.assertEqual(main([]), 1)
+        self.assertIn("provider_reported_errors", stderr.getvalue())
+        self.assertNotIn(private_message, stderr.getvalue())
 
     def test_unknown_values_are_not_assumed_to_be_live(self):
         report = inspect({"response": [

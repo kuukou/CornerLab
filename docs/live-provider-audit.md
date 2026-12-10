@@ -90,3 +90,10 @@ No GitHub, também é possível abrir **Actions → API-Sports MMA private compa
 **Orçamento:** limite grátis anunciado de 100 chamadas/dia, diagnóstico restrito a **uma chamada por execução manual**. Não existe agendamento ou coleta contínua neste PR. Para transporte frequente, o sistema precisaria de um backend centralizado, cache, limites globais e uma licença adequada; agendadores GitHub Actions não são um substituto confiável de streaming.
 
 **Estado de produção:** `apps/web/public/live/status.json` continua exatamente `disabled`. Nenhuma das saídas do laboratório pode ser aplicada automaticamente a essa rota.
+
+
+### Diagnóstico de falhas sem exposição de dados (ajuste posterior)
+
+Uma consulta privada em 10/12/2026 reconheceu o segredo `APISPORTS_MMA_KEY` (a etapa de validação da presença do segredo passou), mas falhou na interpretação da resposta com `ValueError`. A mensagem original foi deliberadamente omitida; **não é possível afirmar apenas desse log se houve erro de credencial, cota, parâmetro ou contrato de dados**. A chamada pode ter consumido uma unidade de cota.
+
+O laboratório agora fornece categorias locais estáveis em caso de erro de contrato, como `provider_reported_errors`, `invalid_response_envelope`, `duplicate_fight_id`, `oversized_response_bytes` e `unexpected_content_type`, sem expor detalhes retornados pelo provedor, identificadores pessoais ou a chave. Esse código é apenas diagnóstico e não ativa Live. Uma nova execução privada precisa de autorização explícita e consome no máximo outra consulta.

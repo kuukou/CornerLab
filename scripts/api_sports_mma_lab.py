@@ -31,6 +31,14 @@ LIVE_STATUS = {"IN", "PF", "LIVE", "EOR", "WO"}
 OFFLINE_FIXTURE = Path(__file__).resolve().parent / "fixtures" / "api_sports_mma_sample.json"
 
 
+class ProviderDiagnosticError(ValueError):
+    """Safe, fixed-category failure; never format provider response or secrets."""
+
+    def __init__(self, category: str):
+        super().__init__(category)
+        self.category = category
+
+
 def _status(value: Any) -> str | None:
     if isinstance(value, dict):
         value = value.get("short")
@@ -44,11 +52,14 @@ def inspect(payload: Any) -> dict[str, Any]:
     infer winners, claim round statistics or publish raw data.
     """
     if not isinstance(payload, dict) or not isinstance(payload.get("response"), list):
-        raise ValueError("API-Sports envelope missing response array")
+        raise ProviderDiagnosticError("invalid_response_envelope")
     if len(payload["response"]) > MAX_RECORDS:
-        raise ValueError("Provider response exceeds guarded inspection size")
-    if payload.get("errors") not in ({}, [], None):
-        raise ValueError("Provider returned errors; cannot trust this sample")
+        raise ProviderDiagnosticError("oversized_record_count")
+    errors = payload.get("errors")
+    if errors not in ({}, [], None):
+        # Error content may include identifiers or account data; never print it.
+        # The category is enough to distinguish a vendor-side rejection.
+        raise ProviderDiagnosticError("provider_reported_errors")
     statuses: Counter[str] = Counter()
     valid_ids: set[int] = set()
     unknown_status = 0
@@ -62,7 +73,7 @@ def inspect(payload: Any) -> dict[str, Any]:
             malformed += 1
             continue
         if fight_id in valid_ids:
-            raise ValueError("Duplicate provider fight ID")
+            raise ProviderDiagnosticError("duplicate_fight_id")
         valid_ids.add(fight_id)
         status = _status(item.get("status"))
         if status is None:
@@ -110,15 +121,15 @@ def probe_once(day: date, key: str, *, acknowledge: bool, approved: bool) -> dic
     opener = urllib.request.build_opener(NoRedirect)
     with opener.open(request, timeout=12) as response:
         if response.status != 200:
-            raise ValueError("Provider returned non-200")
+            raise ProviderDiagnosticError("unexpected_http_status")
         if "json" not in response.headers.get("Content-Type", "").lower():
-            raise ValueError("Provider returned non-JSON")
+            raise ProviderDiagnosticError("unexpected_content_type")
         remaining = response.headers.get("x-ratelimit-requests-remaining")
         if remaining is not None and (not remaining.isdigit() or int(remaining) < 0):
-            raise ValueError("Invalid quota header")
+            raise ProviderDiagnosticError("invalid_quota_header")
         raw = response.read(MAX_BYTES + 1)
         if len(raw) > MAX_BYTES:
-            raise ValueError("Provider response too large")
+            raise ProviderDiagnosticError("oversized_response_bytes")
         result = inspect(json.loads(raw))
         # Do not expose original response, provider IDs, identities or credentials.
         result["quota_remaining_reported"] = int(remaining) if remaining else None
@@ -149,7 +160,8 @@ def main(argv: list[str] | None = None) -> int:
     except (OSError, ValueError, TypeError, PermissionError, urllib.error.URLError,
             json.JSONDecodeError) as exc:
         # Exception strings from HTTP libraries may contain URL, but never secret header.
-        print("API-Sports diagnostic failed safely: " + type(exc).__name__, file=sys.stderr)
+        category = exc.category if isinstance(exc, ProviderDiagnosticError) else type(exc).__name__
+        print("API-Sports diagnostic failed safely: " + category, file=sys.stderr)
         return 1
 
 
