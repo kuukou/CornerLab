@@ -26,6 +26,7 @@ export function RoundBreakdown({ fights }: { fights: FightLine[] }) {
     { key: "knockdowns", against: "knockdowns_against", label: "Knockdowns" },
     { key: "submissions", against: "submissions_against", label: "Tentativas de finalização" },
   ];
+  const rows = [...(selected.rounds ?? [])].sort((a, b) => a.round - b.round);
   return (
     <section id="rounds" className="scroll-mt-24">
       <SectionHeader
@@ -35,7 +36,7 @@ export function RoundBreakdown({ fights }: { fights: FightLine[] }) {
       <label className="mb-5 block max-w-lg">
         <span className="mb-1 block text-xs font-medium text-muted">Confronto</span>
         <select
-          className="h-10 w-full rounded-sm border border-line bg-surface px-3 text-sm"
+          className="min-h-12 w-full min-w-0 rounded-xl border border-line bg-surface px-3 text-sm font-medium focus:border-accent"
           value={selected.fight_id}
           onChange={(e) => choose(e.target.value)}
           aria-label="Selecionar confronto para visualizar os rounds"
@@ -47,7 +48,27 @@ export function RoundBreakdown({ fights }: { fights: FightLine[] }) {
           ))}
         </select>
       </label>
-      <div className="overflow-x-auto">
+      <ol className="grid gap-3 sm:grid-cols-2 lg:hidden" aria-label="Estatísticas por round em cartões">
+        {rows.map((round) => (
+          <li key={round.round} className="corner-enter corner-surface min-w-0 rounded-2xl border border-line p-4">
+            <div className="flex flex-wrap items-center justify-between gap-2">
+              <h3 className="text-sm font-extrabold">Round {round.round}</h3>
+              <span className="text-2xs text-faint">Atleta / adversário</span>
+            </div>
+            <dl className="mt-3 grid grid-cols-2 gap-x-4 gap-y-3 border-t border-line-soft pt-3">
+              {defs.map((d) => (
+                <div key={d.key} className="min-w-0">
+                  <dt className="text-xs leading-snug text-muted">{d.label}</dt>
+                  <dd className="num mt-1 text-sm font-semibold text-text">
+                    {fmt.int(round[d.key])}<span className="text-faint"> / {fmt.int(round[d.against])}</span>
+                  </dd>
+                </div>
+              ))}
+            </dl>
+          </li>
+        ))}
+      </ol>
+      <div className="hidden overflow-x-auto lg:block">
         <table className="w-full min-w-[36rem] text-sm">
           <caption className="sr-only">Estatísticas históricas por round contra {selected.opponent_name}</caption>
           <thead>
@@ -57,7 +78,7 @@ export function RoundBreakdown({ fights }: { fights: FightLine[] }) {
             </tr>
           </thead>
           <tbody>
-            {[...(selected.rounds ?? [])].sort((a, b) => a.round - b.round).map((round) => (
+            {rows.map((round) => (
               <tr key={round.round} className="border-b border-line-soft">
                 <th scope="row" className="py-3 pr-4 text-left font-semibold num">R{round.round}</th>
                 {defs.map((d) => (
