@@ -1,4 +1,4 @@
-import { useMemo } from "react";
+import { useMemo, useState } from "react";
 import { Link, useSearchParams } from "react-router";
 import { api } from "@/data/api";
 import type { FightLine, FighterProfile, FighterSummary } from "@/data/schema";
@@ -42,34 +42,50 @@ export function ComparePage() {
     setParams(next, { replace: true });
   };
 
+  const selectedPair = !!aId && !!bId && aId !== bId;
+  const picker = (
+    <div className="grid items-end gap-4 py-5 md:grid-cols-[1fr_auto_1fr]">
+      <FighterPicker fighters={index.data} value={aId ? (byId.get(aId) ?? null) : null} onChange={(f) => set("a", f)} side="a" label="Lutador A" />
+      <button type="button" onClick={swap} disabled={!aId && !bId}
+        className="mx-auto inline-flex size-12 items-center justify-center rounded-xl border border-line bg-surface text-muted transition-colors hover:border-accent/40 hover:text-text disabled:opacity-40"
+        aria-label="Inverter lados">
+        <Icon name="swap" />
+      </button>
+      <FighterPicker fighters={index.data} value={bId ? (byId.get(bId) ?? null) : null} onChange={(f) => set("b", f)} side="b" label="Lutador B" />
+    </div>
+  );
+
   return (
-    <div className="container-page pt-12">
-      <h1 className="corner-title text-[clamp(2.5rem,5vw,3.8rem)] font-extrabold">Comparar lutadores</h1>
-      <p className="mt-2 text-muted measure">
-        Escolha dois atletas para ver medidas, médias de carreira e histórico lado a lado. Vermelho e azul indicam o
-        lado da comparação, não o corner oficial.
-      </p>
-
-      <div className="mt-10 grid items-end gap-4 md:grid-cols-[1fr_auto_1fr]">
-        <FighterPicker fighters={index.data} value={aId ? (byId.get(aId) ?? null) : null} onChange={(f) => set("a", f)} side="a" label="Lutador A" />
-        <button
-          type="button"
-          onClick={swap}
-          disabled={!aId && !bId}
-          className="mx-auto inline-flex size-12 items-center justify-center rounded-sm text-muted transition-colors hover:bg-hover hover:text-text disabled:opacity-40"
-          aria-label="Inverter lados"
-        >
-          <Icon name="swap" />
-        </button>
-        <FighterPicker fighters={index.data} value={bId ? (byId.get(bId) ?? null) : null} onChange={(f) => set("b", f)} side="b" label="Lutador B" />
+    <div className="container-page pt-7 sm:pt-10">
+      <div className="flex flex-wrap items-center gap-3">
+        <p className="corner-eyebrow text-accent">CornerLab / Fight IQ</p>
+        <span className="h-px w-8 bg-line" aria-hidden="true" />
+        <p className="text-xs font-semibold uppercase tracking-wide text-muted">Inteligência de confronto</p>
       </div>
-
-      {aId && bId && aId !== bId ? (
-        <Comparison aId={aId} bId={bId} />
+      <h1 className="corner-title mt-3 text-[clamp(2.2rem,5vw,4rem)] font-black leading-[1.05]">O confronto, por dentro.</h1>
+      <p className="mt-3 max-w-2xl text-sm leading-relaxed text-muted">
+        Duas trajetórias, dados verificados e leitura objetiva. Explore só o que importa, sem números inventados.
+      </p>
+      {selectedPair ? (
+        <details className="group mt-5 rounded-xl border border-line-soft bg-surface/50 px-4">
+          <summary className="flex min-h-12 cursor-pointer list-none items-center justify-between gap-2 text-sm font-semibold text-muted hover:text-text [&::-webkit-details-marker]:hidden">
+            Alterar os atletas do confronto
+            <Icon name="chevronDown" size={16} className="transition-transform group-open:rotate-180" />
+          </summary>
+          <div className="border-t border-line-soft">{picker}</div>
+        </details>
       ) : (
-        <div className="mt-14">
-          <EmptyState icon="swap" title={aId && aId === bId ? "Escolha dois lutadores diferentes" : "Escolha os dois lados"}>
-            Você também pode abrir uma comparação direto do card de um evento.
+        <div className="mt-7 rounded-2xl border border-line bg-surface px-4 sm:px-6">
+          <p className="pt-5 text-sm font-semibold">Escolha dois atletas para começar</p>
+          {picker}
+        </div>
+      )}
+      {selectedPair ? (
+        <Comparison key={aId + "-" + bId} aId={aId!} bId={bId!} />
+      ) : (
+        <div className="mt-8">
+          <EmptyState icon="swap" title={aId && aId === bId ? "Escolha dois lutadores diferentes" : "O próximo duelo começa aqui"}>
+            Também é possível acessar a análise completa diretamente do card de qualquer evento.
           </EmptyState>
         </div>
       )}
@@ -77,67 +93,117 @@ export function ComparePage() {
   );
 }
 
+type ComparisonTab = "overview" | "numbers" | "trajectory";
+
 function Comparison({ aId, bId }: { aId: string; bId: string }) {
-  const pair = useData(() => Promise.all([api.fighter(aId), api.fighter(bId)]), `${aId}-${bId}`);
-  if (pair.status === "loading") return <div className="mt-14 h-96 skeleton rounded-md" />;
+  const [active, setActive] = useState<ComparisonTab>("overview");
+  const pair = useData(() => Promise.all([api.fighter(aId), api.fighter(bId)]), aId + "-" + bId);
+  if (pair.status === "loading") return <div className="mt-8 h-96 skeleton rounded-2xl" />;
   if (pair.status === "error")
-    return (
-      <div className="mt-14">
-        <EmptyState title="Perfil indisponível">Um dos perfis não está no snapshot publicado.</EmptyState>
-      </div>
-    );
+    return <div className="mt-8"><EmptyState title="Perfil indisponível">Um dos perfis não está no snapshot publicado.</EmptyState></div>;
   const [a, b] = pair.data;
   return (
     <>
-      <Summary a={a} b={b} />
-      <PremiumComparison key={`${a.id}-${b.id}`} a={a} b={b} />
-      <ChanceButton key={`${a.id}-${b.id}`} a={a} b={b} />
-      <FightIntelligence a={a} b={b} />
-      <FighterEvolutionCompare a={a} b={b} />
-      <CompareOpposition a={a} b={b} />
-      <div className="mt-16 grid gap-16 lg:grid-cols-[minmax(0,3fr)_minmax(0,2fr)]">
-        <section aria-labelledby="medidas">
-          <SectionHeader id="medidas" title="Lado a lado" description="Medidas oficiais e médias de carreira no UFC. A barra sólida marca quem leva vantagem na métrica." />
-          <MatchupTape a={a} b={b} />
-        </section>
-        <div className="grid content-start gap-16">
-          <Edges a={a} b={b} />
-          <Recent a={a} b={b} />
-        </div>
+      <Summary a={a} b={b} active={active} onChange={setActive} />
+      <div key={active} id="fight-iq-panel" role="tabpanel" aria-labelledby={"fight-iq-tab-" + active} className="animate-expand pt-2">
+        {active === "overview" && (
+          <div className="mx-auto max-w-5xl">
+            <div className="mt-7 flex flex-wrap items-end justify-between gap-3">
+              <div>
+                <p className="corner-eyebrow text-accent">01 / Panorama</p>
+                <h2 className="corner-title mt-1 text-2xl font-black sm:text-3xl">O que os dados revelam</h2>
+              </div>
+              <p className="max-w-sm text-xs text-muted">Leitura descritiva, sem previsão de resultado ou garantia de vitória.</p>
+            </div>
+            <ChanceButton a={a} b={b} />
+            <FightIntelligence a={a} b={b} variant="compact" />
+          </div>
+        )}
+        {active === "numbers" && (
+          <div className="mx-auto max-w-5xl">
+            <PremiumComparison a={a} b={b} />
+            <section aria-labelledby="medidas" className="mt-12">
+              <SectionHeader id="medidas" title="Médias lado a lado" description="Indicadores históricos do UFC com cobertura explícita." />
+              <MatchupTape a={a} b={b} />
+            </section>
+            <div className="mt-12"><Edges a={a} b={b} /></div>
+            <Probabilities />
+          </div>
+        )}
+        {active === "trajectory" && (
+          <div className="mx-auto max-w-5xl">
+            <FighterEvolutionCompare a={a} b={b} />
+            <CompareOpposition a={a} b={b} />
+            <Recent a={a} b={b} />
+            <VolumeChart a={a} b={b} />
+          </div>
+        )}
       </div>
-      <VolumeChart a={a} b={b} />
-      <Probabilities />
     </>
   );
 }
 
 function SummarySide({ f, side }: { f: FighterProfile; side: "a" | "b" }) {
   return (
-    <div className={`min-w-0 ${side === "b" ? "text-right" : ""}`}>
-      <div className={`mb-4 flex ${side === "b" ? "justify-end" : ""}`}>
-        <FighterPhoto id={f.id} name={f.name} size="profile" />
+    <div className={"min-w-0 " + (side === "b" ? "text-right" : "")}>
+      <div className={"mb-4 flex " + (side === "b" ? "justify-end" : "")}>
+        <FighterPhoto id={f.id} name={f.name} size="poster" />
       </div>
-      <span className={`mb-4 block h-1 w-12 ${side === "a" ? "bg-side-a" : "ml-auto bg-side-b"}`} />
-      <Link to={`/lutadores/${f.id}`} className="corner-title block max-w-full break-normal text-[clamp(1.2rem,4.5vw,2rem)] font-extrabold leading-tight [overflow-wrap:normal] hover:underline sm:text-[clamp(1.8rem,3.5vw,3rem)]">
+      <span className={"mb-3 block h-1 w-10 " + (side === "a" ? "bg-side-a" : "ml-auto bg-side-b")} />
+      <Link to={"/lutadores/" + f.id} className="corner-title block max-w-full break-words text-[clamp(1rem,3.7vw,2.25rem)] font-black leading-[1.1] hover:text-accent sm:text-[clamp(1.6rem,3.5vw,2.6rem)]">
         {f.name}
       </Link>
-      <p className="mt-1 text-sm text-muted num">
-        {fmt.record(f.record)}
-        <span className="mx-2 text-faint">/</span>
-        {weightClass(f.weight_class)}
-      </p>
-      <div className={`mt-3 flex ${side === "b" ? "justify-end" : ""}`}>
+      <p className="mt-2 text-xs text-muted num sm:text-sm">{fmt.record(f.record)} · {weightClass(f.weight_class)}</p>
+      <div className={"mt-3 flex " + (side === "b" ? "justify-end" : "")}>
         <FormStrip form={f.derived.recent_form} size="sm" />
       </div>
     </div>
   );
 }
 
-function Summary({ a, b }: { a: FighterProfile; b: FighterProfile }) {
+const comparisonTabs: { key: ComparisonTab; label: string; note: string }[] = [
+  { key: "overview", label: "Panorama", note: "Leitura rápida" },
+  { key: "numbers", label: "Raio-X completo", note: "Todos os indicadores" },
+  { key: "trajectory", label: "Evolução", note: "Histórico e momento" },
+];
+
+function Summary({ a, b, active, onChange }: {
+  a: FighterProfile;
+  b: FighterProfile;
+  active: ComparisonTab;
+  onChange: (tab: ComparisonTab) => void;
+}) {
   return (
-    <section aria-label="Resumo" className="mt-14 grid grid-cols-2 gap-3 border-b border-line-soft pb-10 sm:gap-6">
-      <SummarySide f={a} side="a" />
-      <SummarySide f={b} side="b" />
+    <section aria-label="Resumo do duelo" className="corner-hero relative mt-7 overflow-hidden rounded-3xl border border-line px-4 pb-5 pt-6 sm:px-9 sm:pb-9 sm:pt-8">
+      <div className="relative">
+        <div className="flex flex-wrap items-center justify-between gap-2">
+          <p className="corner-eyebrow text-accent">Matchup / Fight IQ</p>
+          <span className="text-xs font-medium text-muted">Comparação de carreira · UFC</span>
+        </div>
+        <div className="mt-7 grid min-w-0 grid-cols-[minmax(0,1fr)_auto_minmax(0,1fr)] items-center gap-2 sm:gap-6">
+          <SummarySide f={a} side="a" />
+          <span className="rounded-full border border-accent/35 bg-bg/90 px-2.5 py-2 text-xs font-black uppercase text-accent sm:px-4 sm:py-3 sm:text-base" aria-hidden="true">VS</span>
+          <SummarySide f={b} side="b" />
+        </div>
+        <div className="mt-7 border-t border-line-soft pt-5">
+          <p className="mb-3 text-xs font-semibold uppercase tracking-widest text-muted">Explore a análise</p>
+          <div role="tablist" aria-label="Visões da análise" className="grid grid-cols-1 gap-2 sm:grid-cols-3">
+            {comparisonTabs.map((tab, index) => (
+              <button key={tab.key} id={"fight-iq-tab-" + tab.key} role="tab" type="button"
+                aria-controls="fight-iq-panel" aria-selected={active === tab.key}
+                onClick={() => onChange(tab.key)}
+                className={"press flex min-h-14 items-center justify-between gap-3 rounded-xl border px-4 py-3 text-left transition-colors " +
+                  (active === tab.key ? "border-accent bg-accent text-on-accent" : "border-line bg-bg/60 text-text hover:border-accent/50 hover:bg-raised")}>
+                <span className="min-w-0">
+                  <span className="block text-sm font-extrabold">{tab.label}</span>
+                  <span className={"mt-0.5 block text-xs " + (active === tab.key ? "text-on-accent/80" : "text-muted")}>{tab.note}</span>
+                </span>
+                <span className="text-xs font-black opacity-60 num">0{index + 1}</span>
+              </button>
+            ))}
+          </div>
+        </div>
+      </div>
     </section>
   );
 }
