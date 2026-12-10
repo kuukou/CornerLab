@@ -94,7 +94,6 @@ export function Header() {
           ))}
         </nav>
         <div className="flex items-center gap-1.5">
-          <Link to="/minha-conta" className="press inline-flex size-11 items-center justify-center rounded-xl border border-line text-accent sm:hidden" aria-label="Meu Corner e configurações"><Icon name="user" size={19} /></Link>
           <Link
             to="/minha-conta"
             className="corner-interactive-surface group relative hidden min-h-11 items-center gap-2 rounded-xl border border-line px-3.5 text-sm font-semibold text-text hover:bg-hover sm:inline-flex"
@@ -141,6 +140,18 @@ export function Header() {
                 </NavLink>
               </li>
             ))}
+            <li className="border-t border-line-soft pt-2 sm:hidden">
+              <NavLink
+                to="/minha-conta"
+                className={({ isActive }) =>
+                  "press flex min-h-12 items-center gap-3 rounded-xl border-l-2 px-4 text-sm font-semibold transition-colors " +
+                  (isActive ? "border-accent bg-accent/10 text-text" : "border-transparent text-muted hover:bg-hover hover:text-text")
+                }
+              >
+                <Icon name="user" size={18} className="shrink-0 text-accent" />
+                Meu Corner
+              </NavLink>
+            </li>
           </ul>
         </nav>
       )}
