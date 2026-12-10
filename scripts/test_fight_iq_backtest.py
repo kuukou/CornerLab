@@ -7,6 +7,11 @@ from __future__ import annotations
 import sqlite3
 import unittest
 
+from fight_iq_discrimination import (
+    FEATURE_KEYS, distribution_summary, fit_logistic, fitted_probability,
+    pre_fight_features, select_validated_candidate,
+)
+
 from fight_iq_backtest import (
     FighterHistory, candidates_from_db, cluster_bootstrap_brier_delta,
     elo_expected, evaluate, fit_platt, metric_summary,
@@ -201,6 +206,54 @@ class TemporalBacktestTest(unittest.TestCase):
         self.assertEqual(report["confidence_intervals"]["raw_minus_elo"]["replications"], 1000)
         self.assertGreater(report["confidence_intervals"]["raw_minus_elo"]["delta_brier"], 0)
         self.assertFalse(report["production_probability_approved"])
+
+    def test_metric_features_preserve_opposite_direction_and_missingness(self):
+        a, b = FighterHistory(), FighterHistory()
+        for _ in range(5):
+            a.add("win", 900, {"sig_l": 32, "sig_a": 48, "td_l": 2, "td_a": 4, "sub_att": 1},
+                  {"sig_l": 20, "sig_a": 43, "td_l": 1, "td_a": 3, "sub_att": 0})
+            b.add("loss", 900, {"sig_l": 20, "sig_a": 43, "td_l": 1, "td_a": 3, "sub_att": 0},
+                  {"sig_l": 32, "sig_a": 48, "td_l": 2, "td_a": 4, "sub_att": 1})
+        from fight_iq_backtest import WEIGHTS
+        ab = pre_fight_features(a, b, WEIGHTS)
+        ba = pre_fight_features(b, a, WEIGHTS)
+        self.assertEqual(len(ab), len(FEATURE_KEYS))
+        self.assertEqual(ab, [-v for v in ba])
+        self.assertGreater(ab[1], 0)  # lower strikes absorbed => positive advantage
+        self.assertEqual(pre_fight_features(FighterHistory(), FighterHistory(), WEIGHTS),
+                         [0] * len(FEATURE_KEYS))
+
+    def test_learned_candidate_trains_only_past_rows_and_is_order_antisymmetric(self):
+        training = [
+            {"features": [(.8 if i % 2 else -.8), *([0.] * 7)],
+             "elo": .5, "won": i % 2}
+            for i in range(200)
+        ]
+        coeffs = fit_logistic(training)
+        self.assertIsNotNone(coeffs)
+        a = {"features": [.8, *([0.] * 7)], "elo": .5}
+        b = {"features": [-.8, *([0.] * 7)], "elo": .5}
+        self.assertGreater(fitted_probability(a, coeffs), .5)
+        self.assertAlmostEqual(fitted_probability(a, coeffs) +
+                               fitted_probability(b, coeffs), 1., places=10)
+        self.assertIsNone(fit_logistic(training[:3]))
+        self.assertIsNone(fit_logistic([{"features": [0.] * 8, "won": 1}] * 120))
+
+    def test_distribution_exposes_compression_not_success_claims(self):
+        diagnostic = distribution_summary([.48, .5, .51, .6, .61])
+        self.assertEqual(diagnostic["outside_40_to_60"], 1)
+        self.assertEqual(diagnostic["share_40_to_60"], .8)
+        self.assertIsNone(distribution_summary([]))
+
+    def test_candidate_selection_requires_consistent_years_and_ci(self):
+        years = [{"learned_stats": {"n": 40, "brier": .22, "log_loss": .64},
+                  "platt": {"n": 40, "brier": .24, "log_loss": .67}} for _ in range(3)]
+        report = {"folds": years,
+                  "confidence_intervals": {"learned_stats_minus_platt": {"ci95": [-.03, -.01]}}}
+        self.assertTrue(select_validated_candidate(report)["passes_research_gate"])
+        report["folds"][1]["learned_stats"]["brier"] = .26
+        self.assertFalse(select_validated_candidate(report)["passes_research_gate"])
+        self.assertFalse(select_validated_candidate({})["production_probability_approved"])
 
     def test_reliability_and_training_not_fabricated(self):
         self.assertIsNone(metric_summary([]))
