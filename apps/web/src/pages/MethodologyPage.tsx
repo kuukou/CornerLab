@@ -116,7 +116,7 @@ export function MethodologyPage() {
           Probabilidades e simulações
         </h2>
         <p className="mt-3 leading-relaxed text-muted">
-          O botão “Simular chances” calcula, somente após um clique, um índice heurístico relativo de métricas de carreira (cinco lutas no UFC por atleta e cinco métricas disponíveis, no mínimo). Os percentuais somam 100%, mas não são uma probabilidade calibrada de vitória, não usam aleatoriedade e não constituem odds. O cálculo usa diferenças normalizadas e ponderadas de volume, absorção, precisão, defesa, quedas e tentativas de finalização, limitando a vantagem a 20 pontos percentuais para cada lado. Um modelo probabilístico só vai ao ar quando cumprir todos estes critérios:
+          O Fight IQ 2.0 calcula, somente após o clique, um índice comparativo baseado em sete estatísticas de carreira (no mínimo cinco disponíveis e cinco lutas UFC para cada atleta). Quando existem cinco lutas concluídas, datadas e com vitória ou derrota para ambos, a forma recente entra como oitavo sinal, com peso menor. Os três sinais de maior impacto aparecem no resultado, junto dos valores observados; a lista completa mostra os pesos. O índice fica entre 30% e 70% de cada lado, soma 100% e não é probabilidade real, odd nem previsão calibrada. Empate, NC, agenda e dados ausentes não viram vitórias por suposição. Os pesos e limites são escolhas experimentais. Um modelo probabilístico só será publicado quando cumprir estes critérios:
         </p>
         <ol className="mt-3 list-decimal space-y-2 pl-5 leading-relaxed text-muted">
           <li>Treino apenas com lutas anteriores à data de cada previsão, sem vazamento de informação futura.</li>

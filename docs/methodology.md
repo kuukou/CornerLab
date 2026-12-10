@@ -155,3 +155,31 @@ Nenhuma probabilidade aparece na interface antes de:
 7. **Granularidade**: estimativas por round só com dados por round; nada minuto a minuto sem base.
 
 Simulações ilustrativas, se existirem, serão rotuladas como tal e visualmente distintas de previsões.
+
+
+## Fight IQ 2.0 — simulador explicável (PR #49)
+
+**Natureza:** índice heurístico experimental de desempenho relativo, não previsão calibrada, probabilidade de vitória ou odd. Executado **apenas após clique** em “Simular chances” na home, card ou comparador. Usa os perfis UFC já publicados, sem API de aposta, coleta nova ou modelo treinado.
+
+### Sinais e pesos fixos
+
+| Indicador de carreira | Peso | Escala da diferença | Melhor direção |
+| --- | ---: | ---: | --- |
+| Golpes significativos conectados/min | 1,20 | 5,00 | Maior |
+| Golpes significativos absorvidos/min | 1,00 | 5,00 | **Menor** |
+| Precisão dos golpes | 0,80 | 0,35 | Maior |
+| Defesa dos golpes | 0,90 | 0,35 | Maior |
+| Quedas por 15 min | 0,80 | 4,00 | Maior |
+| Defesa de quedas | 0,90 | 0,35 | Maior |
+| Finalizações tentadas por 15 min | 0,50 | 2,00 | Maior |
+| **Vitórias nas últimas cinco lutas** (opcional) | **0,65** | 1,00 | Maior |
+
+Os sete primeiros vêm das médias históricas de carreira. O oitavo sinal só participa se **ambos** possuírem cinco últimas lutas concluídas e datadas, cada uma com vitória ou derrota. A agenda, NC, empate, data ausente e IDs duplicados não são convertidos em vitória/derrota; se uma janela de cinco for ambígua, o sinal recente é omitido **para ambos**. Usa-se vitórias/5, sem atribuir força ao oponente.
+
+Exige-se pelo menos cinco lutas UFC registradas por atleta e pelo menos **cinco** indicadores de carreira válidos em ambos. Métricas faltantes não recebem zero nem peso no denominador. Cada diferença é (A − B) / escala e limitada a [−1, 1], com sinal invertido apenas quando menor é melhor. Multiplica-se pelo peso; o índice A é `arredondar(50 + 20 × (soma das contribuições / soma dos pesos), 1 casa decimal)`, e B = 100 − A. Consequentemente os dois valores somam 100%, cada um entre 30% e 70%. **Esses limites não representam faixas de incerteza calibradas.**
+
+Na UI, os três sinais de maior contribuição absoluta aparecem com o nome favorecido e os **valores reais dos dois lados**. Um painel expansível apresenta todos os indicadores, dados e pesos. Os destaques indicam **influência na fórmula**, não causalidade nem qualidade da oposição.
+
+**O que ainda não modelamos:** força dos adversários, categoria e época de cada luta, estilo e vantagens de matchup, idade, envergadura, lesões, ajustes por qualidade amostral ou incerteza. Os sete sinais de carreira derivam do snapshot atual; portanto **não se deve usar o simulador atual para afirmar previsões históricas feitas antes de uma luta antiga**. A posterior publicação de probabilidades depende de reconstrução de features as-of, backtesting temporal, calibração e comparação com baselines descritos acima. Nenhum desses passos foi concluído neste PR.
+
+Implementação: `apps/web/src/lib/matchupSimulator.ts`, UI: `apps/web/src/components/fight/ChanceButton.tsx`, testes: `apps/web/src/lib/matchupSimulator.test.ts`.

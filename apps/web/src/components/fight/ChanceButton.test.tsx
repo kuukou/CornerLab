@@ -26,5 +26,10 @@ describe("button to simulate chances", () => {
     fireEvent.click(screen.getByRole("button", { name: "Simular chances" }));
     expect(screen.getAllByText("50.0%")).toHaveLength(2);
     expect(screen.getByText(/não uma previsão garantida/i)).toBeTruthy();
+    expect(screen.getByText("O que mais pesou?")).toBeTruthy();
+    expect(screen.getAllByText(/Golpes conectados\/min/).length).toBeGreaterThan(0);
+    fireEvent.click(screen.getByText("Ver todos os indicadores e pesos"));
+    expect(screen.getByText(/peso 1,2/)).toBeTruthy();
+    expect(screen.getByText(/O histórico recente ficou fora do cálculo/)).toBeTruthy();
   });
 });
