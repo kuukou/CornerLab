@@ -173,19 +173,26 @@ def candidates_from_db(con: sqlite3.Connection) -> tuple[list[dict], dict]:
             duration = bout["duration_s"]
             sides = stats.get(bout["id"])
             # Complete, validated paired rounds AND known bout duration only.
-            usable = (sides is not None and duration is not None and duration > 0
+            usable = (sides is not None and a_id_and_b_id_in_sides(bout, sides) and duration is not None and duration > 0
                       and bout["end_round"] is not None
                       and all(len(v) == bout["end_round"] for v in raw_bout_rounds(con, bout["id"]).values()))
             a, b = bout["a_id"], bout["b_id"]
-            state[a].add("win" if winner == a and outcome == "win" else
-                         "loss" if winner == b and outcome == "win" else outcome,
-                         duration if usable else None,
+            def result_for(fid: str) -> str:
+                if outcome != "win":
+                    return outcome
+                if winner not in (a, b):
+                    return "unknown"
+                return "win" if winner == fid else "loss"
+
+            state[a].add(result_for(a), duration if usable else None,
                          sides[a] if usable else None, sides[b] if usable else None)
-            state[b].add("win" if winner == b and outcome == "win" else
-                         "loss" if winner == a and outcome == "win" else outcome,
-                         duration if usable else None,
+            state[b].add(result_for(b), duration if usable else None,
                          sides[b] if usable else None, sides[a] if usable else None)
     return observations, {"historical_bouts": len(rows), "excluded": dict(sorted(reasons.items()))}
+
+
+def a_id_and_b_id_in_sides(bout: dict, sides: dict) -> bool:
+    return set(sides) == {bout["a_id"], bout["b_id"]}
 
 
 def raw_bout_rounds(con: sqlite3.Connection, bid: str) -> dict[str, list[int]]:
