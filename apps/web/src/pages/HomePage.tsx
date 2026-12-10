@@ -6,7 +6,6 @@ import { useData } from "@/data/useData";
 import { daysUntil, fmt, method, weightClass } from "@/lib/format";
 import { EmptyState, PageSkeleton, SectionHeader, TextLink } from "@/components/ui/primitives";
 import { CardInsights } from "./home/CardInsights";
-import { BoutRow } from "@/components/fight/BoutRow";
 import { Icon } from "@/components/ui/Icon";
 import { FighterPhoto } from "@/components/fighter/FighterPhoto";
 import { FavoriteAlerts } from "@/components/fighter/FavoriteAlerts";
@@ -189,15 +188,11 @@ function UpcomingList({ events }: { events: EventSummary[] }) {
 }
 
 function UpcomingSecondary({ e }: { e: EventSummary }) {
-  const detail = useData(() => api.event(e.id), `sidebar-event-${e.id}`);
-  if (detail.status !== "ready") {
-    return <span className="block truncate text-xs text-muted">{detail.status === "loading" ? "Consultando card…" : "Card a confirmar"}</span>;
-  }
-  const coMain = detail.data.bouts[1];
-  if (!coMain?.a_name || !coMain.b_name || detail.data.bouts.length < 2) {
-    return <span className="block truncate text-xs text-muted">Co-main a confirmar</span>;
-  }
-  return <span className="block truncate text-xs text-muted">Co-main: {coMain.a_name} vs {coMain.b_name}</span>;
+  return (
+    <span className="block truncate text-xs text-muted">
+      {e.main ? e.main.a_name + " vs " + e.main.b_name : "Card a confirmar"}
+    </span>
+  );
 }
 
 function FeaturedCard({ summary, recent }: { summary: EventSummary; recent: EventSummary[] }) {
@@ -220,37 +215,61 @@ function FeaturedCard({ summary, recent }: { summary: EventSummary; recent: Even
 
 function EventCard({ event }: { event: FightEvent }) {
   const schedule = event.status === "upcoming" ? eventSchedule(event.name, event.date) : null;
+  const highlighted = event.bouts.slice(0, 3);
   return (
-    <section aria-labelledby="card" className="scroll-mt-24">
-      <SectionHeader
-        id="card"
-        title={event.status === "upcoming" ? "Prévia do card" : "Resultados em destaque"}
-        description={
-          event.status === "upcoming"
-            ? "Confira os confrontos e compare os números dos lutadores."
-            : "Resultados e estatísticas de cada confronto."
-        }
-        action={<TextLink to={`/eventos/${event.id}`}>Explorar evento completo</TextLink>}
-      />
-      {schedule && (
-        <p className="mb-4 text-xs text-muted">Horários de Brasília. Início oficial: {brtTime(schedule.eventStartUtc)} · card principal: {brtTime(schedule.mainCardStartUtc)}. Os horários das lutas são <strong>estimativas</strong> e podem mudar durante o evento.</p>
-      )}
-      <ol className="border-t border-line">
-        {event.bouts.slice(0, 4).map((b, i) => (
-          <BoutRow
-            key={b.id}
-            bout={b}
-            label={i === 0 ? "Luta principal" : i === 1 ? "Co-main event" : undefined}
-            defaultOpen={false}
-            timing={schedule ? estimatedFightWindow(schedule, i, event.bouts.length) : null}
-          />
-        ))}
-      </ol>
-      {event.bouts.length > 4 && (
-        <Link to={`/eventos/${event.id}`}
-          className="corner-action mt-5 flex min-h-12 items-center justify-center gap-2 rounded-xl border border-accent/50 bg-accent/10 px-5 text-sm font-bold text-text hover:bg-accent/20">
-          Explorar as {event.bouts.length} lutas e análises <Icon name="chevronRight" size={18} />
+    <section aria-labelledby="card" className="mt-12">
+      <div className="mb-6 flex flex-wrap items-end justify-between gap-4">
+        <div>
+          <p className="corner-eyebrow text-accent">FIGHT CARD / DESTAQUES</p>
+          <h2 id="card" className="corner-title mt-2 text-2xl font-black tracking-tight sm:text-3xl">
+            {event.status === "upcoming" ? "Confrontos para acompanhar" : "Duelos em destaque"}
+          </h2>
+          <p className="mt-2 text-sm text-muted">Escolha uma luta e abra o dossiê sem passar por uma lista de painéis.</p>
+        </div>
+        <Link to={"/eventos/" + event.id}
+          className="corner-action inline-flex min-h-11 items-center gap-2 rounded-xl border border-accent/45 bg-accent/10 px-4 text-sm font-bold text-text hover:bg-accent/20">
+          Explorar card completo <Icon name="chevronRight" size={17} />
         </Link>
+      </div>
+      {schedule && (
+        <p className="mb-5 text-xs text-muted">
+          Início anunciado: <span className="font-semibold text-text">{brtTime(schedule.eventStartUtc)}</span> ·
+          Card principal: {brtTime(schedule.mainCardStartUtc)} (Brasília). A ordem pode mudar durante o evento.
+        </p>
+      )}
+      {highlighted.length ? (
+        <div className="grid gap-3 md:grid-cols-3">
+          {highlighted.map((bout, index) => {
+            const canAnalyze = !!bout.a_id && !!bout.b_id;
+            const destination = canAnalyze
+              ? "/comparar?a=" + bout.a_id + "&b=" + bout.b_id
+              : "/eventos/" + event.id;
+            return (
+              <Link key={bout.id} to={destination}
+                className="interactive-panel group flex min-w-0 flex-col justify-between rounded-2xl border border-line bg-surface px-5 py-5 hover:bg-raised/70">
+                <div>
+                  <div className="flex flex-wrap items-center justify-between gap-2 text-2xs font-bold uppercase tracking-[0.12em] text-faint">
+                    <span>{index === 0 ? "Luta principal" : index === 1 ? "Co-main event" : "Luta " + (index + 1)}</span>
+                    {bout.title_fight && <span className="text-accent">Cinturão</span>}
+                  </div>
+                  <div className="mt-7 space-y-1.5 text-[clamp(1.15rem,2.2vw,1.75rem)] font-black uppercase leading-[1.05] tracking-tight wdth-condensed">
+                    <p className="break-words text-text">{bout.a_name}</p>
+                    <span className="block text-xs font-black tracking-widest text-accent">VS</span>
+                    <p className="break-words text-text">{bout.b_name}</p>
+                  </div>
+                  <p className="mt-4 text-xs text-muted">{weightClass(bout.weight_class)}</p>
+                </div>
+                <div className="mt-7 flex items-center justify-between gap-3 border-t border-line-soft pt-4 text-sm font-bold">
+                  <span>{canAnalyze ? "Abrir análise completa" : "Ver card do evento"}</span>
+                  <Icon name="chevronRight" size={18} className="shrink-0 text-accent transition-transform group-hover:translate-x-1" />
+                </div>
+              </Link>
+            );
+          })}
+        </div>
+      ) : <p className="rounded-xl border border-line p-6 text-sm text-muted">Card a confirmar.</p>}
+      {event.bouts.length > highlighted.length && (
+        <p className="mt-4 text-xs text-faint">{event.bouts.length - highlighted.length} outros confrontos disponíveis no Event Center.</p>
       )}
     </section>
   );
