@@ -69,8 +69,8 @@ export function PremiumComparison({ a, b }: { a: FighterProfile; b: FighterProfi
           Compare onde cada atleta se destaca. Os números são médias registradas no UFC, não chances de vitória.
         </p>
         <div className="mt-5 flex flex-wrap items-center gap-x-5 gap-y-2 text-xs font-semibold">
-          <span className="inline-flex min-w-0 items-center gap-2"><span className="size-2.5 shrink-0 rounded-sm bg-side-a" />{a.name}</span>
-          <span className="inline-flex min-w-0 items-center gap-2"><span className="size-2.5 shrink-0 rounded-sm bg-side-b" />{b.name}</span>
+          <span className="inline-flex min-w-0 items-center gap-2 break-words"><span className="size-2.5 shrink-0 rounded-sm bg-side-a" />{a.name}</span>
+          <span className="inline-flex min-w-0 items-center gap-2 break-words"><span className="size-2.5 shrink-0 rounded-sm bg-side-b" />{b.name}</span>
         </div>
       </div>
       <div className="px-4 py-5 sm:px-7 sm:py-7">
@@ -94,9 +94,9 @@ export function PremiumComparison({ a, b }: { a: FighterProfile; b: FighterProfi
         <div key={group} className="corner-premium-switch mt-4 grid gap-3">
           {rows.map((row) => (
             <article key={row.key} className="rounded-xl border border-line-soft bg-bg/50 px-3 py-4 sm:px-5">
-              <div className="flex items-start justify-between gap-3">
+              <div className="flex min-w-0 flex-wrap items-start justify-between gap-2 sm:flex-nowrap sm:gap-3">
                 <h4 className="text-sm font-semibold leading-snug">{row.label}</h4>
-                <span className="shrink-0 text-xs font-medium text-muted">
+                <span className="min-w-0 break-words text-xs font-medium text-muted sm:text-right">
                   {!row.available ? "Sem dados comparáveis" : row.leader === "a" ? "Vantagem: " + a.name : row.leader === "b" ? "Vantagem: " + b.name : "Equilíbrio"}
                 </span>
               </div>
