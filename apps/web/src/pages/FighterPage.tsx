@@ -48,6 +48,23 @@ const SECTIONS = [
   { id: "fontes", label: "Fontes" },
 ];
 
+/** The fighter identity owns the whole first mobile row.
+ * Prevents the avatar and follow/record actions from collapsing name width.
+ */
+export function FighterIdentity({ f }: { f: FighterProfile }) {
+  return (
+    <div className="flex w-full min-w-0 items-center gap-3 sm:gap-5 lg:w-auto lg:flex-1">
+      <FighterPhoto id={f.id} name={f.name} size="profile" eager />
+      <div className="min-w-0 flex-1">
+        <h1 className="max-w-full break-normal text-[clamp(1.55rem,6.4vw,2.4rem)] font-extrabold leading-[1.06] tracking-tight [overflow-wrap:normal] wdth-condensed sm:text-[clamp(2.4rem,5vw,4.5rem)] sm:leading-[0.98]">
+          {f.name}
+        </h1>
+        {f.nickname && <p className="mt-2 break-normal text-sm text-muted sm:text-lg" title={f.nickname}>“{f.nickname}”</p>}
+      </div>
+    </div>
+  );
+}
+
 function Profile({ f }: { f: FighterProfile }) {
   const age = ageFrom(f.date_of_birth);
   const completed = f.fights.filter((x) => x.outcome !== "upcoming");
@@ -65,15 +82,7 @@ function Profile({ f }: { f: FighterProfile }) {
             <span className="min-w-0 truncate text-muted" title={f.name}>{f.name}</span>
           </nav>
           <div className="corner-reveal flex min-w-0 flex-col gap-6 lg:flex-row lg:items-end lg:justify-between lg:gap-8">
-            <div className="flex w-full min-w-0 items-center gap-3 sm:gap-5 lg:w-auto lg:flex-1">
-              <FighterPhoto id={f.id} name={f.name} size="profile" eager />
-              <div className="min-w-0">
-                <h1 className="max-w-full break-normal text-[clamp(1.55rem,6.4vw,2.4rem)] font-extrabold leading-[1.06] tracking-tight [overflow-wrap:normal] wdth-condensed sm:text-[clamp(2.4rem,5vw,4.5rem)] sm:leading-[0.98]">
-                  {f.name}
-                </h1>
-                {f.nickname && <p className="mt-2 text-lg text-muted">“{f.nickname}”</p>}
-              </div>
-            </div>
+            <FighterIdentity f={f} />
             <div className="flex w-full flex-wrap items-center justify-between gap-4 sm:justify-start lg:w-auto lg:flex-col lg:items-end lg:text-right">
               <WatchButton id={f.id} name={f.name} />
               <div>
