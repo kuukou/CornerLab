@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import type { FighterProfile } from "@/data/schema";
-import { recentFormRate, simulateMatchup } from "./matchupSimulator";
+import { FIGHT_IQ_CONTRAST_SLOPE, FIGHT_IQ_SCALE_REVISION, recentFormRate, scaleExperimentalAdvantage, simulateMatchup } from "./matchupSimulator";
 import type { FightLine } from "@/data/schema";
 
 const mk = (id: string, fights = 10, value = 1): FighterProfile => ({
@@ -54,6 +54,38 @@ const datedFights = (results: ("win" | "loss" | "draw" | "nc" | "upcoming")[]): 
     date: `2026-0${index + 1}-10`,
     outcome,
   } as FightLine));
+
+describe("historically tested experimental index scale", () => {
+  it("uses a frozen pre-2023 slope and does not move the 50/50 tie", () => {
+    expect(FIGHT_IQ_SCALE_REVISION).toBe("pre2023-symmetric-v1");
+    expect(FIGHT_IQ_CONTRAST_SLOPE).toBeCloseTo(2.408016);
+    expect(scaleExperimentalAdvantage(.5)).toBeCloseTo(.5);
+    expect(scaleExperimentalAdvantage(.55)).toBeGreaterThan(.55);
+    expect(scaleExperimentalAdvantage(.45)).toBeLessThan(.45);
+    expect(scaleExperimentalAdvantage(.55)).toBeLessThan(.7);
+  });
+
+  it("is exactly reciprocal before display rounding and stays in the safe band", () => {
+    for (const p of [.3, .4, .44, .5, .51, .57, .6, .7]) {
+      expect(scaleExperimentalAdvantage(p) + scaleExperimentalAdvantage(1 - p)).toBeCloseTo(1, 10);
+    }
+    expect(scaleExperimentalAdvantage(.01)).toBeCloseTo(.3);
+    expect(scaleExperimentalAdvantage(.99)).toBeCloseTo(.7);
+    expect(scaleExperimentalAdvantage(Number.NaN)).toBe(.5);
+  });
+
+  it("preserves fighter order independence for the adjusted score", () => {
+    const stronger = mk("aaaaaaaaaaaaaaaa", 12, 1.35);
+    const weaker = mk("bbbbbbbbbbbbbbbb", 10, .85);
+    const first = simulateMatchup(stronger, weaker)!;
+    const reverse = simulateMatchup(weaker, stronger)!;
+    expect(first.a).toBeGreaterThan(50);
+    expect(first.a).toBe(reverse.b);
+    expect(first.b).toBe(reverse.a);
+    expect(first.a + first.b).toBe(100);
+    expect(first.a).toBeLessThanOrEqual(70);
+  });
+});
 
 describe("Fight IQ 2.0 transparency and verified recency", () => {
   it("explains each career contribution and correctly prefers lower absorbed strikes", () => {
