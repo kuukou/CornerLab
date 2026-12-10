@@ -1,6 +1,8 @@
 import { useEffect, useState } from "react";
 import { Link } from "react-router";
-import type { Bout, FightEvent, FighterProfile } from "@/data/schema";
+import type { FightEvent } from "@/data/schema";
+import type { LiveBout } from "@/data/liveSchema";
+import { LiveBoutInfo } from "./LiveBoutInfo";
 import { api } from "@/data/api";
 import { useData } from "@/data/useData";
 import { FighterPhoto } from "@/components/fighter/FighterPhoto";
@@ -24,7 +26,7 @@ function SpotlightNumbers({ aId, bId }: { aId: string; bId: string }) {
   if (pair.status === "error") {
     return <p className="mt-6 text-sm text-muted">Estatísticas indisponíveis. Os perfis continuam acessíveis.</p>;
   }
-  const [a, b]: FighterProfile[] = pair.data;
+  const [a, b] = pair.data;
   const metrics = [
     { title: "Golpes significativos / min", a: stat(a.career.sig_strikes_landed_per_min), b: stat(b.career.sig_strikes_landed_per_min) },
     { title: "Defesa de golpes", a: stat(a.career.sig_strike_defense == null ? null : a.career.sig_strike_defense * 100, 0) + (a.career.sig_strike_defense == null ? "" : "%"), b: stat(b.career.sig_strike_defense == null ? null : b.career.sig_strike_defense * 100, 0) + (b.career.sig_strike_defense == null ? "" : "%") },
@@ -68,7 +70,7 @@ function FighterSide({ name, id, side }: { name: string; id: string | null; side
 }
 
 /** One selected fight at a time: no anchor jumps, no wall of expandable rows. */
-export function EventFightStudio({ event }: { event: FightEvent }) {
+export function EventFightStudio({ event, liveBouts }: { event: FightEvent; liveBouts?: Map<string, LiveBout> }) {
   const [selectedId, setSelectedId] = useState(event.bouts[0]?.id ?? "");
   useEffect(() => setSelectedId(event.bouts[0]?.id ?? ""), [event.id, event.bouts[0]?.id]);
   if (event.bouts.length === 0) return null;
@@ -142,6 +144,7 @@ export function EventFightStudio({ event }: { event: FightEvent }) {
               </p>
             )}
             {bout.note && <p className="relative mt-4 text-xs text-muted">{bout.note}</p>}
+            {liveBouts?.get(bout.id) && <div className="relative mt-3"><LiveBoutInfo bout={liveBouts.get(bout.id)!} /></div>}
             <div className="relative mt-6 flex flex-wrap gap-2">
               {canCompare ? (
                 <Link
@@ -156,6 +159,15 @@ export function EventFightStudio({ event }: { event: FightEvent }) {
             </div>
           </div>
           <div className="px-4 pb-6 sm:px-8 sm:pb-8">
+            {bout.sources.length > 0 && (
+              <div className="flex flex-wrap gap-x-4 gap-y-2 pt-4 text-xs text-muted">
+                <span>Fontes do card:</span>
+                {bout.sources.map((source) => (
+                  <a key={source.url} href={source.url} target="_blank" rel="noopener noreferrer nofollow"
+                    className="underline underline-offset-4 hover:text-text">{source.label}</a>
+                ))}
+              </div>
+            )}
             {canCompare && <SpotlightNumbers aId={bout.a_id!} bId={bout.b_id!} />}
             {isUpcoming && <p className="mt-4 text-xs text-faint">Card anunciado, sujeito a alterações. Sem dados ao vivo verificados, não exibimos contagens em tempo real.</p>}
           </div>
