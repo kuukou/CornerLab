@@ -74,7 +74,7 @@ jobs:
           fi
       - name: Probe at most one provider request, aggregate metadata only
         run: |
-          python scripts/api_sports_mma_lab.py --probe-once --date "$FIGHT_DATE" \
+          python scripts/api_sports_mma_lab.py --probe-once --free-window-preflight --date "$FIGHT_DATE" \
             --acknowledge-provider-terms --authorize-one-private-request >> "$GITHUB_STEP_SUMMARY"
       - name: Reminder - never enable website live on this evidence alone
         run: |
