@@ -1,14 +1,24 @@
 import { afterEach, describe, expect, it } from "vitest";
-import { cleanup, render, screen } from "@testing-library/react";
+import { cleanup, fireEvent, render, screen, within } from "@testing-library/react";
 import { MemoryRouter } from "react-router";
-import { Logo } from "./Header";
+import { Header, Logo } from "./Header";
 
 afterEach(cleanup);
 
 describe("CornerLab brand header", () => {
   it("shows the new wordmark with a distinctive scalable C/L symbol", () => {
     render(<MemoryRouter><Logo /></MemoryRouter>);
-    const home = screen.getByRole("link", { name: "CornerLab, página inicial" });
+    const home = screen.getByRole("link", { name: "CornerLab, página inicial"   it("keeps personal space accessible after removing the cramped mobile icon", () => {
+    render(<MemoryRouter><Header /></MemoryRouter>);
+    fireEvent.click(screen.getByRole("button", { name: "Abrir menu" }));
+    const menu = document.getElementById("menu-mobile");
+    expect(menu).not.toBeNull();
+    expect(within(menu!).getByRole("link", { name: "Meu Corner" }))
+      .toHaveAttribute("href", "/minha-conta");
+    expect(screen.getByRole("button", { name: "Fechar menu" }))
+      .toHaveAttribute("aria-expanded", "true");
+  });
+});
     expect(home).toHaveAttribute("href", "/");
     expect(home).toHaveTextContent("CORNERLAB");
     expect(home).toHaveTextContent("FIGHT INTELLIGENCE");
