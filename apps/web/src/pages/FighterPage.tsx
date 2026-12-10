@@ -170,7 +170,7 @@ function Profile({ f }: { f: FighterProfile }) {
         <RoundBreakdown fights={completed} />
         <Outcomes fights={completed} />
         <OppositionContext f={f} />
-        <History fights={f.fights} />
+        <FighterHistory fights={f.fights} />
         <Sources f={f} />
       </div>
     </article>
@@ -314,14 +314,44 @@ function Outcomes({ fights }: { fights: FightLine[] }) {
   );
 }
 
-function History({ fights }: { fights: FightLine[] }) {
+export function FighterHistory({ fights }: { fights: FightLine[] }) {
   const [all, setAll] = useState(false);
   const sorted = [...fights].sort((a, b) => (b.date ?? "").localeCompare(a.date ?? ""));
   const shown = all ? sorted : sorted.slice(0, 8);
   return (
     <section id="historico" className="scroll-mt-24">
       <SectionHeader title="Histórico no UFC" description={`${sorted.length} lutas registradas, da mais recente para a mais antiga.`} />
-      <div className="overflow-x-auto">
+      <ol className="grid gap-3 lg:hidden" aria-label="Histórico em cartões">
+        {shown.map((x) => (
+          <li key={x.fight_id} className="corner-interactive-surface corner-surface min-w-0 rounded-2xl border border-line p-4">
+            <div className="flex flex-wrap items-center justify-between gap-2">
+              <span className={`rounded-full border px-2.5 py-1 text-xs font-bold ${x.outcome === "win"
+                ? "border-positive/30 bg-positive-soft text-positive"
+                : x.outcome === "loss" ? "border-negative/25 bg-negative-soft text-negative"
+                : "border-line bg-raised text-muted"}`}>{outcomeLabel[x.outcome]}</span>
+              <span className="text-xs text-faint num">{fmt.date(x.date)}</span>
+            </div>
+            <div className="mt-3 min-w-0">
+              <p className="text-2xs font-semibold uppercase tracking-wide text-faint">Adversário</p>
+              <p className="mt-1 break-words text-base font-extrabold leading-tight">
+                {x.opponent_id ? <FighterLink id={x.opponent_id}>{x.opponent_name}</FighterLink> : x.opponent_name}
+              </p>
+              <p className="mt-1 text-xs text-muted">
+                {method(x.method)}{x.method_detail ? " · " + x.method_detail : ""}
+                {x.round ? " · R" + x.round : ""}{x.time ? " " + x.time : ""}
+              </p>
+            </div>
+            <dl className="mt-4 grid grid-cols-2 gap-3 border-t border-line-soft pt-3">
+              <div><dt className="text-2xs text-faint">Golpes conectados / recebidos</dt>
+                <dd className="mt-1 text-sm font-semibold num">{fmt.int(x.sig_strikes)} / {fmt.int(x.sig_strikes_against)}</dd></div>
+              <div><dt className="text-2xs text-faint">Quedas conectadas / recebidas</dt>
+                <dd className="mt-1 text-sm font-semibold num">{fmt.int(x.takedowns)} / {fmt.int(x.takedowns_against)}</dd></div>
+            </dl>
+            <p className="mt-3 truncate text-xs text-faint" title={x.event_name}>{x.event_name}</p>
+          </li>
+        ))}
+      </ol>
+      <div className="hidden overflow-x-auto lg:block">
         <table className="w-full min-w-[44rem] text-sm">
           <thead>
             <tr className="border-b border-line text-left text-xs text-faint">
@@ -377,7 +407,7 @@ function History({ fights }: { fights: FightLine[] }) {
         <button
           type="button"
           onClick={() => setAll((v) => !v)}
-          className="mt-4 h-9 rounded-sm border border-line px-4 text-sm font-medium transition-colors hover:bg-hover"
+          className="press mt-5 min-h-11 rounded-xl border border-line px-4 text-sm font-semibold transition-colors hover:border-accent/40 hover:bg-hover"
         >
           {all ? "Mostrar menos" : `Mostrar todas as ${sorted.length} lutas`}
         </button>
