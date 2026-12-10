@@ -18,7 +18,7 @@ import urllib.error
 import urllib.parse
 import urllib.request
 from collections import Counter
-from datetime import date, datetime, timezone
+from datetime import date, datetime, timedelta, timezone
 from pathlib import Path
 from typing import Any
 
@@ -107,6 +107,16 @@ def inspect(payload: Any) -> dict[str, Any]:
     }
 
 
+def free_plan_date_allowed(day: date, *, today: date | None = None) -> bool:
+    """Conservative preflight from provider observation on 2026-12-10.
+
+    Free access was limited to yesterday/today/tomorrow. This may change:
+    the provider remains authoritative and may reject even an eligible date.
+    """
+    utc_today = today if today is not None else datetime.now(timezone.utc).date()
+    return utc_today - timedelta(days=1) <= day <= utc_today + timedelta(days=1)
+
+
 def probe_once(day: date, key: str, *, acknowledge: bool, approved: bool) -> dict[str, Any]:
     """At most ONE GET per invocation; no redirects to arbitrary API hosts.
 
@@ -153,6 +163,7 @@ def main(argv: list[str] | None = None) -> int:
     parser = argparse.ArgumentParser(description="Offline API-Sports MMA lab; diagnostic probe is manual only")
     parser.add_argument("--fixture", type=Path, default=OFFLINE_FIXTURE)
     parser.add_argument("--probe-once", action="store_true")
+    parser.add_argument("--free-window-preflight", action="store_true", help="Skip dates outside observed Free window without any network request")
     parser.add_argument("--date", default=None, help="YYYY-MM-DD; required only with --probe-once")
     parser.add_argument("--acknowledge-provider-terms", action="store_true")
     parser.add_argument("--authorize-one-private-request", action="store_true")
@@ -162,6 +173,16 @@ def main(argv: list[str] | None = None) -> int:
             if not args.date or not re.fullmatch(r"\d{4}-\d{2}-\d{2}", args.date):
                 raise ValueError("Valid ISO date required")
             day = date.fromisoformat(args.date)
+            if args.free_window_preflight and not free_plan_date_allowed(day):
+                # Informative, nonfailure result: no HTTP call, no quota spent.
+                print(json.dumps({
+                    "mode": "diagnostic_skipped",
+                    "reason": "outside_observed_free_plan_date_window",
+                    "date_utc": day.isoformat(),
+                    "provider_request_sent": False,
+                    "production_live_enabled": False,
+                }, sort_keys=True))
+                return 0
             result = probe_once(day, os.environ.get(KEY_ENV, ""),
                                 acknowledge=args.acknowledge_provider_terms,
                                 approved=args.authorize_one_private_request)
