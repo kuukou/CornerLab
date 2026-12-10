@@ -284,7 +284,7 @@ export function EventPage() {
               </a>
             ))}
           </nav>}
-          <p className="mt-3 text-xs text-faint">Abra somente as análises que quiser explorar. O card pode mudar até o evento.</p>
+          <p className="mt-3 text-xs text-faint">Abra somente as análises que quiser explorar.{e.status === "upcoming" ? " O card pode mudar até o evento." : ""}</p>
         </aside>
       )}
       {e.bouts.length === 0 && (
