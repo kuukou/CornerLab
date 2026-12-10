@@ -12,50 +12,64 @@ const NAV = [
   { to: "/metodologia", label: "Metodologia", icon: "book" },
 ] satisfies { to: string; label: string; icon: IconName }[];
 
-/** A distinct C + L monogram inside an octagonal fight-cage outline.
- * The same mark is used by the browser favicon. No bitmaps, external fonts or animation loops.
+/** Approved MMA artwork: actual uploaded art, not a redrawn approximation.
+ * The compact layout uses the same octagon cropped from the approved image.
+ * Explicit sizes reserve space and prevent layout shift.
  */
+const BRAND_WIDE = `${import.meta.env.BASE_URL}brand/cornerlab-header.webp`;
+const BRAND_MARK = `${import.meta.env.BASE_URL}brand/cornerlab-mark.webp`;
+
 export function Logo() {
+  const [wideFailed, setWideFailed] = useState(false);
+  const [markFailed, setMarkFailed] = useState(false);
+
   return (
     <Link
       to="/"
-      className="group inline-flex min-w-0 shrink-0 items-center gap-2.5 rounded-xl py-1 focus-visible:outline-offset-4"
       aria-label="CornerLab, página inicial"
+      className="group inline-flex min-w-0 shrink-0 items-center rounded-lg focus-visible:outline-offset-4"
     >
-      <svg
-        className="size-10 shrink-0 transition-transform duration-200 motion-safe:group-hover:scale-[1.05] sm:size-11"
-        viewBox="0 0 48 48"
-        fill="none"
-        aria-hidden="true"
-        focusable="false"
-      >
-        <path
-          d="M13 2.5H35L45.5 13V35L35 45.5H13L2.5 35V13L13 2.5Z"
-          fill="var(--c-surface)"
-          stroke="var(--c-line)"
-          strokeWidth="1.5"
-        />
-        <path
-          d="M33 14H21L15 20V28L21 34H33"
-          stroke="var(--c-side-a)"
-          strokeWidth="3.8"
-          strokeLinejoin="round"
-          strokeLinecap="square"
-        />
-        <path
-          d="M24 20V28H32"
-          stroke="var(--c-side-b)"
-          strokeWidth="3.8"
-          strokeLinejoin="round"
-          strokeLinecap="square"
-        />
-      </svg>
-      <span className="flex min-w-0 flex-col justify-center">
-        <span className="whitespace-nowrap text-[1.1rem] font-black leading-none tracking-[-0.055em] wdth-condensed sm:text-[1.35rem]">
-          <span className="text-text">CORNER</span><span className="text-side-a">LAB</span>
-        </span>
-        <span className="mt-1 hidden whitespace-nowrap text-[0.65rem] font-bold leading-none tracking-[0.17em] text-faint sm:block">
-          FIGHT INTELLIGENCE
+      <span className="hidden shrink-0 sm:block">
+        {wideFailed ? (
+          <span className="flex min-h-[52px] items-center rounded-lg bg-[#090c14] px-3">
+            <span className="text-xl font-black italic tracking-tight text-[#06a8fa]">CORNER</span>
+            <span className="text-xl font-black italic tracking-tight text-[#ff283e]">LAB</span>
+          </span>
+        ) : (
+          <img
+            src={BRAND_WIDE}
+            alt=""
+            aria-hidden="true"
+            width={620}
+            height={129}
+            loading="eager"
+            decoding="async"
+            onError={() => setWideFailed(true)}
+            className="block h-auto w-[250px] max-w-none rounded-lg object-contain xl:w-[248px] 2xl:w-[260px]"
+          />
+        )}
+      </span>
+      <span className="flex min-w-0 shrink-0 items-center gap-1.5 sm:hidden">
+        {markFailed ? (
+          <span aria-hidden="true" className="flex size-11 shrink-0 items-center justify-center rounded-lg border border-[#334058] bg-[#090c14] text-sm font-black text-[#ff3451]">
+            CL
+          </span>
+        ) : (
+          <img
+            src={BRAND_MARK}
+            alt=""
+            aria-hidden="true"
+            width={128}
+            height={128}
+            loading="eager"
+            decoding="async"
+            onError={() => setMarkFailed(true)}
+            className="block size-11 shrink-0 rounded-lg object-contain"
+          />
+        )}
+        <span className="brand-mobile-wordmark min-w-0 whitespace-nowrap text-[clamp(.9rem,4.2vw,1.14rem)] font-black italic leading-none tracking-[-.055em]">
+          <span className="text-[#05aaff]">CORNER</span>
+          <span className="text-[#ff293e]">LAB</span>
         </span>
       </span>
     </Link>
@@ -86,7 +100,7 @@ export function Header() {
       </a>
       <div className="container-page flex h-16 items-center justify-between gap-4">
         <Logo />
-        <nav aria-label="Principal" className="hidden h-full items-stretch gap-4 lg:flex xl:gap-7">
+        <nav aria-label="Principal" className="hidden h-full items-stretch gap-4 xl:flex xl:gap-6">
           {NAV.map((n) => (
             <NavLink key={n.to} to={n.to} className={navCls}>
               {n.label}
@@ -113,7 +127,7 @@ export function Header() {
           <button
             type="button"
             onClick={() => setOpenAt(open ? null : location.pathname)}
-            className="press inline-flex size-11 items-center justify-center rounded-xl border border-line text-muted transition-colors hover:border-accent/40 hover:bg-hover hover:text-text lg:hidden"
+            className="press inline-flex size-11 items-center justify-center rounded-xl border border-line text-muted transition-colors hover:border-accent/40 hover:bg-hover hover:text-text xl:hidden"
             aria-label={open ? "Fechar menu" : "Abrir menu"}
             aria-expanded={open}
             aria-controls="menu-mobile"
@@ -123,7 +137,7 @@ export function Header() {
         </div>
       </div>
       {open && (
-        <nav id="menu-mobile" aria-label="Principal" className="corner-screen-intro border-t border-line-soft bg-surface/95 shadow-[0_22px_45px_-32px_rgb(0_0_0/.85)] lg:hidden">
+        <nav id="menu-mobile" aria-label="Principal" className="corner-screen-intro border-t border-line-soft bg-surface/95 shadow-[0_22px_45px_-32px_rgb(0_0_0/.85)] xl:hidden">
           <ul className="container-page grid gap-1 py-3 sm:grid-cols-2">
             {NAV.map((n) => (
               <li key={n.to}>

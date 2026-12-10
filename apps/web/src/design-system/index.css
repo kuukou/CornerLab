@@ -523,3 +523,9 @@ body {
 @media (hover: none) {
   .corner-action:hover { transform: none; box-shadow: none; }
 }
+
+/* CornerLab approved artwork: keep the mark readable on very narrow screens
+   instead of allowing the logo to overlap header actions. */
+@media (max-width: 319px) {
+  .brand-mobile-wordmark { display: none; }
+}

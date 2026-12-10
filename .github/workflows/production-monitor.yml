@@ -49,3 +49,20 @@ jobs:
             --expected-commit "$EXPECTED_COMMIT" \
             --commit-date "$(git log -1 --format=%cI)" \
             --photo-catalog "$RUNNER_TEMP/photos.json"
+
+      - name: Conferir arte oficial publicada (desktop e mobile)
+        run: |
+          set -euo pipefail
+          for name in cornerlab-header.webp cornerlab-mark.webp; do
+            local_file="apps/web/public/brand/$name"
+            remote_file="$RUNNER_TEMP/$name"
+            curl --fail --silent --show-error --location \
+              --retry 4 --retry-all-errors --retry-delay 3 --max-time 25 \
+              --header 'Cache-Control: no-cache' \
+              "https://cornerlab-9op.pages.dev/brand/$name" -o "$remote_file"
+            if ! cmp -s "$local_file" "$remote_file"; then
+              echo "::error::Logo publicado diverge dos bytes aprovados: $name"
+              exit 1
+            fi
+            echo "[ok] $name idêntico ao artefato do repositório."
+          done
