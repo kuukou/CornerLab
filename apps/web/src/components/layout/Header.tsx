@@ -12,64 +12,47 @@ const NAV = [
   { to: "/metodologia", label: "Metodologia", icon: "book" },
 ] satisfies { to: string; label: string; icon: IconName }[];
 
-/** Approved MMA artwork: actual uploaded art, not a redrawn approximation.
- * The compact layout uses the same octagon cropped from the approved image.
- * Explicit sizes reserve space and prevent layout shift.
+/** The approved octagon is the brand symbol, not a glowing banner.
+ * Archivo and semantic theme colors keep the wordmark consistent with the app.
+ * The full approved artwork remains available for promotional and README use.
  */
-const BRAND_WIDE = `${import.meta.env.BASE_URL}brand/cornerlab-header.webp`;
 const BRAND_MARK = `${import.meta.env.BASE_URL}brand/cornerlab-mark.webp`;
 
 export function Logo() {
-  const [wideFailed, setWideFailed] = useState(false);
   const [markFailed, setMarkFailed] = useState(false);
 
   return (
     <Link
       to="/"
       aria-label="CornerLab, página inicial"
-      className="group inline-flex min-w-0 shrink-0 items-center rounded-lg focus-visible:outline-offset-4"
+      className="group inline-flex min-w-0 shrink-0 items-center gap-2 rounded-lg py-1 focus-visible:outline-offset-4 sm:gap-3"
     >
-      <span className="hidden shrink-0 sm:block">
-        {wideFailed ? (
-          <span className="flex min-h-[52px] items-center rounded-lg bg-[#090c14] px-3">
-            <span className="text-xl font-black italic tracking-tight text-[#06a8fa]">CORNER</span>
-            <span className="text-xl font-black italic tracking-tight text-[#ff283e]">LAB</span>
-          </span>
-        ) : (
-          <img
-            src={BRAND_WIDE}
-            alt=""
-            aria-hidden="true"
-            width={620}
-            height={129}
-            loading="eager"
-            decoding="async"
-            onError={() => setWideFailed(true)}
-            className="block h-auto w-[250px] max-w-none rounded-lg object-contain xl:w-[248px] 2xl:w-[260px]"
-          />
-        )}
-      </span>
-      <span className="flex min-w-0 shrink-0 items-center gap-1.5 sm:hidden">
-        {markFailed ? (
-          <span aria-hidden="true" className="flex size-11 shrink-0 items-center justify-center rounded-lg border border-[#334058] bg-[#090c14] text-sm font-black text-[#ff3451]">
-            CL
-          </span>
-        ) : (
-          <img
-            src={BRAND_MARK}
-            alt=""
-            aria-hidden="true"
-            width={128}
-            height={128}
-            loading="eager"
-            decoding="async"
-            onError={() => setMarkFailed(true)}
-            className="block size-11 shrink-0 rounded-lg object-contain"
-          />
-        )}
-        <span className="brand-mobile-wordmark min-w-0 whitespace-nowrap text-[clamp(.9rem,4.2vw,1.14rem)] font-black italic leading-none tracking-[-.055em]">
-          <span className="text-[#05aaff]">CORNER</span>
-          <span className="text-[#ff293e]">LAB</span>
+      {markFailed ? (
+        <span
+          aria-hidden="true"
+          className="flex size-10 shrink-0 items-center justify-center rounded-lg border border-line bg-surface text-xs font-black tracking-tighter text-side-a sm:size-11"
+        >
+          CL
+        </span>
+      ) : (
+        <img
+          src={BRAND_MARK}
+          alt=""
+          aria-hidden="true"
+          width={128}
+          height={128}
+          loading="eager"
+          decoding="async"
+          onError={() => setMarkFailed(true)}
+          className="block size-10 shrink-0 rounded-lg border border-line/70 bg-[#0b0e15] object-contain saturate-[.85] transition-[border-color] duration-200 group-hover:border-side-b/50 sm:size-11"
+        />
+      )}
+      <span className="brand-mobile-wordmark flex min-w-0 flex-col justify-center">
+        <span className="whitespace-nowrap text-[clamp(.91rem,3.8vw,1.08rem)] font-black leading-none tracking-[-.055em] wdth-condensed sm:text-[1.3rem]">
+          <span className="text-side-b">CORNER</span><span className="text-side-a">LAB</span>
+        </span>
+        <span className="mt-1 hidden whitespace-nowrap text-[0.6rem] font-semibold leading-none tracking-[.13em] text-faint sm:block">
+          FIGHT INTELLIGENCE
         </span>
       </span>
     </Link>
