@@ -5,7 +5,7 @@ from contextlib import redirect_stdout, redirect_stderr
 from datetime import date
 from unittest.mock import patch
 
-from api_sports_mma_lab import inspect, main, probe_once, OFFLINE_FIXTURE
+from api_sports_mma_lab import inspect, main, probe_once, free_plan_date_allowed, OFFLINE_FIXTURE
 
 
 class ApiSportsMmaLabTests(unittest.TestCase):
@@ -123,6 +123,31 @@ class ApiSportsMmaLabTests(unittest.TestCase):
                     ]), 1)
         self.assertNotIn(key, stderr.getvalue())
         self.assertIn("failed safely", stderr.getvalue())
+
+    def test_observed_free_window_boundaries_and_year_rollover(self):
+        self.assertTrue(free_plan_date_allowed(date(2026, 12, 9), today=date(2026, 12, 10)))
+        self.assertTrue(free_plan_date_allowed(date(2026, 12, 10), today=date(2026, 12, 10)))
+        self.assertTrue(free_plan_date_allowed(date(2026, 12, 11), today=date(2026, 12, 10)))
+        self.assertFalse(free_plan_date_allowed(date(2026, 12, 12), today=date(2026, 12, 10)))
+        self.assertFalse(free_plan_date_allowed(date(2026, 12, 8), today=date(2026, 12, 10)))
+        self.assertTrue(free_plan_date_allowed(date(2027, 1, 1), today=date(2026, 12, 31)))
+        self.assertFalse(free_plan_date_allowed(date(2027, 1, 2), today=date(2026, 12, 31)))
+
+    def test_free_window_preflight_skips_blocked_dates_without_network_or_secret(self):
+        with patch("api_sports_mma_lab.datetime") as clock:
+            clock.now.return_value.date.return_value = date(2026, 12, 10)
+            with patch("api_sports_mma_lab.urllib.request.build_opener",
+                       side_effect=AssertionError("never call provider")):
+                with redirect_stdout(io.StringIO()) as output:
+                    code = main([
+                        "--probe-once", "--free-window-preflight", "--date", "2026-12-12",
+                        "--acknowledge-provider-terms", "--authorize-one-private-request",
+                    ])
+        self.assertEqual(code, 0)
+        report = json.loads(output.getvalue())
+        self.assertFalse(report["provider_request_sent"])
+        self.assertEqual(report["reason"], "outside_observed_free_plan_date_window")
+        self.assertFalse(report["production_live_enabled"])
 
     def test_invalid_date_blocks_network(self):
         with patch("api_sports_mma_lab.urllib.request.build_opener", side_effect=AssertionError("network")):

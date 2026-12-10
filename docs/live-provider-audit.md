@@ -106,3 +106,12 @@ Na inspeção da página **MMA → Requests** da conta, o painel mostrava **100 
 A [documentação oficial API-MMA](https://api-sports.io/documentation/mma/v1), na seção *Authentication / Requests headers & CORS*, diz que só permite solicitações GET e o cabeçalho `x-apisports-key`, podendo rejeitar cabeçalhos adicionais. O adaptador anterior enviava `Accept` e `User-Agent` além da chave. Além disso, `urllib.request` adiciona `User-Agent` padrão quando o opener não é configurado.
 
 **Correção:** envio apenas do cabeçalho de autenticação, com `opener.addheaders = []` para não inserir o `User-Agent` implícito; teste offline garante que cabeçalhos extras não voltem a aparecer. **A hipótese precisa de nova validação privada autorizada**. Ainda não é possível afirmar que a API está autenticando ou que a cobertura do UFC está disponível. Nenhuma requisição de diagnóstico foi disparada por essa correção; o Live público continua desabilitado.
+
+
+### Janela observada no plano Free (10/12/2026)
+
+O tester autenticado retornou `errors.plan` para `GET /fights?date=2026-12-12` e informou que o plano gratuito permitia apenas datas de **09 a 11/12/2026** naquele momento. A janela pode mudar: não tratá-la como garantia contratual nem como liberação para republicação.
+
+O diagnóstico manual usa `--free-window-preflight` para **evitar a requisição** quando a data estiver fora da janela conservadora de ontem, hoje e amanhã (UTC). O Summary mostra `diagnostic_skipped` e `provider_request_sent: false`, sem falha artificial nem consumo intencional de cota. Dentro da janela, a resposta da API continua sendo a autoridade, podendo rejeitar o pedido por plano, limite ou outros motivos. O teste continua manual, com **uma chamada por execução autorizada**, sem cron, armazenamento de payload ou publicação em `/live/*`.
+
+**Não foi implantado agendamento automático**: 100 chamadas/dia não garantem status por round, e os termos do provedor não concedem automaticamente direitos para publicação de dados do UFC. Eventuais rotinas automáticas exigirão autorização de uso, controle de orçamento de chamadas centralizado e validação de dados reais.
