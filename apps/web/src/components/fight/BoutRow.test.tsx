@@ -35,8 +35,8 @@ describe("BoutRow mobile usability", () => {
     const namesGrid = screen.getByText("vs").parentElement;
     expect(namesGrid?.className).toContain("grid-cols-1");
     expect(namesGrid?.className).toContain("sm:grid-cols-");
-    expect(screen.getByText("Lutador A Nome Comprido").className).toContain("break-normal");
-    expect(screen.getByText("Lutador B Nome Comprido").className).toContain("break-normal");
+    expect(screen.getByText("Lutador A Nome Comprido").parentElement?.className).toContain("break-normal");
+    expect(screen.getByText("Lutador B Nome Comprido").parentElement?.className).toContain("break-normal");
     expect(screen.getAllByText(/Leve|Lightweight/i).length).toBeGreaterThan(0);
     expect(screen.getByText("Sem comparação")).toBeInTheDocument();
     expect(screen.queryByRole("button", { name: "Ver análise" })).not.toBeInTheDocument();
