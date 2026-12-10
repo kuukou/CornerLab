@@ -238,3 +238,20 @@ A pesquisa individualizada da PR #52 **não superou** o Fight IQ com calibraçã
 Uma rota mais simples e interpretável é **aprender somente a inclinação** da transformação do índice original, sem intercepto: `novo = sigmoid(slope × logit(original))`. Isso preserva rigorosamente 50% para empates e `simular(A,B) = 100 − simular(B,A)`, invariância importante para a ordem arbitrária das lutas. O parâmetro `slope` é ajustado somente com resultados UFC de anos anteriores ao recorte de teste, com regularização em direção a 1, e avaliado nos mesmos eventos dos outros métodos.
 
 O gate de pesquisa exige que o índice simétrico supere o original em **Brier e log loss em cada um dos três anos**, e que o IC95% pareado por evento de sua diferença de Brier exclua zero no sentido favorável. A inclinação precisa permanecer entre 0,5 e 4. **Mesmo passando o gate, isso não comprova probabilidade de vitória validada**; só permite estudar uma escala de vantagem relativa com erro histórico menor. Não existe alteração automática da interface ou das estatísticas da produção.
+
+
+## Fight IQ — índice com contraste histórico revisado (PR #54)
+
+**Diagnóstico confirmado:** a fórmula anterior `50 + 20 × média ponderada dos sinais` comprimia os confrontos perto de 50%, independentemente da separação visual desejada: **611 das 613 avaliações históricas de 2023–2025 ficaram entre 40% e 60%**. Não havia justificativa estatística para aumentar arbitrariamente o multiplicador 20 ou chamar os percentuais de probabilidades.
+
+**Ajuste publicado no índice experimental:** calculamos a mesma média ponderada de carreira e a forma recente (dados ausentes continuam excluídos). O índice original, arredondado a 0,1 ponto percentual, é convertido em `p`, e a escala passa a ser:
+
+`p_ajustado = clamp(sigmoid(2,408016 × logit(p)), 0,30, 0,70)`
+
+O **único novo parâmetro**, `2,408016`, foi estimado no backtest temporal usando apenas lutas UFC **anteriores a 2023**, na mesma fonte histórica identificada por SHA-256 `73b0e26ffd652e2c74ca16ee9fad99bc19f585c820fd04a75a0e31c0f8e788e6`. Está congelado no frontend como `pre2023-symmetric-v1` e **não é retreinado por visitante ou card**. Sem intercepto, o resultado de A contra B é o complemento do resultado de B contra A, e igualdade de dados resulta em 50/50.
+
+**Pesquisa 2023–2025, 613 lutas elegíveis:** Brier original **0,24355**, Elo K24 **0,24782**, índice com escala simétrica **0,23724**, Platt com intercepto **0,23966**. A inclinação foi estimada de novo apenas em períodos precedentes antes de cada ano de teste (**2,408016 / 2,444645 / 2,538367**, respectivamente). Os três anos apresentaram melhora individual em Brier e log loss contra o índice original. Diferença pareada de Brier = **−0,006303**, IC95% por reamostragem de datas **[−0,008942, −0,003562]**. A fração dos índices no intervalo 40–60% caiu de **99,67%** para **84,83%** sem introduzir adversários fictícios ou resultados futuros.
+
+**Limitações relevantes:** o ECE de cinco faixas **piorou** de 0,02930 para **0,03260**, mesmo com melhor Brier/log loss. O método continua concentrado, não foi testado externamente, não estima lesões, categorias, forças de oposição com efeito causal, nem fornece intervalo de chance individual. A comparação dos candidatos foi exploratória e a decisão de adotar a escala foi tomada após examinar 2023–2025; portanto, esses mesmos anos **não constituem uma validação externa final independente da seleção do modelo**. Os percentuais expostos permanecem um **índice relativo de desempenho**, NÃO chances reais de vitória ou odds. O `production_probability_approved` da pesquisa permanece `false`.
+
+**Guardas:** mínimo de 5 lutas para cada atleta e 5 métricas de carreira compartilhadas; dados faltantes não são zero; barra soma 100%; limite conservador 30–70; clique exigido. A escala pode ser retirada ou revista quando avaliações verdadeiramente futuras e independentes mostrarem regressão. Código `apps/web/src/lib/matchupSimulator.ts`; reprodução em `scripts/fight_iq_backtest.py` e `scripts/fight_iq_discrimination.py`; evidência <https://github.com/kuukou/CornerLab/actions/runs/48567082587>.

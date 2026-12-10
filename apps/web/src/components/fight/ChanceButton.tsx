@@ -21,7 +21,7 @@ function ChanceDisplay({ a, b, current }: { a: FighterProfile; b: FighterProfile
     <div className="corner-result mt-4 rounded-xl border border-line bg-bg/55 p-4 sm:p-5" role="status" aria-live="polite">
       <div className="mb-5 flex flex-wrap items-center justify-between gap-2">
         <p className="text-xs font-bold uppercase tracking-[0.12em] text-accent">Resultado da simulação</p>
-        <span className="rounded-full border border-line px-2.5 py-1 text-xs font-medium text-muted">Fight IQ 2.0 · experimental</span>
+        <span className="rounded-full border border-line px-2.5 py-1 text-xs font-medium text-muted">Fight IQ · escala revisada</span>
       </div>
       <div className="grid grid-cols-[minmax(0,1fr)_auto_minmax(0,1fr)] items-end gap-3 sm:gap-5">
         <div className="min-w-0">
@@ -77,7 +77,8 @@ function ChanceDisplay({ a, b, current }: { a: FighterProfile; b: FighterProfile
         {" "}Ainda não ajustamos a força dos adversários nem avaliamos lesões ou estilos individuais.
       </p>
       <p className="mt-2 text-xs leading-relaxed text-faint">
-        É uma comparação de desempenho, não uma previsão garantida de quem vai vencer.
+        A escala foi ajustada usando lutas antigas e testada em confrontos posteriores.
+        Os percentuais mostram vantagem nos dados, não a chance real de vitória.
         <a className="ml-1 font-medium underline underline-offset-4 hover:text-text" href="/metodologia#probabilidades">Como funciona?</a>
       </p>
     </div>
