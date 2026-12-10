@@ -84,7 +84,7 @@ function verifiedRounds(fights: FightLine[]): EvolutionRound[] {
   return [1, 2, 3, 4, 5].flatMap((round) => {
     const rows = eligible
       .map((fight) => fight.rounds?.find((item) => item.round === round))
-      .filter((row) => row !== undefined && valid(row.sig_strikes) && valid(row.sig_strikes_against));
+      .filter((row): row is NonNullable<typeof row> => row !== undefined && valid(row.sig_strikes) && valid(row.sig_strikes_against));
     // Require two bouts for a meaningful round average.
     if (rows.length < 2) return [];
     const strikeTotal = rows.reduce((sum, row) => sum + row.sig_strikes!, 0);
