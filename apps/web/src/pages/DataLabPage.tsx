@@ -40,7 +40,7 @@ function MetricTopTen({ rows, metricKey }: { rows: LabRow[]; metricKey: LabMetri
           const value = row.metrics[metricKey]!;
           const width = renderBars ? (value / max) * 100 : 0;
           return (
-            <li key={row.id} className="grid grid-cols-[1.5rem_minmax(0,1fr)_auto] items-center gap-3 border-b border-line-soft py-2.5">
+            <li key={row.id} className="corner-enter group grid grid-cols-[1.5rem_minmax(0,1fr)_auto] items-center gap-3 rounded-lg border-b border-line-soft px-2 py-3 transition-colors hover:bg-hover">
               <span className="text-xs text-faint num">{String(i + 1).padStart(2, "0")}</span>
               <div className="min-w-0">
                 <Link
@@ -53,7 +53,7 @@ function MetricTopTen({ rows, metricKey }: { rows: LabRow[]; metricKey: LabMetri
                 {renderBars && (
                   <div className="mt-1.5 h-1 overflow-hidden rounded-full bg-line-soft" aria-hidden="true">
                     <div
-                      className="h-full rounded-full bg-accent"
+                      className="corner-premium-bar h-full rounded-full bg-accent"
                       style={{ width: Math.max(0, Math.min(100, width)) + "%" }}
                     />
                   </div>
@@ -111,7 +111,7 @@ export function DataLabPage() {
   if (state.status === "loading") return <PageSkeleton />;
   if (state.status === "error" || !selection) {
     return (
-      <div className="container-page pt-12">
+      <div className="container-page pt-10 sm:pt-12">
         <h1 className="text-4xl font-extrabold tracking-tight wdth-condensed">Data Lab</h1>
         <div className="mt-10">
           <EmptyState title="Dados do laboratório indisponíveis">
@@ -131,7 +131,7 @@ export function DataLabPage() {
 
   return (
     <div className="container-page pt-12">
-      <header>
+      <header className="corner-screen-intro">
         <p className="mb-3 text-xs font-semibold uppercase tracking-[0.14em] text-accent">
           Exploração de dados
         </p>
@@ -143,11 +143,11 @@ export function DataLabPage() {
         </p>
       </header>
 
-      <section aria-label="Filtros do Data Lab" className="mt-10 rounded-md border border-line bg-surface p-4 sm:p-5">
+      <section aria-label="Filtros do Data Lab" className="corner-surface mt-9 rounded-2xl border border-line p-4 sm:p-6">
         <div className="grid gap-3 md:grid-cols-2 xl:grid-cols-[minmax(0,1.4fr)_minmax(0,1.2fr)_minmax(0,0.85fr)_minmax(0,0.75fr)]">
           <label className="block min-w-0">
             <span className="mb-1.5 block text-xs font-medium text-muted">Buscar atleta</span>
-            <span className="flex h-10 items-center gap-2 rounded-sm border border-line bg-bg px-3 focus-within:border-text">
+            <span className="flex h-11 items-center gap-2 rounded-lg border border-line bg-bg px-3 focus-within:border-accent">
               <Icon name="search" size={16} className="shrink-0 text-faint" />
               <input
                 type="search"
@@ -163,7 +163,7 @@ export function DataLabPage() {
           <label className="block min-w-0">
             <span className="mb-1.5 block text-xs font-medium text-muted">Indicador de carreira</span>
             <select
-              className="h-10 w-full rounded-sm border border-line bg-bg px-3 text-sm text-text focus:border-text"
+              className="h-11 w-full rounded-lg border border-line bg-bg px-3 text-sm text-text focus:border-accent"
               value={metric}
               onChange={(event) => update("indicador", event.target.value === DEFAULT_METRIC ? "" : event.target.value)}
             >
@@ -256,7 +256,7 @@ export function DataLabPage() {
         <>
           <div className="mt-10 grid gap-12 lg:grid-cols-[minmax(0,1.1fr)_minmax(0,1fr)]">
             <MetricTopTen rows={ranked} metricKey={metric} />
-            <section className="rounded-md border border-line bg-surface p-5">
+            <section className="corner-surface rounded-2xl border border-line p-5 sm:p-6">
               <h2 className="text-xl font-semibold tracking-tight wdth-semi">{def.label}</h2>
               <p className="mt-3 text-sm leading-relaxed text-muted">{def.description}</p>
               <div className="mt-7 space-y-4 border-t border-line-soft pt-5">
@@ -295,7 +295,32 @@ export function DataLabPage() {
                 ranked.length + " atletas elegíveis. Empates são ordenados pelo nome; não há desempate por desempenho."
               }
             />
-            <div className="overflow-x-auto">
+            <ol className="grid gap-2 sm:grid-cols-2 lg:hidden" aria-label="Ranking detalhado em cartões">
+              {ranked.slice(0, visible).map((row, i) => (
+                <li key={row.id} className="corner-enter corner-interactive-surface corner-surface min-w-0 rounded-xl border border-line p-4">
+                  <div className="flex min-w-0 items-start gap-3">
+                    <span className="num text-xs font-bold text-accent">{String(i + 1).padStart(2, "0")}</span>
+                    <FighterPhoto id={row.id} name={row.name} />
+                    <div className="min-w-0 flex-1">
+                      <Link to={"/lutadores/" + row.id} className="corner-link-arrow group flex items-center justify-between gap-1 text-sm font-bold hover:text-accent">
+                        <span className="min-w-0 break-words">{row.name}</span>
+                        <span className="corner-link-arrow-icon shrink-0 text-accent"><Icon name="chevronRight" size={16} /></span>
+                      </Link>
+                      <p className="mt-1 text-xs text-muted">{weightClass(row.weight_class)}</p>
+                    </div>
+                  </div>
+                  <div className="mt-4 flex items-end justify-between gap-3 border-t border-line-soft pt-3">
+                    <div><p className="text-2xs text-faint">{def.short ?? def.label}</p>
+                      <p className="mt-1 text-xl font-extrabold num">{def.format(row.metrics[metric])}</p></div>
+                    <div className="text-right">
+                      <p className="text-xs text-muted num">{row.ufc_fights} lutas UFC</p>
+                      <p className="mt-1 text-xs text-faint num">{fmt.date(row.last_fight_date)}</p>
+                    </div>
+                  </div>
+                </li>
+              ))}
+            </ol>
+            <div className="hidden overflow-x-auto lg:block">
               <table className="w-full min-w-[42rem] text-sm">
                 <caption className="sr-only">Atletas elegíveis organizados por {def.label}</caption>
                 <thead>
@@ -338,7 +363,7 @@ export function DataLabPage() {
             {visible < ranked.length && (
               <button
                 type="button"
-                className="press mt-6 h-10 rounded-sm border border-line px-4 text-sm font-medium hover:bg-hover"
+                className="press mt-6 min-h-11 rounded-xl border border-line px-5 text-sm font-semibold hover:border-accent/40 hover:bg-hover"
                 onClick={() => setLimit({ key: viewKey, value: visible + SHOW_STEP })}
               >
                 Mostrar mais
