@@ -1,5 +1,6 @@
 import { useState } from "react";
 import { useWatchlist, toggleWatched } from "@/lib/watchlist";
+import { Icon } from "@/components/ui/Icon";
 
 export function WatchButton({ id, name, compact = false }: {
   id: string;
@@ -20,12 +21,14 @@ export function WatchButton({ id, name, compact = false }: {
           setError(!toggleWatched(id));
         }}
         className={
-          "press inline-flex items-center justify-center gap-2 rounded-sm border border-line font-medium transition-colors hover:border-text hover:bg-hover focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent " +
-          (compact ? "size-9 text-lg" : "h-10 px-4 text-sm")
+          "press inline-flex shrink-0 items-center justify-center gap-2 rounded-xl border text-sm font-semibold transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent " +
+          (watched ? "border-accent/40 bg-accent/10 text-accent hover:bg-accent/15 " :
+            "border-line bg-surface text-muted hover:border-accent/50 hover:bg-hover hover:text-text ") +
+          (compact ? "size-11" : "min-h-11 px-4")
         }
         title={watched ? "Remover dos favoritos" : "Acompanhar lutador"}
       >
-        <span aria-hidden="true">{watched ? "★" : "☆"}</span>
+        <Icon name="star" size={18} fill={watched ? "currentColor" : "none"} />
         {!compact && (watched ? "Acompanhando" : "Acompanhar")}
       </button>
       {error && (
