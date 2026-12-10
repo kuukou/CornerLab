@@ -229,3 +229,12 @@ A pesquisa PR #52 acrescenta dois modelos candidatos, reconstruídos estritament
 Ambos aprendem parâmetros **somente de anos anteriores** e são avaliados nos mesmos confrontos em 2023, 2024 e 2025. A análise mostra distribuição das estimativas, fração entre 40–60%, Brier, log loss e IC95% pareado por data de evento contra IQ calibrado e Elo. Os hiperparâmetros são fixos e não há seleção com informação do holdout.
 
 **Regra de não promoção:** o candidato somente recebe aprovação *de pesquisa* se superar IQ com Platt em Brier e log loss **em cada um dos três anos**, além de possuir IC95% superior de diferença Brier abaixo de zero. Em qualquer caso, `production_probability_approved` permanece **false** até avaliação externa, baselines por categoria, sensibilidade temporal e intervalos de previsão individuais. Nenhuma alteração automática ou oculta no modelo público.
+
+
+## Correção conservadora da escala do índice — validação simétrica (PR #53)
+
+A pesquisa individualizada da PR #52 **não superou** o Fight IQ com calibração Platt em 2023–2025 (Brier agregado 0,24210 contra 0,23966). Sua taxa de índices no intervalo 40–60% foi 99,18%, e o gate de pesquisa permaneceu fechado. **O modelo supervisionado por indicador não substituiu o simulador.**
+
+Uma rota mais simples e interpretável é **aprender somente a inclinação** da transformação do índice original, sem intercepto: `novo = sigmoid(slope × logit(original))`. Isso preserva rigorosamente 50% para empates e `simular(A,B) = 100 − simular(B,A)`, invariância importante para a ordem arbitrária das lutas. O parâmetro `slope` é ajustado somente com resultados UFC de anos anteriores ao recorte de teste, com regularização em direção a 1, e avaliado nos mesmos eventos dos outros métodos.
+
+O gate de pesquisa exige que o índice simétrico supere o original em **Brier e log loss em cada um dos três anos**, e que o IC95% pareado por evento de sua diferença de Brier exclua zero no sentido favorável. A inclinação precisa permanecer entre 0,5 e 4. **Mesmo passando o gate, isso não comprova probabilidade de vitória validada**; só permite estudar uma escala de vantagem relativa com erro histórico menor. Não existe alteração automática da interface ou das estatísticas da produção.
