@@ -65,16 +65,16 @@ export function FightersPage() {
   );
 
   return (
-    <div className="container-page pt-12">
-      <h1 className="text-4xl font-extrabold tracking-tight wdth-condensed">Lutadores</h1>
+    <div className="container-page pt-10 sm:pt-12">
+      <header className="corner-screen-intro"><p className="corner-eyebrow mb-2 text-accent">CornerLab / Atletas</p><h1 className="corner-title text-[clamp(2.4rem,5vw,4.1rem)] font-black leading-tight">Lutadores</h1>
       <p className="mt-2 text-muted measure">
         {state.data.length.toLocaleString("pt-BR")} atletas com lutas no UFC registradas na base. Por padrão, os
         mais ativos recentemente aparecem primeiro.
-      </p>
+      </p></header>
 
-      <div className="sticky top-15 z-20 -mx-5 mt-10 border-b border-line bg-bg/90 px-5 pb-3 pt-3 backdrop-blur-md md:-mx-8 md:px-8">
+      <div className="sticky top-16 z-20 -mx-5 mt-8 border-b border-line-soft bg-bg/95 px-5 pb-3 pt-3 backdrop-blur-xl md:-mx-8 md:px-8">
         <div className="flex flex-wrap items-center gap-3">
-          <label className="flex h-11 w-full min-w-0 flex-1 items-center gap-2 rounded-sm border border-line bg-surface px-3 transition-colors focus-within:border-text sm:min-w-[16rem] sm:max-w-sm">
+          <label className="flex min-h-12 w-full min-w-0 flex-1 items-center gap-2 rounded-xl border border-line bg-surface px-3.5 transition-colors focus-within:border-accent sm:min-w-[16rem] sm:max-w-sm">
             <Icon name="search" size={16} className="text-faint" />
             <span className="sr-only">Buscar por nome</span>
             <input
@@ -119,7 +119,41 @@ export function FightersPage() {
           </EmptyState>
         </div>
       ) : (
-        <div className="overflow-x-auto">
+        <>
+        <div className="mt-5 flex flex-wrap items-center justify-between gap-2">
+          <p className="text-xs font-medium text-muted" role="status">{list.length.toLocaleString("pt-BR")} atletas encontrados</p>
+          {(q || wc || sort !== "recent") && (
+            <button type="button" onClick={() => setParams(new URLSearchParams(), { replace: true })}
+              className="press min-h-10 rounded-lg border border-line px-3 text-xs font-semibold text-muted hover:border-accent/40 hover:text-text">
+              Limpar filtros
+            </button>
+          )}
+        </div>
+        <ul className="mt-4 grid gap-3 sm:grid-cols-2 lg:hidden" aria-label="Lutadores encontrados">
+          {list.slice(0, shown).map((f) => (
+            <li key={f.id} className="corner-enter corner-interactive-surface corner-surface min-w-0 rounded-2xl border border-line p-4">
+              <div className="flex items-start gap-3">
+                <FighterPhoto id={f.id} name={f.name} />
+                <div className="min-w-0 flex-1">
+                  <Link to={`/lutadores/${f.id}`} className="corner-link-arrow group flex min-w-0 items-start justify-between gap-2 text-sm font-bold leading-snug text-text hover:text-accent">
+                    <span className="min-w-0 break-words">{f.name}</span>
+                    <span className="corner-link-arrow-icon shrink-0 text-accent"><Icon name="chevronRight" size={18} /></span>
+                  </Link>
+                  {f.nickname && <p className="mt-1 truncate text-xs text-muted" title={f.nickname}>{f.nickname}</p>}
+                  <p className="mt-1 text-xs font-semibold text-faint">{weightClass(f.weight_class)}</p>
+                </div>
+                <WatchButton id={f.id} name={f.name} compact />
+              </div>
+              <dl className="mt-4 grid grid-cols-3 gap-2 border-t border-line-soft pt-3">
+                <div><dt className="text-2xs text-faint">Cartel</dt><dd className="mt-1 text-xs font-bold num">{fmt.record(f.record)}</dd></div>
+                <div><dt className="text-2xs text-faint">Altura</dt><dd className="mt-1 text-xs font-semibold num">{fmt.cm(f.height_cm)}</dd></div>
+                <div><dt className="text-2xs text-faint">Enverg.</dt><dd className="mt-1 text-xs font-semibold num">{fmt.cm(f.reach_cm)}</dd></div>
+              </dl>
+              <p className="mt-3 text-xs text-faint">Última luta: <span className="num text-muted">{fmt.date(f.last_fight_date)}</span></p>
+            </li>
+          ))}
+        </ul>
+        <div className="hidden overflow-x-auto lg:block">
           <table className="w-full min-w-[46rem] text-sm">
             <caption className="sr-only">Lista de lutadores</caption>
             <thead>
@@ -161,7 +195,8 @@ export function FightersPage() {
               ))}
             </tbody>
           </table>
-          {list.length > shown && (
+        </div>
+        {list.length > shown && (
             <button
               type="button"
               onClick={() => setLimit({ key: viewKey, n: shown + 60 })}
@@ -173,7 +208,7 @@ export function FightersPage() {
               </span>
             </button>
           )}
-        </div>
+        </>
       )}
     </div>
   );
