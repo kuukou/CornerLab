@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { Link, useParams } from "react-router";
+import { Link, useLocation, useParams, useSearchParams } from "react-router";
 import { api, DataUnavailableError } from "@/data/api";
 import type { FightLine, FighterProfile } from "@/data/schema";
 import { useData } from "@/data/useData";
@@ -37,18 +37,21 @@ export function FighterPage() {
       </div>
     );
   }
-  return <Profile f={state.data} />;
+  return <Profile key={state.data.id} f={state.data} />;
 }
 
-const SECTIONS = [
-  { id: "estatisticas", label: "Estatísticas" },
-  { id: "evolucao", label: "Evolução" },
-  { id: "rounds", label: "Por round" },
-  { id: "resultados", label: "Resultados" },
-  { id: "contexto", label: "Adversários" },
-  { id: "historico", label: "Histórico" },
-  { id: "fontes", label: "Fontes" },
+type ProfileView = "overview" | "evolution" | "combat" | "history";
+const PROFILE_VIEWS: { key: ProfileView; label: string; detail: string }[] = [
+  { key: "overview", label: "Panorama", detail: "Dossiê e métricas" },
+  { key: "evolution", label: "Evolução", detail: "Luta a luta" },
+  { key: "combat", label: "Por round", detail: "Resultados e rivais" },
+  { key: "history", label: "Histórico", detail: "Lutas e fontes" },
 ];
+const PROFILE_ANCHORS: Record<string, ProfileView> = {
+  estatisticas: "overview", evolucao: "evolution",
+  rounds: "combat", resultados: "combat", contexto: "combat",
+  historico: "history", fontes: "history",
+};
 
 /** The fighter identity owns the whole first mobile row.
  * Prevents the avatar and follow/record actions from collapsing name width.
@@ -68,6 +71,19 @@ export function FighterIdentity({ f }: { f: FighterProfile }) {
 }
 
 function Profile({ f }: { f: FighterProfile }) {
+  const [params, setParams] = useSearchParams();
+  const location = useLocation();
+  const requested = params.get("visao");
+  const view: ProfileView =
+    requested === "evolution" || requested === "combat" || requested === "history" || requested === "overview"
+      ? requested
+      : PROFILE_ANCHORS[location.hash.slice(1)] ?? "overview";
+  const selectView = (selected: ProfileView) => {
+    const next = new URLSearchParams(params);
+    if (selected === "overview") next.delete("visao");
+    else next.set("visao", selected);
+    setParams(next, { replace: true, preventScrollReset: true });
+  };
   const age = ageFrom(f.date_of_birth);
   const completed = f.fights.filter((x) => x.outcome !== "upcoming");
   const next = f.fights.find((x) => x.outcome === "upcoming");
@@ -150,28 +166,69 @@ function Profile({ f }: { f: FighterProfile }) {
             </Link>
           )}
         </div>
-        <nav aria-label="Seções do perfil" className="container-page no-scrollbar -mb-px flex gap-2 overflow-x-auto overscroll-x-contain pb-2 pt-1 sm:gap-3">
-          {SECTIONS.map((s) => (
-            <a
-              key={s.id}
-              href={`#${s.id}`}
-              className="press inline-flex min-h-11 shrink-0 items-center whitespace-nowrap rounded-xl border border-line-soft bg-bg/30 px-4 text-sm font-semibold text-muted transition-colors hover:border-accent/50 hover:bg-accent/10 hover:text-text focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-text"
-            >
-              {s.label}
-            </a>
-          ))}
-        </nav>
+        <div className="container-page pb-3" role="tablist" aria-label="Explorar perfil do atleta">
+          <div className="grid grid-cols-2 gap-2 sm:grid-cols-4" >
+            {PROFILE_VIEWS.map((section, index) => (
+              <button
+                key={section.key}
+                id={"profile-tab-" + section.key}
+                type="button"
+                role="tab"
+                aria-selected={view === section.key}
+                aria-controls="profile-tab-panel"
+                tabIndex={view === section.key ? 0 : -1}
+                onClick={() => selectView(section.key)}
+                onKeyDown={(event) => {
+                  const step = event.key === "ArrowRight" ? 1 : event.key === "ArrowLeft" ? -1 : 0;
+                  if (!step && event.key !== "Home" && event.key !== "End") return;
+                  event.preventDefault();
+                  const nextIndex = event.key === "Home" ? 0 : event.key === "End"
+                    ? PROFILE_VIEWS.length - 1 : (index + step + PROFILE_VIEWS.length) % PROFILE_VIEWS.length;
+                  const nextView = PROFILE_VIEWS[nextIndex]!;
+                  selectView(nextView.key);
+                  event.currentTarget.parentElement?.querySelectorAll<HTMLButtonElement>('[role="tab"]')[nextIndex]?.focus();
+                }}
+                className={"corner-action press flex min-h-14 min-w-0 flex-col justify-center rounded-xl border px-3 py-2.5 text-left transition-colors sm:px-4 " +
+                  (view === section.key
+                    ? "corner-filter-active border-accent bg-accent text-on-accent"
+                    : "border-line bg-bg/40 text-text hover:border-accent/45 hover:bg-hover")}
+              >
+                <span className="block truncate text-sm font-extrabold">{section.label}</span>
+                <span className={"mt-0.5 hidden text-xs sm:block " +
+                  (view === section.key ? "opacity-80" : "text-faint")}>{section.detail}</span>
+              </button>
+            ))}
+          </div>
+        </div>
       </header>
 
-      <div className="container-page grid gap-16 pt-12 sm:gap-20">
-        <FighterDossier fighter={f} />
-        <CareerStats f={f} />
-        <FighterEvolutionStudio fighter={f} />
-        <RoundBreakdown fights={completed} />
-        <Outcomes fights={completed} />
-        <OppositionContext f={f} />
-        <FighterHistory fights={f.fights} />
-        <Sources f={f} />
+      <div
+        id="profile-tab-panel"
+        key={view}
+        role="tabpanel"
+        aria-labelledby={"profile-tab-" + view}
+        className="container-page animate-expand grid gap-12 pt-10 sm:gap-16 sm:pt-12"
+      >
+        {view === "overview" && (
+          <>
+            <FighterDossier fighter={f} />
+            <CareerStats f={f} />
+          </>
+        )}
+        {view === "evolution" && <FighterEvolutionStudio fighter={f} />}
+        {view === "combat" && (
+          <>
+            <RoundBreakdown fights={completed} />
+            <Outcomes fights={completed} />
+            <OppositionContext f={f} />
+          </>
+        )}
+        {view === "history" && (
+          <>
+            <FighterHistory fights={completed} />
+            <Sources f={f} />
+          </>
+        )}
       </div>
     </article>
   );
