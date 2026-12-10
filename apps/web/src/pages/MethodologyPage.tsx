@@ -105,7 +105,7 @@ export function MethodologyPage() {
 
         <h2 className="corner-title mt-14 text-xl font-extrabold sm:text-2xl">Leitura responsável</h2>
         <ul className="mt-3 list-disc space-y-2 pl-5 leading-relaxed text-muted">
-          <li>O cartel exibido considera apenas lutas no UFC; lutas em outras organizações não entram.</li>
+          <li>O escopo do cartel aparece no perfil: pode ser UFC ou carreira profissional, conforme os dados da fonte. As estatísticas calculadas de luta permanecem restritas ao UFC.</li>
           <li>Médias de carreira não são ajustadas pelo nível dos adversários nesta versão.</li>
           <li>Com menos de 5 lutas no UFC, uma única luta pode mudar muito a média.</li>
           <li>Volume alto de golpes não indica, sozinho, striking superior.</li>
