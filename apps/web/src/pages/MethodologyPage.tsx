@@ -116,7 +116,7 @@ export function MethodologyPage() {
           Probabilidades e simulações
         </h2>
         <p className="mt-3 leading-relaxed text-muted">
-          Ainda não publicamos probabilidade de vitória. Um modelo só vai ao ar quando cumprir todos estes critérios:
+          O botão “Simular chances” calcula, somente após um clique, um índice heurístico relativo de métricas de carreira (cinco lutas no UFC por atleta e cinco métricas disponíveis, no mínimo). Os percentuais somam 100%, mas não são uma probabilidade calibrada de vitória, não usam aleatoriedade e não constituem odds. O cálculo usa diferenças normalizadas e ponderadas de volume, absorção, precisão, defesa, quedas e tentativas de finalização, limitando a vantagem a 20 pontos percentuais para cada lado. Um modelo probabilístico só vai ao ar quando cumprir todos estes critérios:
         </p>
         <ol className="mt-3 list-decimal space-y-2 pl-5 leading-relaxed text-muted">
           <li>Treino apenas com lutas anteriores à data de cada previsão, sem vazamento de informação futura.</li>

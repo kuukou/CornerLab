@@ -11,6 +11,7 @@ import { FighterPhoto } from "@/components/fighter/FighterPhoto";
 import { getFighterPhoto } from "@/data/fighterPhotos";
 import { MatchupTape } from "@/components/tape/MatchupTape";
 import { FightIntelligence } from "./FightIntelligence";
+import { ChanceButton } from "./ChanceButton";
 import { Icon } from "@/components/ui/Icon";
 
 export function resultLine(b: Bout): string | null {
@@ -34,6 +35,7 @@ function Analysis({ a, b, upcoming }: { a: string; b: string; upcoming: boolean 
     <>
       <MatchupTape a={pair.data[0]} b={pair.data[1]} variant="compact" />
       {upcoming && <FightIntelligence a={pair.data[0]} b={pair.data[1]} variant="compact" />}
+      {upcoming && <ChanceButton key={`${a}-${b}`} a={pair.data[0]} b={pair.data[1]} />}
       <Link
         to={`/comparar?a=${a}&b=${b}`}
         className="mt-4 inline-flex text-sm font-medium text-muted underline underline-offset-4 hover:text-text"
