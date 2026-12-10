@@ -6,7 +6,6 @@ from __future__ import annotations
 
 import sqlite3
 import unittest
-from collections import defaultdict
 
 from fight_iq_backtest import (
     FighterHistory, candidates_from_db, evaluate, fit_platt,
@@ -95,9 +94,9 @@ class TemporalBacktestTest(unittest.TestCase):
         try:
             for i in range(1, 7):
                 bout(con, i, f"2022-01-{i:02d}")
-            con.execute("delete from round_stats where bout_id='fight2' and fighter_id='aaaaaaaaaaaaaaaa'")
+            con.execute("delete from round_stats where fighter_id='aaaaaaaaaaaaaaaa'")
             observations, counts = candidates_from_db(con)
-            # Five fight results exist, but a side has only 4 valid stat bouts.
+            # Five results exist, but one side has no complete paired statistics.
             self.assertEqual(observations, [])
             self.assertGreater(counts["excluded"]["not_enough_prefight_data"], 0)
         finally:
