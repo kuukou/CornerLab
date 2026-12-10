@@ -201,7 +201,7 @@ function Summary({ a, b, active, onChange }: {
                     ? comparisonTabs.length - 1 : (index + step + comparisonTabs.length) % comparisonTabs.length;
                   onChange(comparisonTabs[nextIndex]!.key);
                   event.currentTarget.parentElement?.querySelectorAll<HTMLButtonElement>('[role="tab"]')[nextIndex]?.focus();
-                }
+                }}
                 className={"press corner-interactive-surface flex min-h-12 min-w-0 items-center justify-center gap-1 rounded-xl border px-2 py-2.5 text-center transition-colors sm:min-h-14 sm:justify-between sm:gap-3 sm:px-4 sm:py-3 sm:text-left " +
                   (active === tab.key ? "corner-filter-active border-accent bg-accent text-on-accent" : "border-line bg-bg/60 text-text hover:border-accent/50 hover:bg-raised")}>
                 <span className="min-w-0">
