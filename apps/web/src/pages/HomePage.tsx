@@ -6,7 +6,6 @@ import { useData } from "@/data/useData";
 import { daysUntil, fmt, method, weightClass } from "@/lib/format";
 import { Button, EmptyState, PageSkeleton, SectionHeader, TextLink } from "@/components/ui/primitives";
 import { CardInsights } from "./home/CardInsights";
-import { BoutRow } from "@/components/fight/BoutRow";
 import { Icon } from "@/components/ui/Icon";
 import { FighterPhoto } from "@/components/fighter/FighterPhoto";
 import { HeroChanceButton } from "@/components/fight/ChanceButton";
@@ -190,15 +189,11 @@ function UpcomingList({ events }: { events: EventSummary[] }) {
 }
 
 function UpcomingSecondary({ e }: { e: EventSummary }) {
-  const detail = useData(() => api.event(e.id), `sidebar-event-${e.id}`);
-  if (detail.status !== "ready") {
-    return <span className="block truncate text-xs text-muted">{detail.status === "loading" ? "Consultando card…" : "Card a confirmar"}</span>;
-  }
-  const coMain = detail.data.bouts[1];
-  if (!coMain?.a_name || !coMain.b_name || detail.data.bouts.length < 2) {
-    return <span className="block truncate text-xs text-muted">Co-main a confirmar</span>;
-  }
-  return <span className="block truncate text-xs text-muted">Co-main: {coMain.a_name} vs {coMain.b_name}</span>;
+  return (
+    <span className="block truncate text-xs text-muted">
+      {e.main ? e.main.a_name + " vs " + e.main.b_name : "Card a confirmar"}
+    </span>
+  );
 }
 
 function FeaturedCard({ summary, recent }: { summary: EventSummary; recent: EventSummary[] }) {
@@ -220,33 +215,49 @@ function FeaturedCard({ summary, recent }: { summary: EventSummary; recent: Even
 }
 
 function EventCard({ event }: { event: FightEvent }) {
-  const schedule = event.status === "upcoming" ? eventSchedule(event.name, event.date) : null;
+  const featured = event.bouts.slice(0, 3);
   return (
-    <section aria-labelledby="card" className="scroll-mt-24">
-      <SectionHeader
-        id="card"
-        title={event.status === "upcoming" ? "Card e análises" : "Resultados e análises"}
-        description={
-          event.status === "upcoming"
-            ? "Confira os confrontos e compare os números dos lutadores."
-            : "Resultados e estatísticas de cada confronto."
-        }
-        action={<TextLink to={`/eventos/${event.id}`}>Página do evento</TextLink>}
-      />
-      {schedule && (
-        <p className="mb-4 text-xs text-muted">Horários de Brasília. Início oficial: {brtTime(schedule.eventStartUtc)} · card principal: {brtTime(schedule.mainCardStartUtc)}. Os horários das lutas são <strong>estimativas</strong> e podem mudar durante o evento.</p>
+    <section aria-labelledby="card" className="mt-12">
+      <div className="mb-6 flex flex-wrap items-end justify-between gap-4">
+        <div>
+          <p className="corner-eyebrow text-accent">CARD / DESTAQUES</p>
+          <h2 id="card" className="corner-title mt-2 text-2xl font-black tracking-tight sm:text-3xl">
+            Lutas para acompanhar
+          </h2>
+          <p className="mt-2 text-sm text-muted">Abra o confronto que te interessa direto no Event Center.</p>
+        </div>
+        <Link to={"/eventos/" + event.id}
+          className="corner-action press inline-flex min-h-11 items-center gap-2 rounded-xl border border-accent/40 bg-accent/10 px-4 text-sm font-bold text-text hover:bg-accent/20">
+          Explorar card completo <Icon name="chevronRight" size={16} />
+        </Link>
+      </div>
+      {featured.length > 0 ? (
+        <div className="grid gap-3 md:grid-cols-3">
+          {featured.map((bout, index) => (
+            <Link key={bout.id} to={"/eventos/" + event.id + "?luta=" + bout.id}
+              className="interactive-panel group flex min-w-0 flex-col justify-between rounded-2xl border border-line bg-surface px-5 py-5 hover:bg-raised/70">
+              <div>
+                <div className="flex flex-wrap items-center justify-between gap-2 text-2xs font-black uppercase tracking-wider text-faint">
+                  <span>{index === 0 ? "Main event" : index === 1 ? "Co-main event" : "Luta " + (index + 1)}</span>
+                  {bout.title_fight && <span className="text-accent">Cinturão</span>}
+                </div>
+                <div className="mt-7 space-y-1 text-[clamp(1.15rem,2.2vw,1.65rem)] font-black uppercase leading-tight tracking-tight wdth-condensed">
+                  <p className="break-words text-text">{bout.a_name}</p>
+                  <p className="text-xs font-black tracking-widest text-accent">VS</p>
+                  <p className="break-words text-text">{bout.b_name}</p>
+                </div>
+                <p className="mt-4 text-xs text-muted">{weightClass(bout.weight_class)}</p>
+              </div>
+              <div className="mt-7 flex items-center justify-between border-t border-line-soft pt-4 text-sm font-bold">
+                <span>{bout.result ? "Ver resultado" : "Explorar confronto"}</span>
+                <Icon name="chevronRight" size={18} className="text-accent transition-transform group-hover:translate-x-1" />
+              </div>
+            </Link>
+          ))}
+        </div>
+      ) : (
+        <p className="rounded-xl border border-line p-6 text-sm text-muted">O card ainda não foi anunciado.</p>
       )}
-      <ol className="border-t border-line">
-        {event.bouts.map((b, i) => (
-          <BoutRow
-            key={b.id}
-            bout={b}
-            label={i === 0 ? "Luta principal" : i === 1 ? "Co-main event" : undefined}
-            defaultOpen={i === 0}
-            timing={schedule ? estimatedFightWindow(schedule, i, event.bouts.length) : null}
-          />
-        ))}
-      </ol>
     </section>
   );
 }
