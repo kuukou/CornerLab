@@ -1,9 +1,11 @@
-import { describe, expect, it, vi } from "vitest";
-import { fireEvent, render, screen } from "@testing-library/react";
+import { afterEach, describe, expect, it, vi } from "vitest";
+import { cleanup, fireEvent, render, screen } from "@testing-library/react";
 import { MemoryRouter } from "react-router";
 import { FighterEvolutionStudio } from "./FighterEvolutionStudio";
 import { FighterEvolutionCompare } from "./FighterEvolutionCompare";
 import { testFight, testProfile } from "@/test/fightIntelligenceFixture";
+
+afterEach(() => cleanup());
 
 vi.mock("@/components/charts/EChart", () => ({
   EChart: ({ label }: { label: string }) => <div role="img" aria-label={label} />,
