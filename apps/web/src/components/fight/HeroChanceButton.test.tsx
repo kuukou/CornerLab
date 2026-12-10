@@ -24,10 +24,10 @@ describe("single-click home simulation", () => {
     try {
       render(<HeroChanceButton aId={a.id} bId={b.id} />);
       expect(spy).not.toHaveBeenCalled();
-      fireEvent.click(screen.getByRole("button", { name: "Simular chances" }));
+      fireEvent.click(screen.getByRole("button", { name: "Analisar confronto" }));
       expect(spy).toHaveBeenCalledTimes(2);
       expect(await screen.findAllByText("50.0%")).toHaveLength(2);
-      expect(screen.queryByRole("button", { name: "Simular chances" })).toBeNull();
+      expect(screen.queryByRole("button", { name: "Analisar confronto" })).toBeNull();
     } finally {
       spy.mockRestore();
     }
