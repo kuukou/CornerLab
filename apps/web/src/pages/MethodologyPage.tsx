@@ -8,17 +8,17 @@ import { fighterPhotos } from "@/data/fighterPhotos";
 
 export function MethodologyPage() {
   const manifest = useData(api.manifest, "manifest");
-  const [creditsLimit, setCreditsLimit] = useState(40);
+  const [creditsLimit, setCreditsLimit] = useState(12);
   return (
-    <div className="container-page pt-12">
+    <div className="container-page pt-10 sm:pt-12">
       <div className="max-w-3xl">
-        <h1 className="text-4xl font-extrabold tracking-tight wdth-condensed">Metodologia</h1>
+        <h1 className="corner-title text-[clamp(2.2rem,5vw,4rem)] font-black">Metodologia</h1>
         <p className="mt-4 text-md leading-relaxed text-muted">
           O CornerLab separa três coisas: o que a fonte publicou, o que nós calculamos a partir disso e o que ainda
           não temos base para afirmar. Nenhum número é inventado; dado ausente aparece como “—”, nunca como zero.
         </p>
 
-        <h2 className="mt-14 text-xl font-semibold wdth-semi">Origem dos dados</h2>
+        <h2 className="corner-title mt-14 text-xl font-extrabold sm:text-2xl">Origem dos dados</h2>
         <p className="mt-3 leading-relaxed text-muted">
           Os números oficiais de cada luta do UFC são publicados pelo UFCStats. O CornerLab lê esses dados a partir de
           um espelho público em CSV, valida cada linha e guarda tudo num banco próprio e versionado. As médias de
@@ -26,7 +26,7 @@ export function MethodologyPage() {
           ambíguos (dois atletas com o mesmo nome) ficam em quarentena em vez de serem atribuídos por palpite.
         </p>
         {manifest.status === "ready" && (
-          <dl className="mt-6 grid grid-cols-[12rem_1fr] gap-y-2 border-t border-line pt-4 text-sm">
+          <dl className="mt-6 grid grid-cols-[minmax(0,1fr)_minmax(0,1fr)] gap-x-3 gap-y-3 rounded-2xl border border-line bg-surface/50 p-4 text-sm sm:grid-cols-[12rem_minmax(0,1fr)] sm:p-5">
             <dt className="text-faint">Snapshot atual</dt>
             <dd className="num">{fmt.date(manifest.data.generated_at.slice(0, 10))}</dd>
             <dt className="text-faint">Lutadores e eventos</dt>
@@ -40,7 +40,7 @@ export function MethodologyPage() {
           </dl>
         )}
 
-        <h2 className="mt-14 text-xl font-semibold wdth-semi">Métricas</h2>
+        <h2 className="corner-title mt-14 text-xl font-extrabold sm:text-2xl">Métricas</h2>
         <p className="mt-3 text-muted">
           <KindTag kind="objective" /> publicado pela fonte. <KindTag kind="derived" /> calculado pelo CornerLab a partir
           dos dados oficiais.
@@ -62,7 +62,7 @@ export function MethodologyPage() {
         </dl>
 
         <section aria-labelledby="imagens" className="mt-14">
-          <h2 id="imagens" className="scroll-mt-24 text-xl font-semibold wdth-semi">Créditos das fotografias</h2>
+          <h2 id="imagens" className="corner-title scroll-mt-24 text-xl font-extrabold sm:text-2xl">Créditos das fotografias</h2>
           <p className="mt-3 leading-relaxed text-muted">
             Os retratos vêm do Wikimedia Commons. Há imagens selecionadas manualmente e uma
             seleção automática conservadora, que exige nome completo e data de nascimento iguais
@@ -94,8 +94,8 @@ export function MethodologyPage() {
           {creditsLimit < fighterPhotos.length && (
             <button
               type="button"
-              className="press mt-4 h-9 rounded-sm border border-line px-4 text-sm font-medium hover:bg-hover"
-              onClick={() => setCreditsLimit((n) => n + 40)}
+              className="press mt-4 min-h-11 rounded-xl border border-line px-4 text-sm font-semibold hover:border-accent/40 hover:bg-hover"
+              onClick={() => setCreditsLimit((n) => n + 24)}
             >
               Mostrar mais créditos
               <span className="ml-2 text-faint num">{creditsLimit} de {fighterPhotos.length}</span>
@@ -103,16 +103,16 @@ export function MethodologyPage() {
           )}
         </section>
 
-        <h2 className="mt-14 text-xl font-semibold wdth-semi">Leitura responsável</h2>
+        <h2 className="corner-title mt-14 text-xl font-extrabold sm:text-2xl">Leitura responsável</h2>
         <ul className="mt-3 list-disc space-y-2 pl-5 leading-relaxed text-muted">
-          <li>O cartel exibido considera apenas lutas no UFC; lutas em outras organizações não entram.</li>
+          <li>O escopo do cartel aparece no perfil: pode ser UFC ou carreira profissional, conforme os dados da fonte. As estatísticas calculadas de luta permanecem restritas ao UFC.</li>
           <li>Médias de carreira não são ajustadas pelo nível dos adversários nesta versão.</li>
           <li>Com menos de 5 lutas no UFC, uma única luta pode mudar muito a média.</li>
           <li>Volume alto de golpes não indica, sozinho, striking superior.</li>
           <li>Cores vermelho e azul indicam o lado da comparação, não o corner oficial da luta.</li>
         </ul>
 
-        <h2 id="probabilidades" className="mt-14 scroll-mt-24 text-xl font-semibold wdth-semi">
+        <h2 id="probabilidades" className="corner-title mt-14 scroll-mt-24 text-xl font-extrabold sm:text-2xl">
           Probabilidades e simulações
         </h2>
         <p className="mt-3 leading-relaxed text-muted">

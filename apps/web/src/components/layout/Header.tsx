@@ -1,16 +1,16 @@
 import { useState } from "react";
 import { Link, NavLink, useLocation } from "react-router";
 import { useTheme } from "@/app/theme";
-import { Icon } from "@/components/ui/Icon";
+import { Icon, type IconName } from "@/components/ui/Icon";
 
 const NAV = [
-  { to: "/eventos", label: "Eventos" },
-  { to: "/lutadores", label: "Lutadores" },
-  { to: "/comparar", label: "Comparar" },
-  { to: "/laboratorio", label: "Data Lab" },
-  { to: "/watchlist", label: "Watchlist" },
-  { to: "/metodologia", label: "Metodologia" },
-];
+  { to: "/eventos", label: "Eventos", icon: "calendar" },
+  { to: "/lutadores", label: "Lutadores", icon: "users" },
+  { to: "/comparar", label: "Comparar", icon: "swap" },
+  { to: "/laboratorio", label: "Data Lab", icon: "chart" },
+  { to: "/watchlist", label: "Watchlist", icon: "star" },
+  { to: "/metodologia", label: "Metodologia", icon: "book" },
+] satisfies { to: string; label: string; icon: IconName }[];
 
 export function Logo() {
   return (
@@ -56,13 +56,13 @@ export function Header() {
           ))}
         </nav>
         <div className="flex items-center gap-1.5">
-          <Link to="/minha-conta" className="press inline-flex size-11 items-center justify-center rounded-xl border border-line text-accent sm:hidden" aria-label="Meu Corner e configurações"><span aria-hidden="true">★</span></Link>
+          <Link to="/minha-conta" className="press inline-flex size-11 items-center justify-center rounded-xl border border-line text-accent sm:hidden" aria-label="Meu Corner e configurações"><Icon name="user" size={19} /></Link>
           <Link
             to="/minha-conta"
             className="corner-interactive-surface group relative hidden min-h-11 items-center gap-2 rounded-xl border border-line px-3.5 text-sm font-semibold text-text hover:bg-hover sm:inline-flex"
             aria-label="Minha área e configurações"
           >
-            <span aria-hidden="true" className="size-1.5 rounded-full bg-accent shadow-[0_0_10px_var(--c-accent)]" />
+            <Icon name="user" size={17} className="text-accent" />
             Meu Corner
           </Link>
           <button
@@ -93,11 +93,12 @@ export function Header() {
                 <NavLink
                   to={n.to}
                   className={({ isActive }) =>
-                    `press flex min-h-12 items-center rounded-lg border-l-2 pl-4 text-sm font-semibold transition-colors ${
+                    `press flex min-h-12 items-center gap-3 rounded-xl border-l-2 px-4 text-sm font-semibold transition-colors ${
                       isActive ? "border-accent bg-accent/10 text-text" : "border-transparent text-muted hover:bg-hover hover:text-text"
                     }`
                   }
                 >
+                  <Icon name={n.icon} size={18} className="shrink-0 opacity-75" />
                   {n.label}
                 </NavLink>
               </li>

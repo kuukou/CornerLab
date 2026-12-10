@@ -114,10 +114,10 @@ export function LoginPage() {
   };
 
   return (
-    <div className="container-page py-12 sm:py-20">
-      <div className="mx-auto max-w-md rounded-lg border border-line bg-surface p-6 sm:p-9">
+    <div className="container-page py-10 sm:py-16">
+      <div className="corner-surface corner-screen-intro mx-auto max-w-lg rounded-3xl border border-line p-6 shadow-[0_26px_64px_-50px_var(--c-accent)] sm:p-9">
         <p className="text-xs font-semibold uppercase tracking-wider text-accent">CORNERLAB / COMUNIDADE</p>
-        <h1 className="mt-2 text-3xl font-bold tracking-tight wdth-condensed">{title}</h1>
+        <h1 className="corner-title mt-2 text-3xl font-black tracking-tight sm:text-4xl">{title}</h1>
         <p className="mt-2 text-sm text-muted">
           {mode === "signup" ? "Crie seu acesso pessoal ao CornerLab." :
             mode === "recover" ? "Vamos enviar um link para seu e-mail." :
@@ -133,7 +133,7 @@ export function LoginPage() {
             <p className="text-sm">Conectado como <strong>{user.displayName || user.email || "usuário"}</strong>.</p>
             <p className="text-xs text-muted">Sua conta não concede acesso administrativo aos dados e estatísticas.</p>
             <button type="button" disabled={busy} onClick={logout}
-              className="press h-11 rounded-sm border border-line px-4 text-sm font-semibold hover:bg-hover disabled:opacity-50">
+              className="press min-h-11 rounded-xl border border-line px-4 text-sm font-semibold hover:bg-hover disabled:opacity-50">
               Sair da conta
             </button>
           </div>
@@ -144,29 +144,29 @@ export function LoginPage() {
               Nome de exibição
               <input autoComplete="nickname" required minLength={2} maxLength={40}
                 value={name} onChange={(event) => setName(event.target.value)}
-                className="h-11 rounded-sm border border-line bg-bg px-3 text-base" />
+                className="min-h-12 w-full rounded-xl border border-line bg-bg px-3.5 text-base text-text transition-colors focus:border-accent" />
             </label>}
             {mode !== "reset" && <label className="grid gap-1.5 text-sm font-medium">
               E-mail
               <input type="email" autoComplete="email" required maxLength={254}
                 value={email} onChange={(event) => setEmail(event.target.value)}
-                className="h-11 rounded-sm border border-line bg-bg px-3 text-base" />
+                className="min-h-12 w-full rounded-xl border border-line bg-bg px-3.5 text-base text-text transition-colors focus:border-accent" />
             </label>}
             {mode !== "recover" && <label className="grid gap-1.5 text-sm font-medium">
               {mode === "reset" ? "Nova senha" : "Senha"}
               <input type="password" required minLength={mode === "login" ? 1 : 12} maxLength={128}
                 autoComplete={mode === "login" ? "current-password" : "new-password"}
                 value={password} onChange={(event) => setPassword(event.target.value)}
-                className="h-11 rounded-sm border border-line bg-bg px-3 text-base" />
+                className="min-h-12 w-full rounded-xl border border-line bg-bg px-3.5 text-base text-text transition-colors focus:border-accent" />
             </label>}
             {(mode === "signup" || mode === "reset") && <label className="grid gap-1.5 text-sm font-medium">
               Confirmar senha
               <input type="password" required minLength={12} maxLength={128} autoComplete="new-password"
                 value={passwordAgain} onChange={(event) => setPasswordAgain(event.target.value)}
-                className="h-11 rounded-sm border border-line bg-bg px-3 text-base" />
+                className="min-h-12 w-full rounded-xl border border-line bg-bg px-3.5 text-base text-text transition-colors focus:border-accent" />
             </label>}
             <button type="submit" disabled={busy}
-              className="press h-11 rounded-sm bg-accent px-4 text-sm font-semibold text-on-accent hover:bg-accent-strong disabled:opacity-50">
+              className="corner-action press min-h-12 rounded-xl bg-accent px-4 text-sm font-bold text-on-accent hover:bg-accent-strong disabled:opacity-50">
               {busy ? "Processando..." : mode === "signup" ? "Criar conta" : mode === "recover" ? "Enviar link" :
                 mode === "reset" ? "Salvar nova senha" : "Entrar"}
             </button>
@@ -176,7 +176,7 @@ export function LoginPage() {
           <div className="mt-4">
             <p className="mb-3 text-center text-xs text-muted">ou continue com</p>
             <button type="button" disabled={busy} onClick={onGoogle}
-              className="press flex min-h-11 w-full items-center justify-center rounded-sm border border-line px-4 text-sm font-semibold hover:bg-hover disabled:opacity-50">
+              className="press flex min-h-12 w-full items-center justify-center rounded-xl border border-line px-4 text-sm font-semibold hover:border-accent/40 hover:bg-hover disabled:opacity-50">
               Entrar com Google
             </button>
           </div>

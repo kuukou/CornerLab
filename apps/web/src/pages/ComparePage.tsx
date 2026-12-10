@@ -187,18 +187,29 @@ function Summary({ a, b, active, onChange }: {
         </div>
         <div className="mt-7 border-t border-line-soft pt-5">
           <p className="mb-3 text-xs font-semibold uppercase tracking-widest text-muted">Explore a análise</p>
-          <div role="tablist" aria-label="Visões da análise" className="grid grid-cols-1 gap-2 sm:grid-cols-3">
+          <div role="tablist" aria-label="Visões da análise" className="grid grid-cols-3 gap-1.5 sm:gap-2">
             {comparisonTabs.map((tab, index) => (
               <button key={tab.key} id={"fight-iq-tab-" + tab.key} role="tab" type="button"
                 aria-controls="fight-iq-panel" aria-selected={active === tab.key}
+                aria-label={tab.label} tabIndex={active === tab.key ? 0 : -1}
                 onClick={() => onChange(tab.key)}
-                className={"press corner-interactive-surface flex min-h-14 items-center justify-between gap-3 rounded-xl border px-4 py-3 text-left transition-colors " +
+                onKeyDown={(event) => {
+                  const step = event.key === "ArrowRight" ? 1 : event.key === "ArrowLeft" ? -1 : 0;
+                  if (!step && event.key !== "Home" && event.key !== "End") return;
+                  event.preventDefault();
+                  const nextIndex = event.key === "Home" ? 0 : event.key === "End"
+                    ? comparisonTabs.length - 1 : (index + step + comparisonTabs.length) % comparisonTabs.length;
+                  onChange(comparisonTabs[nextIndex]!.key);
+                  event.currentTarget.parentElement?.querySelectorAll<HTMLButtonElement>('[role="tab"]')[nextIndex]?.focus();
+                }}
+                className={"press corner-interactive-surface flex min-h-12 min-w-0 items-center justify-center gap-1 rounded-xl border px-2 py-2.5 text-center transition-colors sm:min-h-14 sm:justify-between sm:gap-3 sm:px-4 sm:py-3 sm:text-left " +
                   (active === tab.key ? "corner-filter-active border-accent bg-accent text-on-accent" : "border-line bg-bg/60 text-text hover:border-accent/50 hover:bg-raised")}>
                 <span className="min-w-0">
-                  <span className="block text-sm font-extrabold">{tab.label}</span>
-                  <span className={"mt-0.5 block text-xs " + (active === tab.key ? "text-on-accent/80" : "text-muted")}>{tab.note}</span>
+                  <span className="hidden text-sm font-extrabold sm:block">{tab.label}</span>
+                  <span className="block text-xs font-extrabold sm:hidden">{tab.key === "numbers" ? "Raio-X" : tab.label}</span>
+                  <span className={"mt-0.5 hidden text-xs sm:block " + (active === tab.key ? "text-on-accent/80" : "text-muted")}>{tab.note}</span>
                 </span>
-                <span className="text-xs font-black opacity-60 num">0{index + 1}</span>
+                <span className="hidden text-xs font-black opacity-60 num sm:inline">0{index + 1}</span>
               </button>
             ))}
           </div>

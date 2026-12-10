@@ -37,6 +37,9 @@ describe("RoundBreakdown", () => {
       testFight(1, { opponent_name: "Rival antigo", date: "2024-01-01", rounds: [stats(1)] }),
       testFight(2, { opponent_name: "Rival recente", date: "2025-01-01", rounds: [stats(1), stats(2)] }),
     ]} />);
+    expect(screen.getByRole("list", { name: "Estatísticas por round em cartões" })).toHaveClass("lg:hidden");
+    expect(screen.getByRole("table").parentElement).toHaveClass("lg:block");
+    expect(screen.getByText("Round 2")).toBeInTheDocument();
     expect(screen.getByRole("table")).toHaveTextContent("R1");
     expect(screen.getByRole("table")).toHaveTextContent("R2");
     expect(screen.getByRole("table")).toHaveTextContent("14 / 9");

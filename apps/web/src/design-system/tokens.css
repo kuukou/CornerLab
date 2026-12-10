@@ -53,7 +53,7 @@
   --c-line-soft: #252c3b;
   --c-text: #f5f4f3;
   --c-muted: #b2b8c5;
-  --c-faint: #6b7078;
+  --c-faint: #9299a6; /* >=6:1 on dark surfaces; secondary labels stay legible */
   --c-accent: var(--red-500);
   --c-accent-strong: var(--red-400);
   --c-on-accent: #ffffff;
@@ -81,7 +81,7 @@
   --c-line-soft: #ececea;
   --c-text: #1e2024;
   --c-muted: #5c6168;
-  --c-faint: #8b8f96;
+  --c-faint: #636974; /* >=5:1 on light surfaces */
   --c-accent: var(--red-600);
   --c-accent-strong: var(--red-500);
   --c-on-accent: #ffffff;
