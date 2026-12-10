@@ -1,6 +1,6 @@
 <div align="center">
 
-<img src="apps/web/public/favicon.svg" alt="Símbolo do CornerLab" width="68" height="68" />
+<img src="apps/web/public/brand/cornerlab-header.webp" alt="CornerLab — octógono com dois lutadores, CORNER azul e LAB vermelho" width="520" />
 
 # CORNERLAB
 
