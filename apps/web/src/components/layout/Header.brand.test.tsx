@@ -9,35 +9,32 @@ import { Header, Logo } from "./Header";
 afterEach(cleanup);
 
 describe("Approved CornerLab identity", () => {
-  it("reuses the exact approved banner and a separate octagon crop without stretching", () => {
+  it("shows the approved fighters icon and the app's own typography on every breakpoint", () => {
     render(<MemoryRouter><Logo /></MemoryRouter>);
     const home = screen.getByRole("link", { name: "CornerLab, página inicial" });
     expect(home).toHaveAttribute("href", "/");
     expect(home).toHaveTextContent("CORNERLAB");
-    const wide = home.querySelector('img[src$="/brand/cornerlab-header.webp"]');
-    const compact = home.querySelector('img[src$="/brand/cornerlab-mark.webp"]');
-    expect(wide).not.toBeNull();
-    expect(compact).not.toBeNull();
-    expect(wide).toHaveAttribute("width", "620");
-    expect(wide).toHaveAttribute("height", "129");
-    expect(compact).toHaveAttribute("width", "128");
-    expect(compact).toHaveAttribute("height", "128");
-    expect(wide).toHaveClass("object-contain");
-    expect(compact).toHaveClass("object-contain");
-    expect(wide?.parentElement).toHaveClass("sm:block");
-    expect(compact?.parentElement).toHaveClass("sm:hidden");
+    expect(home).toHaveTextContent("FIGHT INTELLIGENCE");
+    const icon = home.querySelector('img[src$="/brand/cornerlab-mark.webp"]');
+    expect(icon).not.toBeNull();
+    expect(icon).toHaveAttribute("width", "128");
+    expect(icon).toHaveAttribute("height", "128");
+    expect(icon).toHaveClass("object-contain");
+    expect(icon).toHaveClass("size-10");
+    expect(icon).toHaveClass("saturate-[.85]");
+    expect(home.querySelector('img[src$="/brand/cornerlab-header.webp"]')).toBeNull();
+    expect(within(home).getByText("CORNER")).toHaveClass("text-side-b");
+    expect(within(home).getByText("LAB")).toHaveClass("text-side-a");
+    expect(within(home).getByText("FIGHT INTELLIGENCE")).toHaveClass("sm:block");
   });
 
-  it("falls back to an accessible text logo when artwork fails to load", () => {
+  it("keeps the same wordmark when the approved icon cannot load", () => {
     render(<MemoryRouter><Logo /></MemoryRouter>);
     const home = screen.getByRole("link", { name: "CornerLab, página inicial" });
-    const wide = home.querySelector('img[src$="/brand/cornerlab-header.webp"]');
-    const compact = home.querySelector('img[src$="/brand/cornerlab-mark.webp"]');
-    expect(wide).not.toBeNull();
-    expect(compact).not.toBeNull();
-    fireEvent.error(wide!);
-    fireEvent.error(compact!);
-    expect(home.querySelector('img')).toBeNull();
+    const icon = home.querySelector('img[src$="/brand/cornerlab-mark.webp"]');
+    expect(icon).not.toBeNull();
+    fireEvent.error(icon!);
+    expect(home.querySelector("img")).toBeNull();
     expect(home).toHaveTextContent("CORNERLAB");
     expect(home).toHaveTextContent("CL");
   });
