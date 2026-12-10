@@ -44,6 +44,23 @@ class ApiSportsMmaLabTests(unittest.TestCase):
         self.assertIn("provider_reported_errors", stderr.getvalue())
         self.assertNotIn(private_message, stderr.getvalue())
 
+    def test_approved_vendor_error_fields_produce_safe_reason(self):
+        examples = {
+            "token": "provider_rejected_api_key",
+            "requests": "provider_rejected_request_quota",
+            "parameters": "provider_rejected_parameters",
+            "plan": "provider_rejected_plan",
+        }
+        for field, expected in examples.items():
+            with self.subTest(field=field):
+                with self.assertRaisesRegex(ValueError, expected):
+                    inspect({"errors": {field: "DO-NOT-LOG-PRIVATE-VALUE"}, "response": []})
+        for untrusted in ({"private-account-id": "secret"}, {"token": "secret", "plan": "other"}):
+            with self.assertRaisesRegex(ValueError, "provider_reported_errors") as caught:
+                inspect({"errors": untrusted, "response": []})
+            self.assertNotIn("secret", str(caught.exception))
+            self.assertNotIn("private-account-id", str(caught.exception))
+
     def test_unknown_values_are_not_assumed_to_be_live(self):
         report = inspect({"response": [
             {"id": 4, "status": "unrecognized"},
