@@ -1,5 +1,4 @@
-import { useEffect, useState } from "react";
-import { Link } from "react-router";
+import { Link, useSearchParams } from "react-router";
 import type { FightEvent } from "@/data/schema";
 import type { LiveBout } from "@/data/liveSchema";
 import { LiveBoutInfo } from "./LiveBoutInfo";
@@ -71,8 +70,13 @@ function FighterSide({ name, id, side }: { name: string; id: string | null; side
 
 /** One selected fight at a time: no anchor jumps, no wall of expandable rows. */
 export function EventFightStudio({ event, liveBouts }: { event: FightEvent; liveBouts?: Map<string, LiveBout> }) {
-  const [selectedId, setSelectedId] = useState(event.bouts[0]?.id ?? "");
-  useEffect(() => setSelectedId(event.bouts[0]?.id ?? ""), [event.id, event.bouts[0]?.id]);
+  const [params, setParams] = useSearchParams();
+  const selectedId = params.get("luta") ?? event.bouts[0]?.id ?? "";
+  const choose = (id: string) => {
+    const next = new URLSearchParams(params);
+    next.set("luta", id);
+    setParams(next, { replace: true, preventScrollReset: true });
+  };
   if (event.bouts.length === 0) return null;
 
   const bout = event.bouts.find((item) => item.id === selectedId) ?? event.bouts[0]!;
@@ -108,7 +112,7 @@ export function EventFightStudio({ event, liveBouts }: { event: FightEvent; live
                   key={item.id}
                   type="button"
                   aria-current={active ? "true" : undefined}
-                  onClick={() => setSelectedId(item.id)}
+                  onClick={() => choose(item.id)}
                   className={"press min-h-20 w-52 shrink-0 snap-start rounded-xl border px-3 py-3 text-left transition-colors lg:w-full " +
                     (active ? "border-accent bg-accent/10 text-text shadow-[inset_3px_0_0_var(--c-accent)]" : "border-line-soft bg-bg/40 text-muted hover:border-line hover:bg-hover")}
                 >
@@ -118,7 +122,7 @@ export function EventFightStudio({ event, liveBouts }: { event: FightEvent; live
                   </span>
                   <span className="mt-1.5 block break-words text-sm font-bold leading-snug">{item.a_name}</span>
                   <span className="block break-words text-xs leading-snug">{item.b_name}</span>
-                  {item.result && <span className="mt-1.5 block text-2xs font-semibold text-faint">Resultado disponível</span>}
+                  <span className="mt-1.5 block truncate text-2xs text-faint">{item.segment ?? (item.result ? "Resultado disponível" : weightClass(item.weight_class))}</span>
                 </button>
               );
             })}
