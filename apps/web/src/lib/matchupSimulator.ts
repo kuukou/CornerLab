@@ -1,7 +1,8 @@
 /**
  * Fight IQ 2.0 — transparent, deterministic comparison score.
- * NOT a calibrated win probability; no trained model, opponent-strength
- * correction or odds. All values come from validated UFC fight profiles.
+ * NOT a validated win probability, opponent-strength model or betting odds.
+ * The experimental index uses a frozen, symmetric, historically trained
+ * contrast scale. Stats themselves come from validated UFC fight profiles.
  */
 import type { FighterProfile } from "@/data/schema";
 import { completedDatedFights } from "./fightIntelligence";
@@ -38,6 +39,29 @@ type Metric = {
 const finite = (v: number | null): v is number => v !== null && Number.isFinite(v) && v >= 0;
 const decimal = (v: number) => v.toLocaleString("pt-BR", { maximumFractionDigits: 2 });
 const percent = (v: number) => (v * 100).toLocaleString("pt-BR", { maximumFractionDigits: 0 }) + "%";
+
+/**
+ * Frozen using ONLY eligible pre-2023 UFC bouts (n=1764) on the historical
+ * SQLite SHA256 73b0e26ffd652e2c74ca16ee9fad99bc19f585c820fd04a75a0e31c0f8e788e6.
+ * Research run: https://github.com/kuukou/CornerLab/actions/runs/48567082587
+ *
+ * No intercept: swapping fighters yields complementary shares and a tied
+ * matchup remains 50/50. Re-evaluated across untouched 2023–25 holdouts.
+ * This scales an EXPERIMENTAL ADVANTAGE INDEX, not a win probability.
+ */
+export const FIGHT_IQ_CONTRAST_SLOPE = 2.408016;
+export const FIGHT_IQ_SCALE_REVISION = "pre2023-symmetric-v1";
+
+export function scaleExperimentalAdvantage(legacyShare: number): number {
+  // Fraction, not percentage. Fail closed for corrupt inputs.
+  if (!Number.isFinite(legacyShare) || legacyShare < 0 || legacyShare > 1) return 0.5;
+  const p = Math.max(0.000001, Math.min(0.999999, legacyShare));
+  const logOdds = Math.log(p / (1 - p));
+  const scaled = 1 / (1 + Math.exp(-FIGHT_IQ_CONTRAST_SLOPE * logOdds));
+  // Keep the existing conservative band for far-out-of-sample matchups.
+  return Math.max(.3, Math.min(.7, scaled));
+}
+
 
 /** Five latest dated, decisive UFC results (not an all-time record).
  * Require all five most recent completed dated fights to be wins/losses,
@@ -93,7 +117,10 @@ export function simulateMatchup(a: FighterProfile, b: FighterProfile): Simulated
   });
   const weightedSum = signals.reduce((sum, s) => sum + s.impact, 0);
   const weights = signals.reduce((sum, s) => sum + s.weight, 0);
-  const score = Math.round((50 + 20 * weightedSum / weights) * 10) / 10;
+  // Historical backtests evaluate the original index rounded to 0.1 p.p.
+  const legacy = Math.round((50 + 20 * weightedSum / weights) * 10) / 1000;
+  // Amplification is based on earlier UFC results, never an arbitrary multiplier.
+  const score = Math.round(scaleExperimentalAdvantage(legacy) * 1000) / 10;
   return {
     a: score,
     b: Math.round((100 - score) * 10) / 10,
