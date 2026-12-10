@@ -1,0 +1,345 @@
+"""Temporal, read-only Fight IQ backtest. No model is approved for production.
+
+Uses ONLY completed earlier UFC bouts to reconstruct pre-fight career metrics.
+Same-date bouts are evaluated together before any are added to the history.
+The source's bout.a_id can be the winner: orientation is instead fighter ID order.
+All outputs are aggregate; no fighter profiling, requests or data mutation.
+"""
+from __future__ import annotations
+
+import argparse
+import hashlib
+import json
+import math
+import sqlite3
+from collections import defaultdict
+from datetime import date
+from pathlib import Path
+
+FIELDS = ("sig_l", "sig_a", "td_l", "td_a", "sub_att")
+# Exactly match the seven fixed comparison weights and normalization scales.
+WEIGHTS = (
+    ("slpm", 5.0, 1.2, False),
+    ("sapm", 5.0, 1.0, True),
+    ("accuracy", .35, .8, False),
+    ("defense", .35, .9, False),
+    ("td15", 4.0, .8, False),
+    ("tddef", .35, .9, False),
+    ("sub15", 2.0, .5, False),
+)
+RECENT_WEIGHT = .65
+MIN_CAREER_BOUTS = 5
+MIN_CAREER_METRICS = 5
+MIN_TRAIN = 100
+MIN_HOLDOUT = 30
+YEARS_REQUIRED = 3
+
+
+def safe_ratio(a: int, b: int) -> float | None:
+    return None if b <= 0 else a / b
+
+
+def rounded(value: float | None, places: int = 2) -> float | None:
+    # Rounded career features match the exporter's published precision.
+    return None if value is None else round(value, places)
+
+
+class FighterHistory:
+    def __init__(self) -> None:
+        self.bouts = 0
+        self.recent: list[str] = []
+        self.seconds = 0
+        self.totals = {k: 0 for k in ("sig_l", "sig_a", "op_sig_l", "op_sig_a",
+                                      "td_l", "op_td_l", "op_td_a", "sub_att")}
+
+    def add(self, result: str, duration: int | None, mine: dict | None, theirs: dict | None) -> None:
+        self.bouts += 1
+        self.recent.insert(0, result)
+        self.recent = self.recent[:5]
+        if duration is None or mine is None or theirs is None:
+            return
+        self.seconds += duration
+        for k in FIELDS:
+            if k in self.totals:
+                self.totals[k] += mine[k]
+        for k in ("sig_l", "sig_a", "td_l", "td_a"):
+            op = "op_" + k
+            if op in self.totals:
+                self.totals[op] += theirs[k]
+
+    def metrics(self) -> dict[str, float | None]:
+        t = self.totals
+        minutes = self.seconds / 60
+        if minutes <= 0:
+            return {m[0]: None for m in WEIGHTS}
+        sr = lambda n, d: rounded(safe_ratio(n, d))
+        return {
+            "slpm": rounded(t["sig_l"] / minutes),
+            "sapm": rounded(t["op_sig_l"] / minutes),
+            "accuracy": sr(t["sig_l"], t["sig_a"]),
+            "defense": None if t["op_sig_a"] == 0 else round(1 - t["op_sig_l"] / t["op_sig_a"], 2),
+            "td15": rounded(t["td_l"] / minutes * 15),
+            "tddef": None if t["op_td_a"] == 0 else round(1 - t["op_td_l"] / t["op_td_a"], 2),
+            "sub15": rounded(t["sub_att"] / minutes * 15),
+        }
+
+    def recent_rate(self) -> float | None:
+        if len(self.recent) != 5 or any(v not in ("win", "loss") for v in self.recent):
+            return None
+        return self.recent.count("win") / 5
+
+
+def score_before(a: FighterHistory, b: FighterHistory) -> float | None:
+    if a.bouts < MIN_CAREER_BOUTS or b.bouts < MIN_CAREER_BOUTS:
+        return None
+    am, bm = a.metrics(), b.metrics()
+    total = weight_sum = 0.0
+    valid = 0
+    for key, scale, weight, reverse in WEIGHTS:
+        x, y = am[key], bm[key]
+        if x is None or y is None or not math.isfinite(x) or not math.isfinite(y) or x < 0 or y < 0:
+            continue
+        difference = max(-1.0, min(1.0, (x - y) / scale))
+        total += difference * (-1 if reverse else 1) * weight
+        weight_sum += weight
+        valid += 1
+    if valid < MIN_CAREER_METRICS:
+        return None
+    ar, br = a.recent_rate(), b.recent_rate()
+    if ar is not None and br is not None:
+        total += (ar - br) * RECENT_WEIGHT
+        weight_sum += RECENT_WEIGHT
+    return round((50 + 20 * total / weight_sum) / 100, 3)
+
+
+def valid_stats(con: sqlite3.Connection) -> dict[str, dict[str, dict]]:
+    """Accept only two complete contiguous corners and fully observed totals."""
+    raw: dict[str, dict[str, list[dict]]] = defaultdict(lambda: defaultdict(list))
+    for row in con.execute(
+        "select bout_id, fighter_id, round, sig_l, sig_a, td_l, td_a, sub_att "
+        "from round_stats order by bout_id, fighter_id, round"
+    ):
+        raw[row["bout_id"]][row["fighter_id"]].append(dict(row))
+    out: dict[str, dict[str, dict]] = {}
+    for bid, sides in raw.items():
+        if len(sides) != 2:
+            continue
+        result: dict[str, dict] = {}
+        for fid, rounds in sides.items():
+            numbers = [r["round"] for r in rounds]
+            if numbers != list(range(1, len(rounds) + 1)) or len(set(numbers)) != len(numbers):
+                break
+            if any(
+                r[k] is None or not isinstance(r[k], int) or r[k] < 0 for r in rounds for k in FIELDS
+            ):
+                break
+            if any(r["sig_l"] > r["sig_a"] or r["td_l"] > r["td_a"] for r in rounds):
+                break
+            result[fid] = {k: sum(r[k] for r in rounds) for k in FIELDS}
+        if len(result) == 2:
+            out[bid] = result
+    return out
+
+
+def candidates_from_db(con: sqlite3.Connection) -> tuple[list[dict], dict]:
+    con.row_factory = sqlite3.Row
+    rows = [dict(r) for r in con.execute(
+        "select b.id, b.a_id, b.b_id, b.winner_id, b.outcome, b.duration_s, "
+        "b.end_round, e.date from bouts b join events e on e.id=b.event_id "
+        "where e.date is not null order by e.date, b.id"
+    )]
+    stats = valid_stats(con)
+    state: dict[str, FighterHistory] = defaultdict(FighterHistory)
+    observations: list[dict] = []
+    reasons: dict[str, int] = defaultdict(int)
+    for day in sorted({r["date"] for r in rows}):
+        day_bouts = [r for r in rows if r["date"] == day]
+        # All predictions at the same date see the exact SAME earlier history.
+        for bout in day_bouts:
+            if bout["outcome"] != "win" or bout["winner_id"] not in (bout["a_id"], bout["b_id"]):
+                reasons["inconclusive"] += 1
+                continue
+            a, b = sorted((bout["a_id"], bout["b_id"]))
+            result = score_before(state[a], state[b])
+            if result is None:
+                reasons["not_enough_prefight_data"] += 1
+                continue
+            observations.append({
+                "date": day, "year": int(day[:4]), "score": result,
+                "won": int(bout["winner_id"] == a), "bout": bout["id"],
+            })
+        for bout in day_bouts:
+            winner, outcome = bout["winner_id"], bout["outcome"]
+            duration = bout["duration_s"]
+            sides = stats.get(bout["id"])
+            # Complete, validated paired rounds AND known bout duration only.
+            usable = (sides is not None and a_id_and_b_id_in_sides(bout, sides) and duration is not None and duration > 0
+                      and bout["end_round"] is not None
+                      and all(len(v) == bout["end_round"] for v in raw_bout_rounds(con, bout["id"]).values()))
+            a, b = bout["a_id"], bout["b_id"]
+            def result_for(fid: str) -> str:
+                if outcome != "win":
+                    return outcome
+                if winner not in (a, b):
+                    return "unknown"
+                return "win" if winner == fid else "loss"
+
+            state[a].add(result_for(a), duration if usable else None,
+                         sides[a] if usable else None, sides[b] if usable else None)
+            state[b].add(result_for(b), duration if usable else None,
+                         sides[b] if usable else None, sides[a] if usable else None)
+    return observations, {"historical_bouts": len(rows), "excluded": dict(sorted(reasons.items()))}
+
+
+def a_id_and_b_id_in_sides(bout: dict, sides: dict) -> bool:
+    return set(sides) == {bout["a_id"], bout["b_id"]}
+
+
+def raw_bout_rounds(con: sqlite3.Connection, bid: str) -> dict[str, list[int]]:
+    out: dict[str, list[int]] = defaultdict(list)
+    for r in con.execute("select fighter_id, round from round_stats where bout_id=? order by fighter_id, round", (bid,)):
+        out[r[0]].append(r[1])
+    return out
+
+
+def logit(p: float) -> float:
+    p = min(.999999, max(.000001, p))
+    return math.log(p / (1 - p))
+
+
+def sigmoid(x: float) -> float:
+    return 1 / (1 + math.exp(-max(-40, min(40, x))))
+
+
+def fit_platt(training: list[dict]) -> tuple[float, float] | None:
+    """Regularized, deterministic logistic mapping, trained ONLY on past years."""
+    if len(training) < MIN_TRAIN or len({r["won"] for r in training}) < 2:
+        return None
+    bias, slope = 0.0, 1.0
+    for _ in range(500):
+        gb = gs = 0.0
+        for r in training:
+            x = logit(r["score"])
+            err = sigmoid(bias + slope * x) - r["won"]
+            gb += err
+            gs += err * x
+        count = len(training)
+        # Soft L2 shrinkage on the slope; no future-year data whatsoever.
+        bias -= .25 * (gb / count + .001 * bias)
+        slope -= .25 * (gs / count + .003 * (slope - 1))
+        slope = max(-8, min(8, slope))
+    return bias, slope
+
+
+def metric_summary(pairs: list[tuple[float, int]]) -> dict | None:
+    if not pairs:
+        return None
+    n = len(pairs)
+    brier = sum((p - y) ** 2 for p, y in pairs) / n
+    loss = -sum(y * math.log(max(1e-10, min(1 - 1e-10, p))) +
+                (1 - y) * math.log(max(1e-10, min(1 - 1e-10, 1 - p)))
+                for p, y in pairs) / n
+    bins: list[dict] = []
+    ece = 0.0
+    for bucket in range(5):
+        members = [(p, y) for p, y in pairs if min(int(p * 5), 4) == bucket]
+        if not members:
+            continue
+        predicted = sum(p for p, _ in members) / len(members)
+        actual = sum(y for _, y in members) / len(members)
+        ece += len(members) / n * abs(predicted - actual)
+        bins.append({"range": [bucket / 5, (bucket + 1) / 5],
+                     "n": len(members), "predicted": round(predicted, 4),
+                     "actual": round(actual, 4)})
+    return {"n": n, "brier": round(brier, 5), "log_loss": round(loss, 5),
+            "ece_5_bins": round(ece, 5), "reliability": bins}
+
+
+def evaluate(observations: list[dict], end_year: int) -> dict:
+    # Three most recent *completed* calendar years only.
+    holdouts = list(range(end_year - YEARS_REQUIRED + 1, end_year + 1))
+    folds: list[dict] = []
+    all_raw, all_base, all_calibrated = [], [], []
+    for year in holdouts:
+        test = [r for r in observations if r["year"] == year]
+        past = [r for r in observations if r["year"] < year]
+        mapping = fit_platt(past)
+        raw = [(r["score"], r["won"]) for r in test]
+        baseline = [(0.5, r["won"]) for r in test]
+        calibrated = [(sigmoid(mapping[0] + mapping[1] * logit(r["score"])), r["won"])
+                      for r in test] if mapping else []
+        all_raw.extend(raw)
+        all_base.extend(baseline)
+        all_calibrated.extend(calibrated)
+        folds.append({
+            "year": year, "train_n": len(past), "test_n": len(test),
+            "eligible": len(test) >= MIN_HOLDOUT,
+            "platt_mapping_trained_on_past": mapping is not None,
+            "raw": metric_summary(raw), "baseline_50pct": metric_summary(baseline),
+            "platt": metric_summary(calibrated),
+        })
+    eligible = all(f["eligible"] and f["platt_mapping_trained_on_past"] for f in folds)
+    score = metric_summary(all_raw)
+    reference = metric_summary(all_base)
+    return {
+        "status": "evaluated" if eligible else "insufficient_data",
+        "protocol": {
+            "holdout_years": holdouts, "same_day_embargo": True,
+            "predictor": "fixed Fight IQ 2.0 heuristic",
+            "calibration": "regularized logistic/Platt mapping fit only on earlier years",
+            "baseline": "fixed 50 percent", "min_train": MIN_TRAIN,
+            "min_test_per_year": MIN_HOLDOUT,
+            "historical_career_as_of_each_date": True,
+        },
+        "folds": folds,
+        "pooled": {
+            "raw": score,
+            "baseline_50pct": reference,
+            # Skip pooling calibrated metric if some years lack a trained calibrator.
+            "platt": metric_summary(all_calibrated) if eligible else None,
+        },
+        "beats_50pct_brier": bool(eligible and score and reference and score["brier"] < reference["brier"]),
+        "beats_50pct_log_loss": bool(eligible and score and reference and score["log_loss"] < reference["log_loss"]),
+        # Never auto-authorize production probabilities based only on this prototype.
+        "production_probability_approved": False,
+        "limitations": [
+            "No strength-of-opposition adjustment or category stratification.",
+            "Same-day results excluded from every pre-fight feature.",
+            "No odds, injuries or historically frozen opponent metadata.",
+            "Current prototype is NOT a published or calibrated win probability.",
+            "Requires richer baselines, uncertainty intervals and external validation.",
+        ],
+    }
+
+
+def run(db: Path, end_year: int) -> dict:
+    if not db.is_file():
+        raise FileNotFoundError("Read-only historical database unavailable")
+    sha = hashlib.sha256(db.read_bytes()).hexdigest()
+    con = sqlite3.connect(f"file:{db.resolve()}?mode=ro", uri=True)
+    try:
+        observation, counts = candidates_from_db(con)
+    finally:
+        con.close()
+    return {
+        "source": {"database_sha256": sha, **counts, "eligible_predictions": len(observation)},
+        **evaluate(observation, end_year),
+    }
+
+
+def main() -> None:
+    parser = argparse.ArgumentParser(description="Run leak-resistant offline Fight IQ research audit")
+    parser.add_argument("--db", required=True, type=Path)
+    parser.add_argument("--out", required=True, type=Path)
+    parser.add_argument("--end-year", type=int, default=date.today().year - 1)
+    args = parser.parse_args()
+    if not 2000 <= args.end_year <= date.today().year - 1:
+        parser.error("--end-year must be a completed calendar year")
+    report = run(args.db, args.end_year)
+    args.out.parent.mkdir(parents=True, exist_ok=True)
+    args.out.write_text(json.dumps(report, indent=2, ensure_ascii=False, sort_keys=True) + "\n", encoding="utf-8")
+    print(json.dumps({k: report[k] for k in ("status", "source", "pooled")}, ensure_ascii=False))
+
+
+if __name__ == "__main__":
+    main()

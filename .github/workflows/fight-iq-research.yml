@@ -1,0 +1,90 @@
+name: Fight IQ historical research
+
+# Read-only research run after backtest changes, with downloadable aggregate results.
+# Does NOT publish the score, change the production site or run on every data refresh.
+on:
+  push:
+    branches: [main]
+    paths:
+      - scripts/fight_iq_backtest.py
+      - scripts/test_fight_iq_backtest.py
+      - .github/workflows/fight-iq-research.yml
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: fight-iq-research
+  cancel-in-progress: false
+
+jobs:
+  backtest:
+    name: Historical evaluation (offline)
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
+        with:
+          python-version: "3.12"
+      - name: Verify leakage and score safety offline
+        run: python -m unittest discover -s scripts -p 'test_fight_iq_backtest.py' -v
+      - name: Read verified historical SQLite from data branch
+        run: |
+          set -euo pipefail
+          git fetch --quiet --depth=1 origin data
+          git show FETCH_HEAD:db/cornerlab.sqlite > "$RUNNER_TEMP/cornerlab.sqlite"
+          test -s "$RUNNER_TEMP/cornerlab.sqlite"
+          DB_PATH="$RUNNER_TEMP/cornerlab.sqlite" python - <<'PY'
+          import os
+          import sqlite3
+          c = sqlite3.connect("file:" + os.environ["DB_PATH"] + "?mode=ro", uri=True)
+          try:
+              assert c.execute("pragma integrity_check").fetchone()[0] == "ok"
+              assert not c.execute("pragma foreign_key_check").fetchall()
+              print("Historical SQLite integrity and foreign keys verified")
+          finally:
+              c.close()
+          PY
+      - name: Backtest completed years, report only aggregate metrics
+        run: |
+          python scripts/fight_iq_backtest.py \
+            --db "$RUNNER_TEMP/cornerlab.sqlite" \
+            --out "$RUNNER_TEMP/fight-iq-backtest.json"
+      - name: Publish aggregate diagnostic summary (NOT probabilities)
+        run: |
+          BACKTEST_REPORT="$RUNNER_TEMP/fight-iq-backtest.json" python - <<'PY'
+          import json
+          import os
+          from pathlib import Path
+          r = json.loads(Path(os.environ["BACKTEST_REPORT"]).read_text())
+          rows = [
+              "## Fight IQ — pesquisa histórica, sem validação para uso preditivo",
+              "",
+              f"**Estado:** {r['status']} · **Observações elegíveis:** {r['source']['eligible_predictions']}",
+              "",
+              "| Ano de teste | N | Brier índice bruto | Brier 50% | Brier calibrado (treino anterior) |",
+              "| --- | ---: | ---: | ---: | ---: |",
+          ]
+          for f in r["folds"]:
+              fmt = lambda obj: "insuficiente" if obj is None else str(obj["brier"])
+              rows.append(f"| {f['year']} | {f['test_n']} | {fmt(f['raw'])} | "
+                          f"{fmt(f['baseline_50pct'])} | {fmt(f['platt'])} |")
+          rows += [
+              "",
+              "**Não autoriza probabilidades na interface.** Resultados atuais usam parâmetros fixos "
+              "e precisam de baselines adicionais, incerteza e validação fora da amostra.",
+              "Relatório JSON completo disponível como artefato deste workflow.",
+          ]
+          with open(os.environ["GITHUB_STEP_SUMMARY"], "a", encoding="utf-8") as out:
+              out.write("\n".join(rows) + "\n")
+          PY
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: fight-iq-temporal-backtest
+          path: ${{ runner.temp }}/fight-iq-backtest.json
+          retention-days: 30
+          if-no-files-found: error

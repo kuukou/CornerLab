@@ -1,0 +1,136 @@
+"""Offline contract checks for the historical Fight IQ evaluation.
+
+Fixtures are invented, isolated in memory and NEVER published as research results.
+"""
+from __future__ import annotations
+
+import sqlite3
+import unittest
+
+from fight_iq_backtest import (
+    FighterHistory, candidates_from_db, evaluate, fit_platt,
+    metric_summary, score_before,
+)
+
+
+def fixture_db() -> sqlite3.Connection:
+    con = sqlite3.connect(":memory:")
+    con.executescript("""
+        create table events(id text primary key, date text not null);
+        create table bouts(
+            id text primary key, event_id text, a_id text, b_id text,
+            winner_id text, outcome text, duration_s integer, end_round integer
+        );
+        create table round_stats(
+            bout_id text, fighter_id text, round integer,
+            sig_l integer, sig_a integer, td_l integer, td_a integer, sub_att integer
+        );
+    """)
+    return con
+
+
+def bout(con, i: int, when: str, a: str = "aaaaaaaaaaaaaaaa",
+         b: str = "bbbbbbbbbbbbbbbb", winner: str | None = None):
+    winner = winner or a
+    event = f"event{i}"
+    bid = f"fight{i}"
+    con.execute("insert into events values (?, ?)", (event, when))
+    # DB side A deliberately always winner, unlike evaluation's sorted orientation.
+    con.execute("insert into bouts values (?, ?, ?, ?, ?, 'win', 900, 3)",
+                (bid, event, winner, b if winner == a else a, winner))
+    for fid, sig in [(a, 35), (b, 25)]:
+        for rnd in range(1, 4):
+            con.execute("insert into round_stats values (?, ?, ?, ?, ?, ?, ?, ?)",
+                        (bid, fid, rnd, sig, sig + 20, 1, 2, 1))
+
+
+class TemporalBacktestTest(unittest.TestCase):
+    def test_no_career_sample_means_no_guess(self):
+        a, b = FighterHistory(), FighterHistory()
+        self.assertIsNone(score_before(a, b))
+        self.assertIsNone(a.recent_rate())
+
+    def test_win_ratio_uses_only_decisive_last_five(self):
+        a = FighterHistory()
+        for result in ("win", "win", "loss", "win", "win"):
+            a.add(result, None, None, None)
+        self.assertEqual(a.recent_rate(), .8)
+        a.add("nc", None, None, None)
+        self.assertIsNone(a.recent_rate())
+
+    def test_only_earlier_dates_and_no_same_day_leakage(self):
+        con = fixture_db()
+        try:
+            # First 5 days must be used ONLY to build history.
+            for i in range(1, 6):
+                bout(con, i, f"2022-01-{i:02d}")
+            # Two fights on the same day must see identical history.
+            bout(con, 6, "2023-02-15")
+            bout(con, 7, "2023-02-15")
+            items, counts = candidates_from_db(con)
+            self.assertEqual(counts["historical_bouts"], 7)
+            self.assertEqual(len(items), 2)
+            self.assertEqual(items[0]["score"], items[1]["score"])
+            self.assertEqual(items[0]["won"], 1)
+            self.assertEqual(items[1]["won"], 1)
+        finally:
+            con.close()
+
+    def test_future_outcomes_do_not_change_prior_predictions(self):
+        con = fixture_db()
+        try:
+            for i in range(1, 7):
+                bout(con, i, f"2022-01-{i:02d}")
+            before, _ = candidates_from_db(con)
+            # An additional fight in the FUTURE cannot change prior score.
+            bout(con, 7, "2025-01-10", winner="bbbbbbbbbbbbbbbb")
+            after, _ = candidates_from_db(con)
+            self.assertEqual(before, [r for r in after if r["date"] < "2025-01-10"])
+        finally:
+            con.close()
+
+    def test_incomplete_stats_remain_missing_not_zero(self):
+        con = fixture_db()
+        try:
+            for i in range(1, 7):
+                bout(con, i, f"2022-01-{i:02d}")
+            con.execute("delete from round_stats where fighter_id='aaaaaaaaaaaaaaaa'")
+            observations, counts = candidates_from_db(con)
+            # Five results exist, but one side has no complete paired statistics.
+            self.assertEqual(observations, [])
+            self.assertGreater(counts["excluded"]["not_enough_prefight_data"], 0)
+        finally:
+            con.close()
+
+    def test_fold_training_only_uses_past_calendar_years(self):
+        samples = [
+            {"year": year, "score": (.58 if idx % 2 else .42), "won": idx % 2}
+            for year in range(2019, 2026) for idx in range(60)
+        ]
+        report = evaluate(samples, 2025)
+        self.assertEqual([f["train_n"] for f in report["folds"]], [240, 300, 360])
+        self.assertEqual([f["test_n"] for f in report["folds"]], [60, 60, 60])
+        self.assertEqual(report["status"], "evaluated")
+        self.assertFalse(report["production_probability_approved"])
+        self.assertIsNotNone(report["pooled"]["platt"])
+        self.assertEqual(report["pooled"]["raw"]["n"], 180)
+
+    def test_fails_closed_on_small_sample(self):
+        small = [
+            {"year": year, "score": .55, "won": idx % 2}
+            for year in (2023, 2024, 2025) for idx in range(3)
+        ]
+        report = evaluate(small, 2025)
+        self.assertEqual(report["status"], "insufficient_data")
+        self.assertIsNone(report["pooled"]["platt"])
+        self.assertFalse(report["beats_50pct_brier"])
+
+    def test_reliability_and_training_not_fabricated(self):
+        self.assertIsNone(metric_summary([]))
+        self.assertIsNone(fit_platt([]))
+        self.assertEqual(metric_summary([(.5, 0), (.5, 1)])["brier"], .25)
+        self.assertEqual(metric_summary([(.5, 0), (.5, 1)])["ece_5_bins"], 0)
+
+
+if __name__ == "__main__":
+    unittest.main()
