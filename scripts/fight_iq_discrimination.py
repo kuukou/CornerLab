@@ -95,6 +95,58 @@ def distribution_summary(probabilities: list[float]) -> dict | None:
     }
 
 
+def fit_symmetric_slope(training: list[dict]) -> float | None:
+    """Single-parameter temperature learned only on older fights.
+
+    No intercept: swapping sides always gives complementary values.
+    Slope is nonnegative and bounded; ordinary evidence may sharpen but
+    a fabricated spread from multiplying scores arbitrarily is not allowed.
+    """
+    if len(training) < MIN_TRAIN or len({r["won"] for r in training}) != 2:
+        return None
+    from fight_iq_backtest import logit
+    slope = 1.0
+    for _ in range(700):
+        gradient = sum(
+            (logistic(slope * logit(r["score"])) - r["won"]) * logit(r["score"])
+            for r in training
+        ) / len(training)
+        # Weak L2 shrinkage toward original score scaling, chosen ahead of holdout.
+        slope = max(0.0, min(8.0, slope - 8.0 * (gradient + .002 * (slope - 1.0))))
+    return round(slope, 6)
+
+
+def apply_symmetric_slope(p: float, slope: float) -> float:
+    from fight_iq_backtest import logit
+    return logistic(slope * logit(p))
+
+
+def select_symmetric_index_candidate(report: dict) -> dict:
+    """Research promotion is distinct from predicting true win probabilities.
+
+    Baseline is the currently deployed raw index. Strict comparisons must
+    improve held-out Brier/log loss for EACH year and CI95% must exclude 0.
+    """
+    folds = report.get("folds", [])
+    interval = (report.get("confidence_intervals") or {}).get("symmetric_minus_raw")
+    eligible = bool(len(folds) == 3 and all(
+        f.get("symmetric") and f.get("raw") and
+        f["symmetric"]["n"] == f["raw"]["n"] and
+        f["symmetric"]["brier"] < f["raw"]["brier"] and
+        f["symmetric"]["log_loss"] < f["raw"]["log_loss"] and
+        f.get("symmetric_slope") is not None and
+        .5 <= f["symmetric_slope"] <= 4
+        for f in folds
+    ))
+    significant = bool(interval and interval["ci95"][1] < 0)
+    return {
+        "beats_raw_each_year": eligible,
+        "paired_brier_ci_excludes_zero": significant,
+        "passes_research_gate": eligible and significant,
+        "production_probability_approved": False,
+    }
+
+
 def select_validated_candidate(report: dict) -> dict:
     """Explicit fail-closed gates. Never automatically authorizes production.
 
