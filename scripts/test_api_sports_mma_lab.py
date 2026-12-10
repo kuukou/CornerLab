@@ -61,6 +61,30 @@ class ApiSportsMmaLabTests(unittest.TestCase):
                 self.assertEqual(main([]), 0)
         self.assertIn("diagnostic_only", stdout.getvalue())
 
+    def test_private_request_has_only_documented_api_key_header(self):
+        """Never let Python's implicit User-Agent reintroduce rejected headers."""
+        from unittest.mock import MagicMock
+        from api_sports_mma_lab import BASE
+        key = "offline-fake-key-1234"
+        payload = json.dumps({"response": [], "errors": []}).encode("utf-8")
+        response = MagicMock()
+        response.status = 200
+        response.headers = {"Content-Type": "application/json"}
+        response.read.return_value = payload
+        opener = MagicMock()
+        opener.open.return_value.__enter__.return_value = response
+        with patch("api_sports_mma_lab.urllib.request.build_opener", return_value=opener):
+            report = probe_once(date(2026, 12, 12), key, acknowledge=True, approved=True)
+        self.assertEqual(report["valid_unique_provider_fight_ids"], 0)
+        request = opener.open.call_args.args[0]
+        self.assertEqual(request.get_method(), "GET")
+        self.assertEqual(request.full_url,
+                         BASE + "?date=2026-12-12&timezone=UTC")
+        self.assertEqual(request.header_items(), [("X-apisports-key", key)])
+        self.assertEqual(opener.addheaders, [])
+        self.assertNotIn("User-agent", dict(request.header_items()))
+        self.assertNotIn("Accept", dict(request.header_items()))
+
     def test_probe_is_rejected_without_both_explicit_approvals_or_secret(self):
         with patch("api_sports_mma_lab.urllib.request.build_opener", side_effect=AssertionError("network")):
             for acknowledge, approved in ((False, False), (True, False), (False, True)):
