@@ -1,3 +1,4 @@
+import { Icon } from "@/components/ui/Icon";
 import { useEffect, useMemo, useState } from "react";
 import { Link } from "react-router";
 import { api } from "@/data/api";
@@ -69,7 +70,7 @@ function UpcomingWatched({ ids, names }: {
     <>
       <ul className="divide-y divide-line-soft">
         {matches.map((match) => (
-          <li key={match.eventId + ":" + match.fighterId} className="flex flex-wrap items-center justify-between gap-3 py-4">
+          <li key={match.eventId + ":" + match.fighterId} className="corner-interactive-surface flex flex-wrap items-center justify-between gap-3 rounded-xl border border-transparent px-3 py-4 hover:bg-hover">
             <div>
               <p className="text-sm font-semibold">{names.get(match.fighterId) ?? "Lutador acompanhado"} × {match.opponentName}</p>
               <p className="mt-1 text-xs text-muted">
@@ -81,9 +82,10 @@ function UpcomingWatched({ ids, names }: {
               to={match.opponentId
                 ? "/comparar?a=" + match.fighterId + "&b=" + match.opponentId
                 : "/eventos/" + match.eventId}
-              className="text-sm font-medium underline underline-offset-4 hover:text-accent"
+              className="corner-link-arrow group inline-flex min-h-10 items-center rounded-lg px-3 text-sm font-bold text-accent hover:bg-accent/10"
             >
               {match.opponentId ? "Comparar" : "Ver evento"}
+              <span className="corner-link-arrow-icon ml-1.5"><Icon name="chevronRight" size={15} /></span>
             </Link>
           </li>
         ))}
@@ -105,8 +107,8 @@ export function WatchlistPage() {
 
   if (roster.status === "loading") return <PageSkeleton />;
   return (
-    <div className="container-page pt-12">
-      <header>
+    <div className="container-page pt-10 sm:pt-12">
+      <header className="corner-screen-intro">
         <p className="mb-3 text-xs font-semibold uppercase tracking-[0.14em] text-accent">Seu canto</p>
         <h1 className="text-4xl font-extrabold tracking-tight wdth-condensed sm:text-5xl">Watchlist</h1>
         <p className="mt-3 max-w-2xl text-sm leading-relaxed text-muted">
@@ -141,7 +143,7 @@ export function WatchlistPage() {
             />
             <ul className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
               {resolved.found.map((fighter) => (
-                <li key={fighter.id} className="flex min-w-0 items-center gap-3 rounded-md border border-line bg-surface p-3">
+                <li key={fighter.id} className="corner-enter corner-interactive-surface corner-surface flex min-w-0 items-center gap-3 rounded-2xl border border-line p-3.5">
                   <FighterPhoto id={fighter.id} name={fighter.name} />
                   <div className="min-w-0 flex-1">
                     <Link to={"/lutadores/" + fighter.id} className="block truncate text-sm font-semibold underline-offset-4 hover:underline">
@@ -169,7 +171,7 @@ export function WatchlistPage() {
           </section>
         </>
       )}
-      <Link to="/minha-conta" className="mt-8 inline-flex rounded-sm border border-line px-4 py-2.5 text-sm font-semibold hover:border-accent hover:bg-hover">Meu Corner · Backup e configurações</Link>
+      <Link to="/minha-conta" className="corner-action mt-8 inline-flex min-h-11 items-center rounded-xl border border-accent/30 bg-accent/5 px-5 text-sm font-bold hover:border-accent hover:bg-accent/10">Meu Corner · Backup e configurações</Link>
       <p className="mt-10 text-xs text-faint">
 A página inicial mostra avisos sobre lutas anunciadas dos favoritos enquanto você navega no site; não são notificações push. Limpar os dados do navegador apaga a seleção local; backups exigem login e sincronização manual.
       </p>

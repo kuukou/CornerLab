@@ -433,3 +433,81 @@ body {
 }
 [data-motion="reduced"] .corner-premium-switch,
 [data-motion="reduced"] .corner-premium-bar { animation: none !important; }
+
+/* CornerLab / editorial interaction system v2
+   Meaningful feedback only: no infinite animation of data, no surprise scroll.
+   State transitions are declarative and respect both reduced-motion controls. */
+@keyframes corner-screen-arrive {
+  from { opacity: 0; transform: translate3d(0, 12px, 0); }
+  to { opacity: 1; transform: translate3d(0, 0, 0); }
+}
+@keyframes corner-soft-pop {
+  from { opacity: 0; transform: translateY(7px) scale(.99); }
+  to { opacity: 1; transform: translateY(0) scale(1); }
+}
+.corner-screen-intro {
+  animation: corner-screen-arrive 460ms var(--ease-out) both;
+}
+.corner-surface {
+  isolation: isolate;
+  background: linear-gradient(155deg,
+    color-mix(in oklab, var(--c-surface) 94%, var(--c-side-b)),
+    var(--c-surface) 68%);
+}
+.corner-interactive-surface {
+  transition: border-color 180ms var(--ease-out), background-color 180ms var(--ease-out),
+    transform 220ms var(--ease-out), box-shadow 220ms var(--ease-out);
+}
+.corner-interactive-surface:focus-within {
+  border-color: color-mix(in oklab, var(--c-accent) 48%, var(--c-line));
+}
+.corner-enter {
+  animation: corner-soft-pop 340ms var(--ease-out) both;
+}
+.corner-enter:nth-child(2) { animation-delay: 35ms; }
+.corner-enter:nth-child(3) { animation-delay: 65ms; }
+.corner-enter:nth-child(4) { animation-delay: 95ms; }
+.corner-enter:nth-child(5) { animation-delay: 125ms; }
+.corner-enter:nth-child(6) { animation-delay: 155ms; }
+.corner-enter:nth-child(n+7) { animation: none; }
+.corner-filter-active {
+  box-shadow: 0 6px 18px -12px color-mix(in oklab, var(--c-accent) 32%, transparent);
+}
+@media (hover: hover) and (pointer: fine) {
+  .corner-interactive-surface:hover {
+    transform: translateY(-2px);
+    border-color: color-mix(in oklab, var(--c-accent) 33%, var(--c-line));
+    box-shadow: 0 12px 32px -25px color-mix(in oklab, var(--c-accent) 42%, transparent);
+  }
+  .corner-link-arrow:hover .corner-link-arrow-icon {
+    transform: translateX(3px);
+  }
+}
+.corner-link-arrow-icon { transition: transform 180ms var(--ease-out); }
+@media (prefers-reduced-motion: reduce) {
+  .corner-screen-intro, .corner-enter { animation: none !important; }
+  .corner-interactive-surface, .corner-link-arrow-icon { transition: none !important; }
+  .corner-interactive-surface:hover { transform: none !important; }
+}
+[data-motion="reduced"] .corner-screen-intro,
+[data-motion="reduced"] .corner-enter { animation: none !important; }
+[data-motion="reduced"] .corner-interactive-surface,
+[data-motion="reduced"] .corner-link-arrow-icon { transition: none !important; }
+[data-motion="reduced"] .corner-interactive-surface:hover { transform: none !important; }
+
+/* Portrait response is hover-only, not an autoplay animation. */
+.corner-photo {
+  transition: transform 280ms var(--ease-out), border-color 280ms var(--ease-out);
+}
+@media (hover: hover) and (pointer: fine) {
+  .corner-photo:hover {
+    transform: translateY(-3px);
+    border-color: color-mix(in oklab, var(--c-accent) 54%, var(--c-line));
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .corner-photo { transition: none !important; }
+  .corner-photo:hover { transform: none !important; }
+}
+[data-motion="reduced"] .corner-photo { transition: none !important; }
+[data-motion="reduced"] .corner-photo:hover { transform: none !important; }

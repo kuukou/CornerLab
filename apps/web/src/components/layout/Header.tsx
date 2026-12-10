@@ -14,8 +14,8 @@ const NAV = [
 
 export function Logo() {
   return (
-    <Link to="/" className="group flex items-center gap-2.5" aria-label="CornerLab, página inicial">
-      <svg width="22" height="22" viewBox="0 0 22 22" aria-hidden="true">
+    <Link to="/" className="group flex items-center gap-2.5 rounded-lg focus-visible:outline-offset-4" aria-label="CornerLab, página inicial">
+      <svg className="transition-transform duration-300 ease-out group-hover:rotate-[-5deg]" width="22" height="22" viewBox="0 0 22 22" aria-hidden="true">
         <path d="M3 18V3h15" fill="none" stroke="var(--c-side-a)" strokeWidth="3.2" strokeLinecap="square" />
         <path d="M18 9.5V18H9.5" fill="none" stroke="var(--c-side-b)" strokeWidth="3.2" strokeLinecap="square" />
       </svg>
@@ -32,10 +32,10 @@ export function Header() {
   const open = openAt === location.pathname;
 
   const navCls = ({ isActive }: { isActive: boolean }) =>
-    `relative flex h-full items-center text-sm transition-colors duration-150 ${
+    `group relative flex h-full items-center text-sm font-medium transition-colors duration-200 after:absolute after:inset-x-0 after:-bottom-px after:h-0.5 after:origin-left after:bg-accent after:transition-transform after:duration-200 ${
       isActive
-        ? "text-text font-medium after:absolute after:inset-x-0 after:-bottom-px after:h-0.5 after:bg-accent"
-        : "text-muted hover:text-text"
+        ? "text-text after:scale-x-100"
+        : "text-muted after:scale-x-0 hover:text-text hover:after:scale-x-100"
     }`;
 
   return (
@@ -46,20 +46,20 @@ export function Header() {
       >
         Pular para o conteúdo
       </a>
-      <div className="container-page flex h-15 items-center justify-between gap-6">
+      <div className="container-page flex h-16 items-center justify-between gap-4">
         <Logo />
-        <nav aria-label="Principal" className="hidden h-full items-stretch gap-7 md:flex">
+        <nav aria-label="Principal" className="hidden h-full items-stretch gap-4 lg:flex xl:gap-7">
           {NAV.map((n) => (
             <NavLink key={n.to} to={n.to} className={navCls}>
               {n.label}
             </NavLink>
           ))}
         </nav>
-        <div className="flex items-center gap-1">
-          <Link to="/minha-conta" className="inline-flex size-9 items-center justify-center rounded-sm border border-line text-accent sm:hidden" aria-label="Meu Corner e configurações"><span aria-hidden="true">★</span></Link>
+        <div className="flex items-center gap-1.5">
+          <Link to="/minha-conta" className="press inline-flex size-11 items-center justify-center rounded-xl border border-line text-accent sm:hidden" aria-label="Meu Corner e configurações"><span aria-hidden="true">★</span></Link>
           <Link
             to="/minha-conta"
-            className="group relative hidden h-9 items-center gap-2 rounded-sm border border-line px-3 text-sm font-semibold text-text transition-all hover:border-accent hover:bg-hover sm:inline-flex"
+            className="corner-interactive-surface group relative hidden min-h-11 items-center gap-2 rounded-xl border border-line px-3.5 text-sm font-semibold text-text hover:bg-hover sm:inline-flex"
             aria-label="Minha área e configurações"
           >
             <span aria-hidden="true" className="size-1.5 rounded-full bg-accent shadow-[0_0_10px_var(--c-accent)]" />
@@ -68,7 +68,7 @@ export function Header() {
           <button
             type="button"
             onClick={toggle}
-            className="inline-flex size-9 items-center justify-center rounded-sm text-muted transition-colors hover:bg-hover hover:text-text"
+            className="press inline-flex size-11 items-center justify-center rounded-xl text-muted transition-colors hover:bg-hover hover:text-text"
             aria-label={theme === "dark" ? "Usar tema claro" : "Usar tema escuro"}
           >
             <Icon name={theme === "dark" ? "sun" : "moon"} size={18} />
@@ -76,7 +76,7 @@ export function Header() {
           <button
             type="button"
             onClick={() => setOpenAt(open ? null : location.pathname)}
-            className="inline-flex size-9 items-center justify-center rounded-sm text-muted transition-colors hover:bg-hover hover:text-text md:hidden"
+            className="press inline-flex size-11 items-center justify-center rounded-xl border border-line text-muted transition-colors hover:border-accent/40 hover:bg-hover hover:text-text lg:hidden"
             aria-label={open ? "Fechar menu" : "Abrir menu"}
             aria-expanded={open}
             aria-controls="menu-mobile"
@@ -86,15 +86,15 @@ export function Header() {
         </div>
       </div>
       {open && (
-        <nav id="menu-mobile" aria-label="Principal" className="border-t border-line-soft md:hidden">
-          <ul className="container-page py-2">
+        <nav id="menu-mobile" aria-label="Principal" className="corner-screen-intro border-t border-line-soft bg-surface/95 shadow-[0_22px_45px_-32px_rgb(0_0_0/.85)] lg:hidden">
+          <ul className="container-page grid gap-1 py-3 sm:grid-cols-2">
             {NAV.map((n) => (
               <li key={n.to}>
                 <NavLink
                   to={n.to}
                   className={({ isActive }) =>
-                    `flex h-12 items-center border-l-2 pl-4 text-base ${
-                      isActive ? "border-accent text-text" : "border-transparent text-muted"
+                    `press flex min-h-12 items-center rounded-lg border-l-2 pl-4 text-sm font-semibold transition-colors ${
+                      isActive ? "border-accent bg-accent/10 text-text" : "border-transparent text-muted hover:bg-hover hover:text-text"
                     }`
                   }
                 >

@@ -100,8 +100,8 @@ export function AccountPage() {
   };
 
   return (
-    <div className="container-page pt-12 sm:pt-16">
-      <div className="account-hero relative overflow-hidden rounded-xl border border-line px-6 py-8 sm:px-10 sm:py-11">
+    <div className="container-page pt-10 sm:pt-14">
+      <div className="account-hero corner-screen-intro relative overflow-hidden rounded-3xl border border-line px-6 py-8 sm:px-10 sm:py-11">
         <p className="relative text-xs font-semibold uppercase tracking-[0.2em] text-accent">CORNERLAB / ESPAÇO PESSOAL</p>
         <h1 className="relative mt-3 text-4xl font-extrabold tracking-tight wdth-condensed sm:text-6xl">Meu Corner</h1>
         <p className="relative mt-3 max-w-xl text-sm leading-relaxed text-muted">
@@ -117,17 +117,17 @@ export function AccountPage() {
           </div>}
       </div>
       <div className="mt-8 grid gap-4 sm:grid-cols-3">
-        <div className="interactive-panel stat-tile rounded-lg border border-line bg-surface p-5">
+        <div className="corner-interactive-surface stat-tile corner-surface rounded-2xl border border-line p-5">
           <p className="text-xs font-semibold uppercase tracking-wide text-muted">Acompanhando</p>
           <p className="mt-2 text-4xl font-extrabold num wdth-condensed text-accent">{favorites.length}</p>
           <p className="mt-1 text-xs text-faint">de 100 atletas disponíveis para acompanhar</p>
         </div>
-        <div className="interactive-panel stat-tile rounded-lg border border-line bg-surface p-5">
+        <div className="corner-interactive-surface stat-tile corner-surface rounded-2xl border border-line p-5">
           <p className="text-xs font-semibold uppercase tracking-wide text-muted">Perfil</p>
           <p className="mt-3 text-lg font-bold">{user ? "Conectado" : "Visitante"}</p>
           <p className="mt-1 text-xs text-faint">{user ? "Firebase Authentication" : "Entre para ativar backup na nuvem"}</p>
         </div>
-        <div className="interactive-panel stat-tile rounded-lg border border-line bg-surface p-5">
+        <div className="corner-interactive-surface stat-tile corner-surface rounded-2xl border border-line p-5">
           <p className="text-xs font-semibold uppercase tracking-wide text-muted">Sua experiência</p>
           <p className="mt-3 text-lg font-bold">{theme === "dark" ? "Modo escuro" : "Modo claro"}</p>
           <p className="mt-1 text-xs text-faint">Personalize cores e movimento abaixo</p>
@@ -140,7 +140,7 @@ export function AccountPage() {
               <p className="text-xs font-semibold uppercase tracking-widest text-accent">SEU RADAR</p>
               <h2 id="account-watched" className="mt-1 text-2xl font-bold tracking-tight wdth-condensed">Lutadores acompanhados</h2>
             </div>
-            <Link to="/lutadores" className="press rounded-sm border border-line px-4 py-2 text-sm font-semibold hover:bg-hover">Explorar lutadores</Link>
+            <Link to="/lutadores" className="press min-h-11 rounded-xl border border-line px-4 py-2 text-sm font-bold hover:border-accent/40 hover:bg-hover">Explorar lutadores</Link>
           </div>
           {roster.status === "loading" && <p className="text-sm text-muted">Carregando seus atletas...</p>}
           {roster.status === "error" && <p className="text-sm text-muted">A lista de atletas está indisponível. Seus IDs salvos não foram apagados.</p>}
@@ -150,7 +150,7 @@ export function AccountPage() {
             <Link to="/lutadores" className="mt-4 inline-block text-sm font-semibold text-accent underline underline-offset-4">Encontrar atletas</Link>
           </div>}
           {resolved && resolved.found.length > 0 && <ul className="grid gap-3 sm:grid-cols-2">
-            {resolved.found.slice(0, 12).map((fighter) => <li key={fighter.id} className="interactive-panel flex items-center gap-3 rounded-lg border border-line bg-surface p-3">
+            {resolved.found.slice(0, 12).map((fighter) => <li key={fighter.id} className="corner-interactive-surface corner-surface flex items-center gap-3 rounded-2xl border border-line p-3.5">
               <FighterPhoto id={fighter.id} name={fighter.name} />
               <div className="min-w-0 flex-1">
                 <Link to={"/lutadores/" + fighter.id} className="block truncate text-sm font-semibold hover:text-accent">{fighter.name}</Link>
@@ -160,7 +160,7 @@ export function AccountPage() {
             </li>)}
           </ul>}
           {favorites.length > 12 && <Link to="/watchlist" className="mt-5 inline-block text-sm text-accent underline underline-offset-4">Ver todos os {favorites.length} favoritos</Link>}
-          <div className="mt-7 rounded-lg border border-line bg-surface p-5">
+          <div className="corner-surface mt-7 rounded-2xl border border-line p-5 sm:p-6">
             <h3 className="text-lg font-semibold">Backup da Watchlist</h3>
             <p className="mt-2 text-sm leading-relaxed text-muted">
               Sua lista é separada por conta neste navegador. O backup manual combina apenas os
@@ -181,7 +181,7 @@ export function AccountPage() {
               </div>
             )}
             <button type="button" disabled={!user || !cfg || syncBusy} onClick={sync}
-              className="press mt-4 rounded-sm bg-accent px-4 py-2.5 text-sm font-semibold text-on-accent hover:bg-accent-strong disabled:cursor-not-allowed disabled:opacity-40">
+              className="corner-action press mt-4 min-h-12 rounded-xl bg-accent px-5 py-2.5 text-sm font-bold text-on-accent hover:bg-accent-strong disabled:cursor-not-allowed disabled:opacity-40">
               {syncBusy ? "Sincronizando..." : "Sincronizar favoritos na nuvem"}
             </button>
             {!user && <p className="mt-3 text-xs text-faint">Faça login para habilitar o backup.</p>}
@@ -191,15 +191,15 @@ export function AccountPage() {
         <section aria-labelledby="account-settings" className="min-w-0">
           <p className="text-xs font-semibold uppercase tracking-widest text-accent">PERSONALIZAÇÃO</p>
           <h2 id="account-settings" className="mt-1 text-2xl font-bold tracking-tight wdth-condensed">Configurações</h2>
-          <div className="mt-4 grid gap-5 rounded-lg border border-line bg-surface p-5">
+          <div className="corner-surface mt-4 grid gap-5 rounded-2xl border border-line p-5 sm:p-6">
             <div>
               <p className="text-sm font-semibold">Tema</p>
               <p className="mt-1 text-xs text-muted">Ajusta a aparência de todas as páginas.</p>
               <div className="mt-3 grid grid-cols-2 gap-2">
                 <button type="button" onClick={() => { if (theme !== "dark") toggle(); }}
-                  aria-pressed={theme === "dark"} className={"press rounded-sm border px-3 py-2.5 text-sm " + (theme === "dark" ? "border-accent bg-side-a-soft" : "border-line hover:bg-hover")}>Escuro</button>
+                  aria-pressed={theme === "dark"} className={"press min-h-12 rounded-xl border px-3 py-2.5 text-sm font-semibold transition-colors " + (theme === "dark" ? "corner-filter-active border-accent bg-side-a-soft" : "border-line hover:border-accent/40 hover:bg-hover")}>Escuro</button>
                 <button type="button" onClick={() => { if (theme !== "light") toggle(); }}
-                  aria-pressed={theme === "light"} className={"press rounded-sm border px-3 py-2.5 text-sm " + (theme === "light" ? "border-accent bg-side-a-soft" : "border-line hover:bg-hover")}>Claro</button>
+                  aria-pressed={theme === "light"} className={"press min-h-12 rounded-xl border px-3 py-2.5 text-sm font-semibold transition-colors " + (theme === "light" ? "corner-filter-active border-accent bg-side-a-soft" : "border-line hover:border-accent/40 hover:bg-hover")}>Claro</button>
               </div>
             </div>
             <div className="border-t border-line-soft pt-4">
@@ -207,11 +207,11 @@ export function AccountPage() {
               <p className="mt-1 text-xs text-muted">Altere a energia visual, sem mudar os dados.</p>
               <div className="mt-3 grid grid-cols-2 gap-2">
                 <button type="button" aria-pressed={accent === "red"} onClick={() => saveAccent("red")}
-                  className={"press flex items-center justify-center gap-2 rounded-sm border px-3 py-2.5 text-sm " + (accent === "red" ? "border-accent" : "border-line")}>
+                  className={"press flex min-h-12 items-center justify-center gap-2 rounded-xl border px-3 py-2.5 text-sm font-semibold transition-colors " + (accent === "red" ? "corner-filter-active border-accent bg-side-a-soft" : "border-line hover:border-accent/40 hover:bg-hover")}>
                   <span className="size-3 rounded-full bg-[#f04b55]" /> Vermelho
                 </button>
                 <button type="button" aria-pressed={accent === "blue"} onClick={() => saveAccent("blue")}
-                  className={"press flex items-center justify-center gap-2 rounded-sm border px-3 py-2.5 text-sm " + (accent === "blue" ? "border-accent" : "border-line")}>
+                  className={"press flex min-h-12 items-center justify-center gap-2 rounded-xl border px-3 py-2.5 text-sm font-semibold transition-colors " + (accent === "blue" ? "corner-filter-active border-accent bg-side-a-soft" : "border-line hover:border-accent/40 hover:bg-hover")}>
                   <span className="size-3 rounded-full bg-[#568ff2]" /> Azul
                 </button>
               </div>
@@ -222,7 +222,7 @@ export function AccountPage() {
               <div className="mt-3 grid grid-cols-2 gap-2">
                 {(["normal", "reduced"] as const).map((mode) => <button key={mode} type="button" aria-pressed={motion === mode}
                   onClick={() => saveMotion(mode)}
-                  className={"press rounded-sm border px-3 py-2.5 text-sm " + (motion === mode ? "border-accent bg-side-a-soft" : "border-line hover:bg-hover")}>
+                  className={"press min-h-12 rounded-xl border px-3 py-2.5 text-sm font-semibold transition-colors " + (motion === mode ? "corner-filter-active border-accent bg-side-a-soft" : "border-line hover:border-accent/40 hover:bg-hover")}>
                   {mode === "normal" ? "Ativadas" : "Reduzidas"}
                 </button>)}
               </div>
@@ -232,7 +232,7 @@ export function AccountPage() {
               e não concede acesso a dados privados de outros usuários.
             </p>
           </div>
-          {user && <button type="button" onClick={exit} className="press mt-5 rounded-sm border border-line px-4 py-2.5 text-sm font-medium hover:bg-hover">Sair da conta</button>}
+          {user && <button type="button" onClick={exit} className="press mt-5 min-h-11 rounded-xl border border-line px-4 py-2.5 text-sm font-semibold hover:border-accent/40 hover:bg-hover">Sair da conta</button>}
         </section>
       </div>
     </div>

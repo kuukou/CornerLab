@@ -17,11 +17,11 @@ function EventRow({ e, highlight = false }: { e: EventSummary; highlight?: boole
   const main = e.main;
   const d = e.status === "upcoming" ? daysUntil(e.date) : null;
   return (
-    <li className={`corner-fight-card relative border-b border-line-soft ${highlight ? "bg-surface" : ""}`}>
+    <li className={`corner-enter corner-interactive-surface relative overflow-hidden rounded-2xl border border-line ${highlight ? "corner-surface" : "bg-surface/55"}`}>
       {highlight && <span className="absolute inset-y-0 left-0 w-1 bg-accent" aria-hidden="true" />}
       <Link
         to={`/eventos/${e.id}`}
-        className="grid gap-2 rounded-lg py-5 pl-4 pr-3 transition-colors hover:bg-hover sm:grid-cols-[9rem_minmax(0,1fr)_auto] sm:items-baseline sm:gap-6"
+        className="corner-link-arrow group grid gap-2 rounded-2xl px-4 py-5 transition-colors sm:grid-cols-[8rem_minmax(0,1fr)_auto] sm:items-center sm:gap-5 sm:px-6"
       >
         <span className="text-sm text-muted num">{e.date ? fmt.date(e.date) : "Data a definir"}</span>
         <span className="min-w-0">
@@ -36,12 +36,13 @@ function EventRow({ e, highlight = false }: { e: EventSummary; highlight?: boole
             {e.location && <span className="text-faint">, {e.location}</span>}
           </span>
         </span>
-        <span className="text-sm text-faint num">
+        <span className="flex items-center gap-2 text-sm text-faint num">
           {d != null && d >= 0
             ? `${d === 0 ? "Hoje" : d === 1 ? "Amanhã" : `Em ${d} dias`}${e.bout_count ? `, ${lutas(e.bout_count)}` : ""}`
             : e.bout_count
               ? lutas(e.bout_count)
               : ""}
+          <span className="corner-link-arrow-icon hidden shrink-0 text-accent sm:inline-flex"><Icon name="chevronRight" size={17} /></span>
         </span>
       </Link>
     </li>
@@ -98,13 +99,13 @@ export function EventsPage() {
   const base = tab === "proximos" ? upcomingAll : completedAll;
 
   return (
-    <div className="container-page pt-12">
-      <h1 className="corner-title text-[clamp(2.6rem,5vw,4rem)] font-extrabold">Eventos</h1>
+    <div className="container-page pt-10 sm:pt-12">
+      <div className="corner-screen-intro"><p className="corner-eyebrow mb-2 text-accent">CornerLab / Calendário</p><h1 className="corner-title text-[clamp(2.6rem,5vw,4rem)] font-extrabold">Eventos</h1>
       <p className="mt-2 text-muted measure">
         {upcomingAll.length} eventos anunciados e {completedAll.length} já realizados, com resultados oficiais.
-      </p>
+      </p></div>
 
-      <div className="sticky top-15 z-20 -mx-5 mt-8 border-b border-line bg-bg/90 px-5 pb-3 pt-3 backdrop-blur-md md:-mx-8 md:px-8">
+      <div className="sticky top-16 z-20 -mx-5 mt-8 border-b border-line bg-bg/95 px-5 pb-3 pt-3 backdrop-blur-xl md:-mx-8 md:px-8">
         <div className="flex flex-wrap items-center gap-3">
           <Segmented
             label="Mostrar"
@@ -115,7 +116,7 @@ export function EventsPage() {
               { value: "resultados", label: `Resultados ${completedAll.length}` },
             ]}
           />
-          <label className="ml-auto flex h-11 w-full min-w-0 flex-1 items-center gap-2 rounded-sm border border-line bg-surface px-3 transition-colors focus-within:border-text sm:w-auto sm:min-w-[15rem] sm:max-w-xs">
+          <label className="ml-auto flex min-h-12 w-full min-w-0 flex-1 items-center gap-2 rounded-xl border border-line bg-surface px-3.5 transition-colors focus-within:border-accent sm:w-auto sm:min-w-[15rem] sm:max-w-xs">
             <Icon name="search" size={16} className="text-faint" />
             <span className="sr-only">Buscar evento ou lutador</span>
             <input
@@ -159,7 +160,7 @@ export function EventsPage() {
 
       {tab === "proximos" ? (
         upcoming.length ? (
-          <ul className="mt-2">
+          <ul className="mt-5 grid gap-3">
             {upcoming.map((e) => (
               <EventRow key={e.id} e={e} highlight={e.id === weekId} />
             ))}
@@ -182,7 +183,7 @@ export function EventsPage() {
             <button
               type="button"
               onClick={() => setShown({ key: viewKey, n: limit + PAGE })}
-              className="press mt-6 h-10 rounded-sm border border-line px-4 text-sm font-medium hover:border-faint hover:bg-hover"
+              className="press mt-6 min-h-11 rounded-xl border border-line px-5 text-sm font-semibold hover:border-accent/40 hover:bg-hover"
             >
               Mostrar mais eventos
               <span className="ml-2 text-faint num">

@@ -47,7 +47,7 @@ export function ComparePage() {
     <div className="grid items-end gap-4 py-5 md:grid-cols-[1fr_auto_1fr]">
       <FighterPicker fighters={index.data} value={aId ? (byId.get(aId) ?? null) : null} onChange={(f) => set("a", f)} side="a" label="Lutador A" />
       <button type="button" onClick={swap} disabled={!aId && !bId}
-        className="mx-auto inline-flex size-12 items-center justify-center rounded-xl border border-line bg-surface text-muted transition-colors hover:border-accent/40 hover:text-text disabled:opacity-40"
+        className="press mx-auto inline-flex size-12 items-center justify-center rounded-xl border border-line bg-surface text-muted transition-colors hover:border-accent/40 hover:bg-hover hover:text-text disabled:opacity-40"
         aria-label="Inverter lados">
         <Icon name="swap" />
       </button>
@@ -67,7 +67,7 @@ export function ComparePage() {
         Duas trajetórias, dados verificados e leitura objetiva. Explore só o que importa, sem números inventados.
       </p>
       {selectedPair ? (
-        <details className="group mt-5 rounded-xl border border-line-soft bg-surface/50 px-4">
+        <details className="group mt-5 rounded-xl border border-line-soft bg-surface/50 px-4 transition-colors hover:border-accent/35 open:border-accent/40">
           <summary className="flex min-h-12 cursor-pointer list-none items-center justify-between gap-2 text-sm font-semibold text-muted hover:text-text [&::-webkit-details-marker]:hidden">
             Alterar os atletas do confronto
             <Icon name="chevronDown" size={16} className="transition-transform group-open:rotate-180" />
@@ -75,7 +75,7 @@ export function ComparePage() {
           <div className="border-t border-line-soft">{picker}</div>
         </details>
       ) : (
-        <div className="mt-7 rounded-2xl border border-line bg-surface px-4 sm:px-6">
+        <div className="corner-surface mt-7 rounded-2xl border border-line px-4 sm:px-6">
           <p className="pt-5 text-sm font-semibold">Escolha dois atletas para começar</p>
           {picker}
         </div>
@@ -174,7 +174,7 @@ function Summary({ a, b, active, onChange }: {
   onChange: (tab: ComparisonTab) => void;
 }) {
   return (
-    <section aria-label="Resumo do duelo" className="corner-hero relative mt-7 overflow-hidden rounded-3xl border border-line px-4 pb-5 pt-6 sm:px-9 sm:pb-9 sm:pt-8">
+    <section aria-label="Resumo do duelo" className="corner-hero corner-screen-intro relative mt-7 overflow-hidden rounded-3xl border border-line px-4 pb-5 pt-6 sm:px-9 sm:pb-9 sm:pt-8">
       <div className="relative">
         <div className="flex flex-wrap items-center justify-between gap-2">
           <p className="corner-eyebrow text-accent">Matchup / Fight IQ</p>
@@ -192,8 +192,8 @@ function Summary({ a, b, active, onChange }: {
               <button key={tab.key} id={"fight-iq-tab-" + tab.key} role="tab" type="button"
                 aria-controls="fight-iq-panel" aria-selected={active === tab.key}
                 onClick={() => onChange(tab.key)}
-                className={"press flex min-h-14 items-center justify-between gap-3 rounded-xl border px-4 py-3 text-left transition-colors " +
-                  (active === tab.key ? "border-accent bg-accent text-on-accent" : "border-line bg-bg/60 text-text hover:border-accent/50 hover:bg-raised")}>
+                className={"press corner-interactive-surface flex min-h-14 items-center justify-between gap-3 rounded-xl border px-4 py-3 text-left transition-colors " +
+                  (active === tab.key ? "corner-filter-active border-accent bg-accent text-on-accent" : "border-line bg-bg/60 text-text hover:border-accent/50 hover:bg-raised")}>
                 <span className="min-w-0">
                   <span className="block text-sm font-extrabold">{tab.label}</span>
                   <span className={"mt-0.5 block text-xs " + (active === tab.key ? "text-on-accent/80" : "text-muted")}>{tab.note}</span>

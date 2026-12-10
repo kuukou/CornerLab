@@ -19,9 +19,9 @@ export function SectionHeader({
   id?: string;
 }) {
   return (
-    <div className="mb-5 flex flex-wrap items-end justify-between gap-x-6 gap-y-2">
+    <div className="mb-6 flex flex-wrap items-end justify-between gap-x-6 gap-y-3">
       <div>
-        <Tag id={id} className="corner-title text-xl font-bold">
+        <Tag id={id} className="corner-title text-xl font-extrabold tracking-tight sm:text-2xl">
           {title}
         </Tag>
         {description && <p className="corner-reading mt-2 text-sm text-muted measure">{description}</p>}
@@ -35,9 +35,10 @@ export function TextLink({ to, children }: { to: string; children: ReactNode }) 
   return (
     <Link
       to={to}
-      className="inline-flex items-center gap-1 text-sm font-medium text-muted underline-offset-4 transition-colors hover:text-text hover:underline"
+      className="corner-link-arrow group inline-flex min-h-10 items-center gap-1.5 rounded-lg px-1 text-sm font-semibold text-muted underline-offset-4 transition-colors hover:text-accent focus-visible:outline-offset-1"
     >
       {children}
+      <span className="corner-link-arrow-icon inline-flex" aria-hidden="true"><Icon name="chevronRight" size={15} /></span>
     </Link>
   );
 }
@@ -51,7 +52,7 @@ export function Button({
   children: ReactNode;
   variant?: "primary" | "quiet";
 }) {
-  const base = "press inline-flex h-10 items-center gap-2 rounded-sm px-4 text-sm font-semibold";
+  const base = "corner-action press inline-flex min-h-11 items-center justify-center gap-2 rounded-xl px-5 text-sm font-bold";
   const styles =
     variant === "primary"
       ? "bg-accent text-on-accent hover:bg-accent-strong"
@@ -100,11 +101,11 @@ export function EmptyState({
   action?: ReactNode;
 }) {
   return (
-    <div className="flex flex-col items-start gap-3 rounded-md border border-dashed border-line px-6 py-10 sm:px-10">
-      <span className="text-faint">
-        <Icon name={icon} size={24} />
+    <div className="corner-surface corner-screen-intro flex flex-col items-start gap-3 rounded-2xl border border-line px-6 py-9 sm:px-10 sm:py-11">
+      <span className="inline-flex size-11 items-center justify-center rounded-xl border border-accent/25 bg-accent/10 text-accent">
+        <Icon name={icon} size={22} />
       </span>
-      <h3 className="text-md font-semibold">{title}</h3>
+      <h3 className="corner-title mt-1 text-lg font-bold">{title}</h3>
       {children && <div className="text-sm text-muted measure">{children}</div>}
       {action}
     </div>
@@ -112,7 +113,7 @@ export function EmptyState({
 }
 
 export function Skeleton({ className = "" }: { className?: string }) {
-  return <div className={`skeleton rounded-sm ${className}`} aria-hidden="true" />;
+  return <div className={`skeleton rounded-lg ${className}`} aria-hidden="true" />;
 }
 
 export function PageSkeleton() {
@@ -159,7 +160,7 @@ export function ChipGroup<T extends string>({
   onChange: (v: T) => void;
 }) {
   return (
-    <div role="radiogroup" aria-label={label} className="no-scrollbar fade-x -mx-1 flex gap-1.5 overflow-x-auto px-1 py-1">
+    <div role="radiogroup" aria-label={label} className="no-scrollbar -mx-1 flex gap-2 overflow-x-auto px-1 py-1.5">
       {options.map((o) => {
         const active = o.value === value;
         return (
@@ -169,9 +170,9 @@ export function ChipGroup<T extends string>({
             role="radio"
             aria-checked={active}
             onClick={() => onChange(o.value)}
-            className={`press inline-flex h-8 shrink-0 items-center gap-1.5 rounded-full border px-3.5 text-sm ${
+            className={`press inline-flex min-h-10 shrink-0 items-center gap-1.5 rounded-full border px-3.5 text-sm transition-colors ${
               active
-                ? "border-text bg-text font-medium text-bg"
+                ? "corner-filter-active border-text bg-text font-semibold text-bg"
                 : "border-line text-muted hover:border-faint hover:text-text"
             }`}
           >
@@ -199,7 +200,7 @@ export function Segmented<T extends string>({
   onChange: (v: T) => void;
 }) {
   return (
-    <div role="radiogroup" aria-label={label} className="inline-flex max-w-none shrink-0 whitespace-nowrap rounded-sm border border-line bg-surface p-0.5">
+    <div role="radiogroup" aria-label={label} className="inline-flex max-w-full shrink-0 whitespace-nowrap rounded-xl border border-line bg-surface/70 p-1">
       {options.map((o) => {
         const active = o.value === value;
         return (
@@ -209,7 +210,7 @@ export function Segmented<T extends string>({
             role="radio"
             aria-checked={active}
             onClick={() => onChange(o.value)}
-            className={`press min-h-10 shrink-0 rounded-[5px] px-3 text-sm ${
+            className={`press min-h-10 shrink-0 rounded-lg px-3 text-sm transition-colors ${
               active ? "bg-raised font-medium text-text shadow-[0_0_0_1px_var(--c-line)]" : "text-muted hover:text-text"
             }`}
           >
