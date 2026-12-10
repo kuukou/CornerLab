@@ -41,7 +41,7 @@ class ApiSportsMmaLabTests(unittest.TestCase):
                     "errors": {"token": private_message}, "response": [],
                 })
                 self.assertEqual(main([]), 1)
-        self.assertIn("provider_reported_errors", stderr.getvalue())
+        self.assertIn("provider_rejected_api_key", stderr.getvalue())
         self.assertNotIn(private_message, stderr.getvalue())
 
     def test_approved_vendor_error_fields_produce_safe_reason(self):
