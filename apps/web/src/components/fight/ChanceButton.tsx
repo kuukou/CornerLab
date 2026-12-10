@@ -6,6 +6,13 @@ import { simulateMatchup } from "@/lib/matchupSimulator";
 
 function ChanceDisplay({ a, b, current }: { a: FighterProfile; b: FighterProfile; current: ReturnType<typeof simulateMatchup> }) {
   const strongest = current?.signals.filter((signal) => signal.leader !== null).sort((left, right) => Math.abs(right.impact) - Math.abs(left.impact)).slice(0, 3) ?? [];
+  const careerSignals = current?.signals.filter((signal) => signal.kind === "career") ?? [];
+  const leaders = new Set(current?.signals.map((signal) => signal.leader).filter(Boolean));
+  const reading = !current ? "" : current.a === current.b
+    ? "Equilíbrio nos indicadores disponíveis"
+    : leaders.size === 2 ? "Vantagens divididas entre os atletas"
+    : "Indicadores favorecem predominantemente um atleta";
+  const minimumSample = current ? Math.min(...current.observations) : 0;
   if (current === null) {
     return (
       <div className="corner-result mt-4 rounded-lg border border-line bg-raised/40 p-4" role="status">
@@ -36,6 +43,21 @@ function ChanceDisplay({ a, b, current }: { a: FighterProfile; b: FighterProfile
       </div>
       <div className="mt-5 flex h-3 overflow-hidden rounded-full bg-side-b" aria-label={`Comparação: ${current.a}% para ${a.name} e ${current.b}% para ${b.name}`}>
         <span className="corner-meter-fill h-full bg-side-a" style={{ width: current.a + "%" }} />
+      </div>
+      <div className="mt-5 grid gap-2 sm:grid-cols-3" aria-label="Contexto do índice">
+        <div className="rounded-lg border border-line-soft bg-surface/60 px-3 py-3">
+          <p className="text-xs text-faint">Leitura dos dados</p>
+          <p className="mt-1 text-sm font-semibold">{reading}</p>
+        </div>
+        <div className="rounded-lg border border-line-soft bg-surface/60 px-3 py-3">
+          <p className="text-xs text-faint">Cobertura</p>
+          <p className="mt-1 text-sm font-semibold num">{careerSignals.length}/7 métricas de carreira</p>
+        </div>
+        <div className="rounded-lg border border-line-soft bg-surface/60 px-3 py-3">
+          <p className="text-xs text-faint">Amostra menor</p>
+          <p className="mt-1 text-sm font-semibold num">{minimumSample} lutas UFC</p>
+          {minimumSample < 10 && <p className="mt-1 text-xs text-muted">Amostra limitada</p>}
+        </div>
       </div>
       <div className="mt-6 border-t border-line-soft pt-5">
         <h3 className="text-base font-bold">O que mais pesou?</h3>
@@ -78,7 +100,7 @@ function ChanceDisplay({ a, b, current }: { a: FighterProfile; b: FighterProfile
       </p>
       <p className="mt-2 text-xs leading-relaxed text-faint">
         A escala foi ajustada usando lutas antigas e testada em confrontos posteriores.
-        Os percentuais mostram vantagem nos dados, não a chance real de vitória.
+        Os percentuais mostram vantagem nos dados, não a chance real de vitória. Não representam odds nem recomendação de aposta.
         <a className="ml-1 font-medium underline underline-offset-4 hover:text-text" href="/metodologia#probabilidades">Como funciona?</a>
       </p>
     </div>
@@ -92,7 +114,7 @@ export function ChanceButton({ a, b }: { a: FighterProfile; b: FighterProfile })
     <section className="mt-5 rounded-xl border border-line bg-surface/80 p-4 sm:p-5" aria-label="Simulador de confronto">
       <button type="button" onClick={() => setResult(simulateMatchup(a, b))}
         className="corner-action press inline-flex min-h-11 items-center rounded-lg bg-accent px-5 text-sm font-bold text-on-accent hover:bg-accent-strong">
-        Simular chances
+        Analisar confronto
       </button>
       {current === undefined ? <p className="mt-2 text-xs text-muted">Compare o desempenho dos atletas e veja quem leva vantagem nos números.</p> : <ChanceDisplay a={a} b={b} current={current} /> }
     </section>
@@ -112,6 +134,6 @@ export function HeroChanceButton({ aId, bId }: { aId: string; bId: string }) {
   if (open) return <LazyChanceResult aId={aId} bId={bId} />;
   return <button type="button" onClick={() => setOpen(true)}
     className="corner-action press inline-flex min-h-11 items-center rounded-lg border border-accent bg-accent/10 px-5 text-sm font-bold text-text hover:bg-accent/20">
-    Simular chances
+    Analisar confronto
   </button>;
 }
