@@ -11,6 +11,7 @@ import { WatchButton } from "@/components/fighter/WatchButton";
 import { OppositionContext } from "@/components/fighter/OppositionContext";
 import { RoundBreakdown } from "@/components/fighter/RoundBreakdown";
 import { FighterEvolutionStudio } from "@/components/fighter/FighterEvolutionStudio";
+import { FighterDossier } from "@/components/fighter/FighterDossier";
 import { InfoTip } from "@/components/ui/InfoTip";
 import { Icon } from "@/components/ui/Icon";
 import { EmptyState, FormStrip, KindTag, PageSkeleton, SectionHeader } from "@/components/ui/primitives";
@@ -163,6 +164,7 @@ function Profile({ f }: { f: FighterProfile }) {
       </header>
 
       <div className="container-page grid gap-16 pt-12 sm:gap-20">
+        <FighterDossier fighter={f} />
         <CareerStats f={f} />
         <FighterEvolutionStudio fighter={f} />
         <RoundBreakdown fights={completed} />
