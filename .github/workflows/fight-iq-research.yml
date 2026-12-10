@@ -66,18 +66,34 @@ jobs:
               "",
               f"**Estado:** {r['status']} · **Observações elegíveis:** {r['source']['eligible_predictions']}",
               "",
-              "| Ano de teste | N | Brier índice bruto | Brier 50% | Brier calibrado (treino anterior) |",
-              "| --- | ---: | ---: | ---: | ---: |",
+              "| Ano | N | Fight IQ | 50% | Elo histórico | IQ + oposição | IQ calibrado |",
+              "| --- | ---: | ---: | ---: | ---: | ---: | ---: |",
           ]
           for f in r["folds"]:
               fmt = lambda obj: "insuficiente" if obj is None else str(obj["brier"])
               rows.append(f"| {f['year']} | {f['test_n']} | {fmt(f['raw'])} | "
-                          f"{fmt(f['baseline_50pct'])} | {fmt(f['platt'])} |")
+                          f"{fmt(f['baseline_50pct'])} | {fmt(f['elo_400_k24'])} | "
+                          f"{fmt(f['opposition_adjusted'])} | {fmt(f['platt'])} |")
+          rows += ["", "### Incerteza na comparação (Brier, 95% bootstrap por data do evento)"]
+          intervals = r.get("confidence_intervals") or {}
+          for key, label in [
+              ("raw_minus_elo", "Fight IQ − Elo"),
+              ("platt_minus_elo", "IQ calibrado − Elo"),
+              ("opposition_minus_elo", "IQ + oposição − Elo"),
+              ("raw_minus_50pct", "Fight IQ − 50%"),
+          ]:
+              value = intervals.get(key)
+              rows.append(
+                  f"- **{label}:** " +
+                  (f"{value['delta_brier']:+.5f} [IC95% {value['ci95'][0]:+.5f}, "
+                   f"{value['ci95'][1]:+.5f}]" if value else "sem dados suficientes")
+              )
           rows += [
               "",
-              "**Não autoriza probabilidades na interface.** Resultados atuais usam parâmetros fixos "
-              "e precisam de baselines adicionais, incerteza e validação fora da amostra.",
-              "Relatório JSON completo disponível como artefato deste workflow.",
+              "IC95% mede diferença de erro do modelo, **não a chance de vitória de um atleta**. "
+              "Se o intervalo inclui zero, não há evidência estatística clara de superioridade.",
+              "**Não autoriza probabilidades na interface.** Elo e força de oposição são "
+              "referências de pesquisa, sem aprovação preditiva. Relatório JSON no artefato.",
           ]
           with open(os.environ["GITHUB_STEP_SUMMARY"], "a", encoding="utf-8") as out:
               out.write("\n".join(rows) + "\n")
