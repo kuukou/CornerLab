@@ -42,7 +42,7 @@ export function ComparePage() {
 
   return (
     <div className="container-page pt-12">
-      <h1 className="text-4xl font-extrabold tracking-tight wdth-condensed">Comparar lutadores</h1>
+      <h1 className="corner-title text-[clamp(2.5rem,5vw,3.8rem)] font-extrabold">Comparar lutadores</h1>
       <p className="mt-2 text-muted measure">
         Escolha dois atletas para ver medidas, médias de carreira e histórico lado a lado. Vermelho e azul indicam o
         lado da comparação, não o corner oficial.
@@ -114,7 +114,7 @@ function SummarySide({ f, side }: { f: FighterProfile; side: "a" | "b" }) {
         <FighterPhoto id={f.id} name={f.name} size="profile" />
       </div>
       <span className={`mb-4 block h-1 w-12 ${side === "a" ? "bg-side-a" : "ml-auto bg-side-b"}`} />
-      <Link to={`/lutadores/${f.id}`} className="text-3xl font-extrabold tracking-tight wdth-condensed hover:underline sm:text-4xl">
+      <Link to={`/lutadores/${f.id}`} className="corner-title text-[clamp(1.8rem,3.5vw,3rem)] font-extrabold hover:underline">
         {f.name}
       </Link>
       <p className="mt-1 text-sm text-muted num">
@@ -270,12 +270,11 @@ function VolumeChart({ a, b }: { a: FighterProfile; b: FighterProfile }) {
 function Probabilities() {
   return (
     <section aria-labelledby="probabilidades" className="mt-20">
-      <SectionHeader id="probabilidades" title="Probabilidades" />
+      <SectionHeader id="probabilidades" title="Sobre a simulação" />
       <div className="rounded-md border border-line px-6 py-6 text-sm text-muted measure">
         <p>
-          O botão acima calcula um índice experimental de vantagem estatística sob demanda. Seus percentuais somam 100%,
-          mas ainda não representam probabilidade científica de vitória. Um modelo probabilístico só será publicado depois de validação temporal,
-          backtesting e calibração contra modelos de referência.
+          O simulador compara os números de carreira dos dois lutadores para mostrar quem leva vantagem nos dados disponíveis.
+          É uma estimativa para explorar o confronto, não uma promessa de resultado.
         </p>
         <Link to="/metodologia#probabilidades" className="mt-3 inline-block font-medium text-text underline underline-offset-4">
           Ver critérios de publicação do modelo

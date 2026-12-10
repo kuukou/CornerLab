@@ -21,10 +21,10 @@ export function SectionHeader({
   return (
     <div className="mb-5 flex flex-wrap items-end justify-between gap-x-6 gap-y-2">
       <div>
-        <Tag id={id} className="text-xl font-semibold tracking-tight wdth-semi">
+        <Tag id={id} className="corner-title text-xl font-bold">
           {title}
         </Tag>
-        {description && <p className="mt-1 text-sm text-muted measure">{description}</p>}
+        {description && <p className="corner-reading mt-2 text-sm text-muted measure">{description}</p>}
       </div>
       {action}
     </div>

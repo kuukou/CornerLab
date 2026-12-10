@@ -50,12 +50,12 @@ export function FavoriteAlerts() {
 
   return (
     <section className="container-page mt-10" aria-labelledby="favoritos-aviso">
-      <div className="rounded-xl border border-accent/25 bg-surface p-5 sm:p-6">
+      <div className="corner-reveal corner-reveal-delay rounded-2xl border border-accent/25 bg-surface p-5 sm:p-6">
         <div className="flex flex-wrap items-center justify-between gap-2">
-          <h2 id="favoritos-aviso" className="text-lg font-bold">Seus lutadores acompanhados</h2>
+          <h2 id="favoritos-aviso" className="corner-title text-lg font-extrabold">Seus lutadores acompanhados</h2>
           <Link to="/watchlist" className="text-sm font-semibold text-accent underline underline-offset-4">Minha Watchlist</Link>
         </div>
-        <p className="mt-1 text-xs text-muted">Avisos dentro do site baseados apenas em cards anunciados. Não são notificações push nem confirmação ao vivo.</p>
+        <p className="mt-1 text-xs text-muted">Veja aqui as próximas lutas dos seus favoritos. Os cards podem mudar.</p>
         {events.status === "error" ? <p className="mt-3 text-sm text-muted">Calendário indisponível; seus favoritos continuam salvos.</p> :
           !ready ? <p className="mt-3 text-sm text-muted">Verificando os próximos cards de {watched.length} favoritos…</p> :
           !latest.length ? <p className="mt-3 text-sm text-muted">Nenhuma luta dos favoritos nos próximos {shortlist.length} eventos consultados.{state.failed ? " Alguns cards não responderam." : ""}</p> :
@@ -64,9 +64,9 @@ export function FavoriteAlerts() {
               const schedule = eventSchedule(item.eventName, item.date);
               const fighterBout = state.cards.find((e) => e.id === item.eventId)?.bouts.find((bout) => bout.a_id === item.fighterId || bout.b_id === item.fighterId);
               const fighterName = fighterBout?.a_id === item.fighterId ? fighterBout.a_name : fighterBout?.b_name ?? "Seu favorito";
-              return <li key={item.eventId + ":" + item.fighterId} className="rounded-lg border border-line bg-bg p-3">
-                <p className="text-xs font-semibold text-accent">Luta do seu favorito</p>
-                <p className="mt-1 text-sm font-semibold">{fighterName} × {item.opponentName || "Adversário a definir"}</p>
+              return <li key={item.eventId + ":" + item.fighterId} className="corner-lift corner-list-item rounded-xl border border-line bg-bg p-4">
+                <p className="corner-eyebrow text-accent">No seu radar</p>
+                <p className="mt-2 text-sm font-bold leading-snug">{fighterName} × {item.opponentName || "Adversário a definir"}</p>
                 <p className="mt-1 text-xs text-muted">{item.eventName} · {item.date ? fmt.date(item.date) : "Data a confirmar"}</p>
                 {schedule && <p className="mt-1 text-xs text-muted">Início do evento: {brtTime(schedule.eventStartUtc)} (Brasília). Horário da luta é estimado.</p>}
                 <Link className="mt-3 inline-block text-xs font-semibold underline underline-offset-4" to={"/eventos/" + item.eventId}>Ver card</Link>
