@@ -94,10 +94,10 @@ function FeaturedPanel({ e }: { e: EventSummary }) {
           <p className="sr-only">
             Luta principal: {main.a_name} contra {main.b_name}
           </p>
-          <div className="relative mt-9 grid grid-cols-[minmax(0,1fr)_auto_minmax(0,1fr)] items-end gap-2.5 sm:gap-6">
+          <div className="relative mt-9 grid min-w-0 grid-cols-[minmax(0,1fr)_auto_minmax(0,1fr)] items-end gap-1.5 sm:gap-6">
             <div className="flex min-w-0 flex-col items-start gap-3">
               <FighterPhoto id={main.a_id} name={main.a_name} size="poster" eager />
-              <span className="min-w-0 break-words text-[clamp(1.45rem,3.4vw,2.75rem)] font-extrabold uppercase leading-[1.04] tracking-tight wdth-semi">
+              <span className="min-w-0 max-w-full break-normal text-[clamp(1rem,3.7vw,2.75rem)] font-extrabold uppercase leading-[1.08] tracking-tight [overflow-wrap:normal] wdth-semi sm:text-[clamp(1.45rem,3.4vw,2.75rem)]">
                 {lastName(main.a_name)}
                 <span className="mt-2 block h-1 w-12 bg-side-a" />
               </span>

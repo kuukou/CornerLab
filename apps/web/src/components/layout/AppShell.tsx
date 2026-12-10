@@ -60,13 +60,13 @@ export function AppShell() {
               origem e data de coleta em cada página.
             </p>
           </div>
-          <dl className="grid grid-cols-2 gap-x-10 gap-y-2 text-xs">
+          <dl className="grid min-w-0 grid-cols-2 gap-x-4 gap-y-2 text-xs sm:gap-x-10">
             <dt className="text-faint">Última atualização</dt>
             <dd className="num text-muted">
               {manifest.status === "ready" ? fmt.date(manifest.data.generated_at.slice(0, 10)) : "—"}
             </dd>
             <dt className="text-faint">Fonte</dt>
-            <dd className="text-muted">
+            <dd className="min-w-0 break-words text-muted">
               {manifest.status === "ready" ? manifest.data.sources.map((s) => s.name).join(", ") : "—"}
             </dd>
             <dt className="text-faint">Método</dt>
@@ -83,7 +83,7 @@ export function AppShell() {
             </dd>
           </dl>
         </div>
-        <div className="container-page flex items-center justify-between gap-4 border-t border-line-soft py-5 text-xs text-faint">
+        <div className="container-page flex flex-wrap items-center justify-between gap-4 border-t border-line-soft py-5 text-xs text-faint">
           <span>© {new Date().getFullYear()} CornerLab</span>
           <a
             href="https://github.com/kuukou"

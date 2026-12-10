@@ -48,6 +48,23 @@ const SECTIONS = [
   { id: "fontes", label: "Fontes" },
 ];
 
+/** The fighter identity owns the whole first mobile row.
+ * Prevents the avatar and follow/record actions from collapsing name width.
+ */
+export function FighterIdentity({ f }: { f: FighterProfile }) {
+  return (
+    <div className="flex w-full min-w-0 items-center gap-3 sm:gap-5 lg:w-auto lg:flex-1">
+      <FighterPhoto id={f.id} name={f.name} size="profile" eager />
+      <div className="min-w-0 flex-1">
+        <h1 className="max-w-full break-normal text-[clamp(1.55rem,6.4vw,2.4rem)] font-extrabold leading-[1.06] tracking-tight [overflow-wrap:normal] wdth-condensed sm:text-[clamp(2.4rem,5vw,4.5rem)] sm:leading-[0.98]">
+          {f.name}
+        </h1>
+        {f.nickname && <p className="mt-2 break-normal text-sm text-muted sm:text-lg" title={f.nickname}>“{f.nickname}”</p>}
+      </div>
+    </div>
+  );
+}
+
 function Profile({ f }: { f: FighterProfile }) {
   const age = ageFrom(f.date_of_birth);
   const completed = f.fights.filter((x) => x.outcome !== "upcoming");
@@ -57,24 +74,16 @@ function Profile({ f }: { f: FighterProfile }) {
     <article>
       <header className="corner-hero relative overflow-hidden border-b border-line-soft">
         <div className="container-page relative pb-10 pt-12">
-          <nav aria-label="Trilha" className="mb-6 text-sm text-faint">
-            <Link to="/lutadores" className="hover:text-text">
+          <nav aria-label="Trilha" className="mb-6 flex min-w-0 items-center gap-2 text-sm text-faint">
+            <Link to="/lutadores" className="shrink-0 hover:text-text">
               Lutadores
             </Link>
-            <span className="mx-2" aria-hidden="true">/</span>
-            <span className="text-muted">{f.name}</span>
+            <span aria-hidden="true">/</span>
+            <span className="min-w-0 truncate text-muted" title={f.name}>{f.name}</span>
           </nav>
-          <div className="corner-reveal flex flex-wrap items-end justify-between gap-8">
-            <div className="flex min-w-0 flex-1 items-center gap-5">
-              <FighterPhoto id={f.id} name={f.name} size="profile" eager />
-              <div className="min-w-0">
-                <h1 className="break-words text-3xl font-extrabold leading-[1.05] tracking-tight wdth-condensed sm:text-[4.5rem] sm:leading-[0.95]">
-                  {f.name}
-                </h1>
-                {f.nickname && <p className="mt-2 text-lg text-muted">“{f.nickname}”</p>}
-              </div>
-            </div>
-            <div className="flex flex-col items-end gap-4 text-right">
+          <div className="corner-reveal flex min-w-0 flex-col gap-6 lg:flex-row lg:items-end lg:justify-between lg:gap-8">
+            <FighterIdentity f={f} />
+            <div className="flex w-full flex-wrap items-center justify-between gap-4 sm:justify-start lg:w-auto lg:flex-col lg:items-end lg:text-right">
               <WatchButton id={f.id} name={f.name} />
               <div>
               <p className="text-3xl font-bold leading-none num wdth-condensed">{fmt.record(f.record)}</p>
@@ -377,7 +386,7 @@ function Sources({ f }: { f: FighterProfile }) {
   return (
     <section id="fontes" className="scroll-mt-24">
       <SectionHeader title="Fontes e atualização" />
-      <dl className="grid max-w-2xl grid-cols-[10rem_1fr] gap-y-3 text-sm">
+      <dl className="grid max-w-2xl grid-cols-[minmax(0,7rem)_minmax(0,1fr)] gap-x-3 gap-y-3 text-sm sm:grid-cols-[10rem_minmax(0,1fr)]">
         <dt className="text-faint">Fonte</dt>
         <dd>
           {{
@@ -402,7 +411,7 @@ function Sources({ f }: { f: FighterProfile }) {
         <dt className="text-faint">Atualizado em</dt>
         <dd className="num">{fmt.date(f.provenance.collected_at.slice(0, 10))}</dd>
         <dt className="text-faint">Assinatura do conteúdo</dt>
-        <dd className="truncate font-normal text-muted num" title={f.provenance.content_sha256 ?? undefined}>
+        <dd className="min-w-0 truncate font-normal text-muted num" title={f.provenance.content_sha256 ?? undefined}>
           {f.provenance.content_sha256 ? `sha256 ${f.provenance.content_sha256.slice(0, 16)}…` : "—"}
         </dd>
         <dt className="text-faint">Natureza</dt>

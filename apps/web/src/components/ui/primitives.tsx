@@ -199,7 +199,7 @@ export function Segmented<T extends string>({
   onChange: (v: T) => void;
 }) {
   return (
-    <div role="radiogroup" aria-label={label} className="inline-flex rounded-sm border border-line bg-surface p-0.5">
+    <div role="radiogroup" aria-label={label} className="inline-flex max-w-none shrink-0 whitespace-nowrap rounded-sm border border-line bg-surface p-0.5">
       {options.map((o) => {
         const active = o.value === value;
         return (
@@ -209,7 +209,7 @@ export function Segmented<T extends string>({
             role="radio"
             aria-checked={active}
             onClick={() => onChange(o.value)}
-            className={`press h-8 rounded-[5px] px-3 text-sm ${
+            className={`press min-h-10 shrink-0 rounded-[5px] px-3 text-sm ${
               active ? "bg-raised font-medium text-text shadow-[0_0_0_1px_var(--c-line)]" : "text-muted hover:text-text"
             }`}
           >

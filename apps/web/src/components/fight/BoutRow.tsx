@@ -75,19 +75,19 @@ export function BoutRow({ bout, label, defaultOpen = false, liveBout, timing }: 
             {label && <span>{weightClass(bout.weight_class)}</span>}
             {bout.title_fight && <span className="inline-flex items-center gap-1 text-accent"><Icon name="belt" size={14} /> Cinturão</span>}
           </span>
-          <span className="grid grid-cols-[minmax(0,1fr)_auto_minmax(0,1fr)] items-center gap-x-3 text-sm font-semibold leading-snug sm:text-base">
+          <span className="grid min-w-0 grid-cols-1 items-center gap-2 text-sm font-semibold leading-snug sm:grid-cols-[minmax(0,1fr)_auto_minmax(0,1fr)] sm:gap-x-3 sm:text-base">
             <span className="flex min-w-0 items-center gap-2">
               {getFighterPhoto(bout.a_id) && <FighterPhoto id={bout.a_id} name={bout.a_name} />}
-              <FighterLink id={bout.a_id} className={`min-w-0 break-words ${loser(bout.a_id)}`}>
+              <FighterLink id={bout.a_id} className={`min-w-0 break-normal [overflow-wrap:normal] ${loser(bout.a_id)}`}>
                 {bout.a_name}
               </FighterLink>
             </span>
-            <span className="rounded-full border border-line bg-surface px-2 py-1 text-[0.65rem] font-extrabold uppercase tracking-wide text-muted" aria-label="versus">vs</span>
-            <span className="flex min-w-0 items-center justify-end gap-2 text-right">
-              <FighterLink id={bout.b_id} className={`min-w-0 break-words ${loser(bout.b_id)}`}>
+            <span className="w-fit justify-self-center rounded-full border border-line bg-surface px-2 py-1 text-[0.65rem] font-extrabold uppercase tracking-wide text-muted" aria-label="versus">vs</span>
+            <span className="flex min-w-0 items-center justify-start gap-2 text-left sm:justify-end sm:text-right">
+              <FighterLink id={bout.b_id} className={`order-2 min-w-0 break-normal [overflow-wrap:normal] sm:order-1 ${loser(bout.b_id)}`}>
                 {bout.b_name}
               </FighterLink>
-              {getFighterPhoto(bout.b_id) && <FighterPhoto id={bout.b_id} name={bout.b_name} />}
+              {getFighterPhoto(bout.b_id) && <FighterPhoto id={bout.b_id} name={bout.b_name} className="order-1 sm:order-2" />}
             </span>
           </span>
           {bout.result && <span className="mt-2 block text-xs font-medium text-muted">{resultLine(bout)}</span>}

@@ -123,7 +123,7 @@ export function EventsPage() {
               maxLength={60}
               onChange={(e) => set({ q: e.target.value })}
               placeholder="Buscar evento, lutador ou cidade"
-              className="h-full flex-1 bg-transparent text-sm outline-none placeholder:text-faint"
+              className="h-full min-w-0 flex-1 bg-transparent text-sm outline-none placeholder:text-faint"
             />
           </label>
         </div>
@@ -233,10 +233,10 @@ export function EventPage() {
 
   return (
     <div className="container-page pt-12">
-      <nav aria-label="Trilha" className="mb-6 text-sm text-faint">
-        <Link to="/eventos" className="hover:text-text">Eventos</Link>
-        <span className="mx-2" aria-hidden="true">/</span>
-        <span className="text-muted">{e.name}</span>
+      <nav aria-label="Trilha" className="mb-6 flex min-w-0 items-center gap-2 text-sm text-faint">
+        <Link to="/eventos" className="shrink-0 hover:text-text">Eventos</Link>
+        <span aria-hidden="true">/</span>
+        <span className="min-w-0 truncate text-muted" title={e.name}>{e.name}</span>
       </nav>
       <h1 className="corner-title text-[clamp(2.4rem,4.8vw,4rem)] font-extrabold leading-tight">{e.name}</h1>
       <p className="mt-3 flex flex-wrap gap-x-6 gap-y-1 text-muted">
