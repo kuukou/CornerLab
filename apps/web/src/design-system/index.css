@@ -399,3 +399,20 @@ body {
 [data-motion="reduced"] .corner-meter-fill,
 [data-motion="reduced"] .corner-list-item { animation: none !important; }
 [data-motion="reduced"] .corner-lift:hover { transform: none; }
+
+/* Fight cards — quieter borders, clearly grouped rounds and accessible expansion. */
+.corner-fight-card {
+  transition: background-color 200ms var(--ease-out), box-shadow 200ms var(--ease-out);
+}
+.corner-fight-card:focus-within {
+  box-shadow: inset 3px 0 0 var(--c-accent);
+}
+@media (hover: hover) and (pointer: fine) {
+  .corner-fight-card:hover {
+    box-shadow: inset 3px 0 0 color-mix(in oklab, var(--c-accent) 48%, transparent);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .corner-fight-card { transition: none; }
+}
+[data-motion="reduced"] .corner-fight-card { transition: none; }
