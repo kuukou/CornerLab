@@ -11,7 +11,7 @@
 | Deploy GitHub Pages (opcional) | Só manual, depois de ativar Pages | `pages.yml` |
 | Deploy via API (plano B) | Só manual | `deploy.yml` |
 | Monitoramento público de produção | Após cada merge em `main`, a cada 6 horas e manualmente | `production-monitor.yml` |
-| Diagnóstico de fonte Live em dias de evento | Sexta a segunda, minutos 07 e 37 de cada hora UTC; consulta ESPN apenas se houver evento próximo | `live-auto-readiness.yml` |
+| Auditoria de elegibilidade das fontes Live | Sexta a segunda, minutos 07 e 37 de cada hora UTC; consulta apenas o calendário do próprio CornerLab e a política local | `live-auto-readiness.yml` |
 | Testes, auditorias (npm audit, pip-audit, bandit, zizmor), RLS | Todo push e PR | `ci.yml` |
 | Análise estática | Push, PR e semanal | `codeql.yml` |
 | Segredos | Push e PR | `secret-scan.yml` |
@@ -147,3 +147,10 @@ A publicação na Cloudflare é interrompida para preservar o último deploy ín
 
 **Dado errado reportado**
 Confirme na página original (link em "Fontes" no perfil). Se a fonte estiver certa e o CornerLab errado, é bug de parser: corrija e adicione teste. Se a fonte estiver errada, registre e aguarde correção da fonte — não editamos dados à mão.
+
+
+## CornerLab Live 2.0 — auditoria de provedores e termos (PR #58)
+
+A matriz de possibilidades e evidências está em [live-provider-audit.md](live-provider-audit.md), com contrato verificável em `data/live/provider-audit.json`. Não existe, nesta etapa, fonte terceirizada aprovada para distribuição de estatísticas de combate ao vivo.
+
+O workflow `live-auto-readiness.yml` **não chama mais a API não documentada da ESPN**; só verifica o próprio calendário e o catálogo local com `live_source_policy.py`. O CI proíbe ativar um provedor restrito por simples configuração e exige direitos documentados, capacidade Live explícita e implantação operacional separada. `/live/status.json` continua em `disabled`.
