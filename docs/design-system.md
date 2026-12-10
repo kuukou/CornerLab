@@ -4,7 +4,7 @@ Fonte da verdade: `apps/web/src/design-system/tokens.css` e `index.css`. Compone
 
 ## Conceito
 
-**Corner vermelho, corner azul.** O vermelho é a cor de marca e também o lado A de toda comparação; o azul aparece apenas como lado B. Fora de comparações, o azul não é usado. Vantagem nunca é comunicada por cor — é comunicada por intensidade (barra sólida e número em destaque contra barra suave e número apagado).
+**Corner vermelho, corner azul.** O vermelho identifica o lado A e o azul, o lado B nas comparações. A assinatura da marca é uma exceção deliberada: **CORNER azul, LAB vermelho**, usando os mesmos tokens semânticos `side-b` e `side-a` nas duas opções de tema. Nos painéis de dados, essas cores continuam identificando somente o lado do confronto, não favoritismo. Vantagem nunca é comunicada por cor — é comunicada por intensidade (barra sólida e número em destaque contra barra suave e número apagado).
 
 O elemento-assinatura é o **tale of the tape**: comparação espelhada a partir de um eixo central, com barras nascendo do centro. Ele aparece na home (luta principal) e no Fight Center.
 
@@ -27,7 +27,7 @@ O **escuro é o padrão** da marca, independentemente da preferência do sistema
 | `side-a` (+ `-soft`) | vermelho | vermelho | Lado A em comparações |
 | `side-b` (+ `-soft`) | `#5485CB` | `#2F5E9E` | Lado B em comparações |
 
-Regras: vermelho em no máximo um elemento de ação por tela; sem gradientes decorativos; sem neon.
+Regras: vermelho em no máximo um elemento de ação por tela; sem gradientes decorativos ou neon nas superfícies. O octógono ilustrado original é usado exclusivamente como ícone compacto; nunca como um banner brilhante no cabeçalho.
 
 ## Evolução cromática e interativa (PR #31)
 
