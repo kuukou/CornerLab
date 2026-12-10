@@ -214,3 +214,18 @@ Pesquisa **offline** no mesmo conjunto de lutas elegíveis do backtest temporal.
 - **Critérios de aprovação:** a pesquisa não muda o status `production_probability_approved: false`. Elo e pesos da oposição foram escolhidos previamente e **não otimizados por resultado**. Ainda faltam validação externa, estabilidade entre categorias/eras, sensibilidade de K/pesos, estudo de disponibilidade histórica e incerteza apropriada para probabilidades individuais.
 
 Os números são reexecutados pelo workflow `Fight IQ historical research` contra o SQLite versionado no branch `data`; o relatório JSON inclui métricas por ano, agregadas e intervalos. Sem dependências pagas e sem alterações de banco.
+
+
+## Por que o Fight IQ fica quase sempre perto de 50%? Diagnóstico e revisão experimental (PR #52)
+
+O índice atual usa **50 + 20 × (soma ponderada de diferenças normalizadas / soma dos pesos)** e limita o resultado a 30–70%. Como grande parte das diferenças normalizadas em volume, defesa e quedas é pequena e há cancelamento de sinais, os valores se concentram mecanicamente perto de 50%. Isso **não é uma consequência de calibração estatística**: os limites de ±20 pontos foram fixados de forma heurística e não representam incerteza mensurada.
+
+Em 2023–2025, o primeiro backtest no banco real identificou **611 de 613 índices brutos entre 40% e 60%**. Apenas mudar a escala (por exemplo, multiplicar por três) produziria números mais extremos sem evidência de acerto, e por isso **não foi aplicado ao site**.
+
+A pesquisa PR #52 acrescenta dois modelos candidatos, reconstruídos estritamente com as estatísticas **anteriores** a cada luta:
+- **Logístico por indicador:** diferenças normalizadas individualmente dos sete indicadores e da forma recente quando disponível, usando regressão logística L2 (penalização 0,07, 600 iterações, taxa 0,7). Variáveis faltantes entram como entrada neutra *apenas para o treino*, sem gerar zeros fictícios na interface; elegibilidade original de cinco métricas permanece.
+- **Logístico por indicador + Elo:** o mesmo vetor com Elo pré-luta, congelado por dia. O histórico de oponentes posterior ao confronto não entra.
+
+Ambos aprendem parâmetros **somente de anos anteriores** e são avaliados nos mesmos confrontos em 2023, 2024 e 2025. A análise mostra distribuição das estimativas, fração entre 40–60%, Brier, log loss e IC95% pareado por data de evento contra IQ calibrado e Elo. Os hiperparâmetros são fixos e não há seleção com informação do holdout.
+
+**Regra de não promoção:** o candidato somente recebe aprovação *de pesquisa* se superar IQ com Platt em Brier e log loss **em cada um dos três anos**, além de possuir IC95% superior de diferença Brier abaixo de zero. Em qualquer caso, `production_probability_approved` permanece **false** até avaliação externa, baselines por categoria, sensibilidade temporal e intervalos de previsão individuais. Nenhuma alteração automática ou oculta no modelo público.
