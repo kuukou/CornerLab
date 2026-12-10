@@ -30,7 +30,8 @@ class LiveAutoPreflightTest(unittest.TestCase):
         output = report(datetime(2026, 12, 12, tzinfo=timezone.utc),
             [{"id": "a" * 16, "name": "UFC", "date": "2026-12-12", "status": "upcoming"}])
         self.assertIn("no approved live feed", output)
-        self.assertIn("Live remains disabled", output)
+        self.assertIn("Live stays disabled", output)
+        self.assertIn("No ESPN or third-party source was queried", output)
 
 
 if __name__ == "__main__":
