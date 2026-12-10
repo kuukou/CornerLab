@@ -62,9 +62,11 @@ export function FavoriteAlerts() {
           <ul className="mt-4 grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
             {latest.map((item) => {
               const schedule = eventSchedule(item.eventName, item.date);
+              const fighterBout = state.cards.find((e) => e.id === item.eventId)?.bouts.find((bout) => bout.a_id === item.fighterId || bout.b_id === item.fighterId);
+              const fighterName = fighterBout?.a_id === item.fighterId ? fighterBout.a_name : fighterBout?.b_name ?? "Seu favorito";
               return <li key={item.eventId + ":" + item.fighterId} className="rounded-lg border border-line bg-bg p-3">
                 <p className="text-xs font-semibold text-accent">Luta do seu favorito</p>
-                <p className="mt-1 text-sm font-semibold">{item.opponentName ? "Contra " + item.opponentName : "Adversário a definir"}</p>
+                <p className="mt-1 text-sm font-semibold">{fighterName} × {item.opponentName || "Adversário a definir"}</p>
                 <p className="mt-1 text-xs text-muted">{item.eventName} · {item.date ? fmt.date(item.date) : "Data a confirmar"}</p>
                 {schedule && <p className="mt-1 text-xs text-muted">Início do evento: {brtTime(schedule.eventStartUtc)} (Brasília). Horário da luta é estimado.</p>}
                 <Link className="mt-3 inline-block text-xs font-semibold underline underline-offset-4" to={"/eventos/" + item.eventId}>Ver card</Link>
