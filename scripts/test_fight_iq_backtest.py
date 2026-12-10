@@ -8,8 +8,9 @@ import sqlite3
 import unittest
 
 from fight_iq_discrimination import (
-    FEATURE_KEYS, distribution_summary, fit_logistic, fitted_probability,
-    pre_fight_features, select_validated_candidate,
+    FEATURE_KEYS, apply_symmetric_slope, distribution_summary, fit_logistic,
+    fit_symmetric_slope, fitted_probability,
+    pre_fight_features, select_symmetric_index_candidate, select_validated_candidate,
 )
 
 from fight_iq_backtest import (
@@ -255,6 +256,29 @@ class TemporalBacktestTest(unittest.TestCase):
         report["folds"][1]["learned_stats"]["brier"] = .26
         self.assertFalse(select_validated_candidate(report)["passes_research_gate"])
         self.assertFalse(select_validated_candidate({})["production_probability_approved"])
+
+    def test_symmetric_scale_preserves_complementary_fighters(self):
+        past = [{"score": .57 if i % 2 else .43, "won": i % 2}
+                for i in range(240)]
+        scale = fit_symmetric_slope(past)
+        self.assertIsNotNone(scale)
+        self.assertGreater(scale, 1)
+        self.assertLessEqual(scale, 8)
+        self.assertAlmostEqual(apply_symmetric_slope(.65, scale) +
+                               apply_symmetric_slope(.35, scale), 1., places=10)
+        self.assertAlmostEqual(apply_symmetric_slope(.5, scale), .5, places=10)
+        self.assertIsNone(fit_symmetric_slope(past[:5]))
+
+    def test_symmetric_gate_requires_all_years_and_negative_ci(self):
+        years = [{"symmetric": {"n": 50, "brier": .22, "log_loss": .63},
+                  "raw": {"n": 50, "brier": .24, "log_loss": .66},
+                  "symmetric_slope": 1.6} for _ in range(3)]
+        r = {"folds": years,
+             "confidence_intervals": {"symmetric_minus_raw": {"ci95": [-.03, -.01]}}}
+        self.assertTrue(select_symmetric_index_candidate(r)["passes_research_gate"])
+        r["folds"][2]["symmetric"]["log_loss"] = .68
+        self.assertFalse(select_symmetric_index_candidate(r)["passes_research_gate"])
+        self.assertFalse(select_symmetric_index_candidate(r)["production_probability_approved"])
 
     def test_reliability_and_training_not_fabricated(self):
         self.assertIsNone(metric_summary([]))
