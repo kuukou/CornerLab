@@ -25,6 +25,6 @@ describe("button to simulate chances", () => {
     expect(screen.queryByText("50.0%")).toBeNull();
     fireEvent.click(screen.getByRole("button", { name: "Simular chances" }));
     expect(screen.getAllByText("50.0%")).toHaveLength(2);
-    expect(screen.getByText(/não é probabilidade científica/i)).toBeTruthy();
+    expect(screen.getByText(/não uma previsão garantida/i)).toBeTruthy();
   });
 });
