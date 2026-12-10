@@ -494,3 +494,20 @@ body {
 [data-motion="reduced"] .corner-interactive-surface,
 [data-motion="reduced"] .corner-link-arrow-icon { transition: none !important; }
 [data-motion="reduced"] .corner-interactive-surface:hover { transform: none !important; }
+
+/* Portrait response is hover-only, not an autoplay animation. */
+.corner-photo {
+  transition: transform 280ms var(--ease-out), border-color 280ms var(--ease-out);
+}
+@media (hover: hover) and (pointer: fine) {
+  .corner-photo:hover {
+    transform: translateY(-3px);
+    border-color: color-mix(in oklab, var(--c-accent) 54%, var(--c-line));
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .corner-photo { transition: none !important; }
+  .corner-photo:hover { transform: none !important; }
+}
+[data-motion="reduced"] .corner-photo { transition: none !important; }
+[data-motion="reduced"] .corner-photo:hover { transform: none !important; }
