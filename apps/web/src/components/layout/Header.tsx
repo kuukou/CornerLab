@@ -12,14 +12,52 @@ const NAV = [
   { to: "/metodologia", label: "Metodologia", icon: "book" },
 ] satisfies { to: string; label: string; icon: IconName }[];
 
+/** A distinct C + L monogram inside an octagonal fight-cage outline.
+ * The same mark is used by the browser favicon. No bitmaps, external fonts or animation loops.
+ */
 export function Logo() {
   return (
-    <Link to="/" className="group flex items-center gap-2.5 rounded-lg focus-visible:outline-offset-4" aria-label="CornerLab, página inicial">
-      <svg className="transition-transform duration-300 ease-out group-hover:rotate-[-5deg]" width="22" height="22" viewBox="0 0 22 22" aria-hidden="true">
-        <path d="M3 18V3h15" fill="none" stroke="var(--c-side-a)" strokeWidth="3.2" strokeLinecap="square" />
-        <path d="M18 9.5V18H9.5" fill="none" stroke="var(--c-side-b)" strokeWidth="3.2" strokeLinecap="square" />
+    <Link
+      to="/"
+      className="group inline-flex min-w-0 shrink-0 items-center gap-2.5 rounded-xl py-1 focus-visible:outline-offset-4"
+      aria-label="CornerLab, página inicial"
+    >
+      <svg
+        className="size-10 shrink-0 transition-transform duration-200 motion-safe:group-hover:scale-[1.05] sm:size-11"
+        viewBox="0 0 48 48"
+        fill="none"
+        aria-hidden="true"
+        focusable="false"
+      >
+        <path
+          d="M13 2.5H35L45.5 13V35L35 45.5H13L2.5 35V13L13 2.5Z"
+          fill="var(--c-surface)"
+          stroke="var(--c-line)"
+          strokeWidth="1.5"
+        />
+        <path
+          d="M33 14H21L15 20V28L21 34H33"
+          stroke="var(--c-side-a)"
+          strokeWidth="3.8"
+          strokeLinejoin="round"
+          strokeLinecap="square"
+        />
+        <path
+          d="M24 20V28H32"
+          stroke="var(--c-side-b)"
+          strokeWidth="3.8"
+          strokeLinejoin="round"
+          strokeLinecap="square"
+        />
       </svg>
-      <span className="text-[1.15rem] font-bold tracking-tight wdth-condensed">CornerLab</span>
+      <span className="flex min-w-0 flex-col justify-center">
+        <span className="whitespace-nowrap text-[1.1rem] font-black leading-none tracking-[-0.055em] wdth-condensed sm:text-[1.35rem]">
+          <span className="text-text">CORNER</span><span className="text-side-a">LAB</span>
+        </span>
+        <span className="mt-1 hidden whitespace-nowrap text-[0.65rem] font-bold leading-none tracking-[0.17em] text-faint sm:block">
+          FIGHT INTELLIGENCE
+        </span>
+      </span>
     </Link>
   );
 }
@@ -56,7 +94,6 @@ export function Header() {
           ))}
         </nav>
         <div className="flex items-center gap-1.5">
-          <Link to="/minha-conta" className="press inline-flex size-11 items-center justify-center rounded-xl border border-line text-accent sm:hidden" aria-label="Meu Corner e configurações"><Icon name="user" size={19} /></Link>
           <Link
             to="/minha-conta"
             className="corner-interactive-surface group relative hidden min-h-11 items-center gap-2 rounded-xl border border-line px-3.5 text-sm font-semibold text-text hover:bg-hover sm:inline-flex"
@@ -103,6 +140,18 @@ export function Header() {
                 </NavLink>
               </li>
             ))}
+            <li className="border-t border-line-soft pt-2 sm:hidden">
+              <NavLink
+                to="/minha-conta"
+                className={({ isActive }) =>
+                  "press flex min-h-12 items-center gap-3 rounded-xl border-l-2 px-4 text-sm font-semibold transition-colors " +
+                  (isActive ? "border-accent bg-accent/10 text-text" : "border-transparent text-muted hover:bg-hover hover:text-text")
+                }
+              >
+                <Icon name="user" size={18} className="shrink-0 text-accent" />
+                Meu Corner
+              </NavLink>
+            </li>
           </ul>
         </nav>
       )}
