@@ -11,7 +11,7 @@ import json
 import sys
 import urllib.error
 import urllib.request
-from datetime import date, datetime, timedelta, timezone
+from datetime import date, datetime, timezone
 from typing import Any
 
 from live_source_policy import load_catalog, policy_summary
@@ -94,13 +94,11 @@ def main() -> int:
     now = datetime.now(timezone.utc)
     try:
         events = public_calendar()
-        relevant = event_window(events, now.date())
     except (ValueError, TypeError, json.JSONDecodeError, urllib.error.URLError) as exc:
         print("Calendar readiness unavailable: " + type(exc).__name__ + ": " + str(exc)[:120], file=sys.stderr)
         return 1
     # No undocumented provider requests; presence of an event does not waive
     # access/republishing rights. The policy loader fails closed.
-    _ = relevant
     print(report(now, events))
     return 0
 
