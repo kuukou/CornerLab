@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { useState } from "react";
 import { Link, useParams, useSearchParams } from "react-router";
 import { api } from "@/data/api";
 import type { Bout, EventSummary } from "@/data/schema";
@@ -221,8 +221,11 @@ function segmentLabel(raw: string): string {
 
 export function EventPage() {
   const { id = "" } = useParams();
+  return <EventDetails key={id} id={id} />;
+}
+
+function EventDetails({ id }: { id: string }) {
   const [segmentIndex, setSegmentIndex] = useState(0);
-  useEffect(() => { setSegmentIndex(0); }, [id]);
   const state = useData(() => api.event(id), "event-" + id);
   const e = state.status === "ready" ? state.data : null;
   const live = useLiveEvent(e);
