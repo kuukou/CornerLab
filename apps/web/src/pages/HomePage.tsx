@@ -127,12 +127,13 @@ function FeaturedPanel({ e }: { e: EventSummary }) {
         </>
       )}
       <div className="relative mt-9 flex flex-wrap items-start gap-3">
-        <a
-          href="#card"
-          className="corner-action press inline-flex h-11 items-center rounded-lg bg-accent px-5 text-sm font-bold text-on-accent hover:bg-accent-strong"
+        <Link
+          to={`/eventos/${e.id}`}
+          className="corner-action press inline-flex min-h-12 items-center gap-2 rounded-xl bg-accent px-6 text-sm font-bold text-on-accent shadow-lg shadow-accent/15 hover:bg-accent-strong"
         >
-          {upcoming ? "Ver card e análises" : "Ver resultados e análises"}
-        </a>
+          {upcoming ? "Explorar card completo" : "Explorar resultados"}
+          <Icon name="chevronRight" size={18} />
+        </Link>
         {main?.a_id && main.b_id && (
           <>
             <Button to={`/comparar?a=${main.a_id}&b=${main.b_id}`} variant="quiet">
@@ -224,28 +225,34 @@ function EventCard({ event }: { event: FightEvent }) {
     <section aria-labelledby="card" className="scroll-mt-24">
       <SectionHeader
         id="card"
-        title={event.status === "upcoming" ? "Card e análises" : "Resultados e análises"}
+        title={event.status === "upcoming" ? "Prévia do card" : "Resultados em destaque"}
         description={
           event.status === "upcoming"
             ? "Confira os confrontos e compare os números dos lutadores."
             : "Resultados e estatísticas de cada confronto."
         }
-        action={<TextLink to={`/eventos/${event.id}`}>Página do evento</TextLink>}
+        action={<TextLink to={`/eventos/${event.id}`}>Explorar evento completo</TextLink>}
       />
       {schedule && (
         <p className="mb-4 text-xs text-muted">Horários de Brasília. Início oficial: {brtTime(schedule.eventStartUtc)} · card principal: {brtTime(schedule.mainCardStartUtc)}. Os horários das lutas são <strong>estimativas</strong> e podem mudar durante o evento.</p>
       )}
       <ol className="border-t border-line">
-        {event.bouts.map((b, i) => (
+        {event.bouts.slice(0, 4).map((b, i) => (
           <BoutRow
             key={b.id}
             bout={b}
             label={i === 0 ? "Luta principal" : i === 1 ? "Co-main event" : undefined}
-            defaultOpen={i === 0}
+            defaultOpen={false}
             timing={schedule ? estimatedFightWindow(schedule, i, event.bouts.length) : null}
           />
         ))}
       </ol>
+      {event.bouts.length > 4 && (
+        <Link to={`/eventos/${event.id}`}
+          className="corner-action mt-5 flex min-h-12 items-center justify-center gap-2 rounded-xl border border-accent/50 bg-accent/10 px-5 text-sm font-bold text-text hover:bg-accent/20">
+          Explorar as {event.bouts.length} lutas e análises <Icon name="chevronRight" size={18} />
+        </Link>
+      )}
     </section>
   );
 }
