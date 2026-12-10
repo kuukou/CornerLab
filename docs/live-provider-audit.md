@@ -97,3 +97,12 @@ No GitHub, também é possível abrir **Actions → API-Sports MMA private compa
 Uma consulta privada em 10/12/2026 reconheceu o segredo `APISPORTS_MMA_KEY` (a etapa de validação da presença do segredo passou), mas falhou na interpretação da resposta com `ValueError`. A mensagem original foi deliberadamente omitida; **não é possível afirmar apenas desse log se houve erro de credencial, cota, parâmetro ou contrato de dados**. A chamada pode ter consumido uma unidade de cota.
 
 O laboratório agora fornece categorias locais estáveis em caso de erro de contrato, como `provider_reported_errors`, `invalid_response_envelope`, `duplicate_fight_id`, `oversized_response_bytes` e `unexpected_content_type`, sem expor detalhes retornados pelo provedor, identificadores pessoais ou a chave. Esse código é apenas diagnóstico e não ativa Live. Uma nova execução privada precisa de autorização explícita e consome no máximo outra consulta.
+
+
+### Observação do painel e correção de cabeçalhos (10/12/2026)
+
+Na inspeção da página **MMA → Requests** da conta, o painel mostrava **100 requisições restantes** e **nenhuma entrada no histórico**. O teste privado do Actions #48604152266 passou pela checagem da presença do segredo, mas a API retornou `provider_reported_errors`. Esses fatos **não provam** a causa da rejeição ou que nenhuma solicitação alcançou o fornecedor: métricas de dashboard podem atrasar, excluir erros ou refletir escopos específicos.
+
+A [documentação oficial API-MMA](https://api-sports.io/documentation/mma/v1), na seção *Authentication / Requests headers & CORS*, diz que só permite solicitações GET e o cabeçalho `x-apisports-key`, podendo rejeitar cabeçalhos adicionais. O adaptador anterior enviava `Accept` e `User-Agent` além da chave. Além disso, `urllib.request` adiciona `User-Agent` padrão quando o opener não é configurado.
+
+**Correção:** envio apenas do cabeçalho de autenticação, com `opener.addheaders = []` para não inserir o `User-Agent` implícito; teste offline garante que cabeçalhos extras não voltem a aparecer. **A hipótese precisa de nova validação privada autorizada**. Ainda não é possível afirmar que a API está autenticando ou que a cobertura do UFC está disponível. Nenhuma requisição de diagnóstico foi disparada por essa correção; o Live público continua desabilitado.
