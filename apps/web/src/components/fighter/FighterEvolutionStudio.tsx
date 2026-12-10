@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useState, type CSSProperties } from "react";
 import { Link } from "react-router";
 import type { FighterProfile } from "@/data/schema";
 import { fmt } from "@/lib/format";
@@ -184,7 +184,7 @@ function Timeline({ report }: { report: EvolutionReport }) {
       <ol className="grid gap-2 sm:grid-cols-5">
         {report.recent.map((p, i) => (
           <li key={p.fightId} className="corner-list-item min-w-0 rounded-xl border border-line bg-surface p-3"
-              style={{ "--corner-item-index": i } as React.CSSProperties}>
+              style={{ "--corner-item-index": i } as CSSProperties}>
             <p className="text-[0.7rem] font-semibold text-muted">Luta {i + 1} · {dateText(p.date)}</p>
             <span className={`mt-3 inline-flex rounded-md border px-2 py-1 text-xs font-semibold ${resultStyle[p.result]}`}>{resultName[p.result]}</span>
             <p title={p.opponent} className="mt-2 break-words text-sm font-bold leading-snug">{p.opponent}</p>
