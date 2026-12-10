@@ -9,6 +9,7 @@ import { MatchupTape } from "@/components/tape/MatchupTape";
 import { FighterPicker } from "@/components/fighter/FighterPicker";
 import { FighterPhoto } from "@/components/fighter/FighterPhoto";
 import { FightIntelligence } from "@/components/fight/FightIntelligence";
+import { PremiumComparison } from "@/components/fight/PremiumComparison";
 import { ChanceButton } from "@/components/fight/ChanceButton";
 import { CompareOpposition } from "@/components/fight/CompareOpposition";
 import { EChart, baseAxis, baseTooltip } from "@/components/charts/EChart";
@@ -88,6 +89,7 @@ function Comparison({ aId, bId }: { aId: string; bId: string }) {
   return (
     <>
       <Summary a={a} b={b} />
+      <PremiumComparison key={`${a.id}-${b.id}`} a={a} b={b} />
       <ChanceButton key={`${a.id}-${b.id}`} a={a} b={b} />
       <FightIntelligence a={a} b={b} />
       <CompareOpposition a={a} b={b} />
