@@ -69,7 +69,7 @@ function FighterSide({ name, id, side }: { name: string; id: string | null; side
 }
 
 /** One selected fight at a time: no anchor jumps, no wall of expandable rows. */
-export function EventFightStudio({ event, liveBouts }: { event: FightEvent; liveBouts?: Map<string, LiveBout> }) {
+export function EventFightStudio({ event, liveBouts }: { event: FightEvent; liveBouts?: ReadonlyMap<string, LiveBout> }) {
   const [params, setParams] = useSearchParams();
   const selectedId = params.get("luta") ?? event.bouts[0]?.id ?? "";
   const choose = (id: string) => {
