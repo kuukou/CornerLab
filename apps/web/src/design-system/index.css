@@ -31,10 +31,10 @@
   /* Escala tipográfica (razão ~1.25, base 16). Ver docs/design-system.md */
   --text-2xs: 0.6875rem;
   --text-2xs--line-height: 1rem;
-  --text-xs: 0.75rem;
-  --text-xs--line-height: 1.1rem;
-  --text-sm: 0.875rem;
-  --text-sm--line-height: 1.35rem;
+  --text-xs: 0.8125rem;
+  --text-xs--line-height: 1.2rem;
+  --text-sm: 0.9375rem;
+  --text-sm--line-height: 1.55rem;
   --text-base: 1rem;
   --text-base--line-height: 1.6rem;
   --text-md: 1.125rem;
@@ -180,10 +180,10 @@
   }
   /* Larguras do Archivo: o eixo wdth é parte da identidade (condensado para títulos e números). */
   .wdth-condensed {
-    font-variation-settings: "wdth" 72;
+    font-variation-settings: "wdth" 84;
   }
   .wdth-semi {
-    font-variation-settings: "wdth" 86;
+    font-variation-settings: "wdth" 94;
   }
   .wdth-normal {
     font-variation-settings: "wdth" 100;
@@ -341,3 +341,61 @@ body {
   :root { scroll-behavior: auto; }
   .corner-action:hover { transform: none; }
 }
+
+/* Editorial polish — calm, purposeful motion instead of constantly moving decoration. */
+@keyframes corner-result-enter {
+  from { opacity: 0; transform: translateY(12px) scale(.985); filter: blur(3px); }
+  to { opacity: 1; transform: translateY(0) scale(1); filter: blur(0); }
+}
+@keyframes corner-meter-enter {
+  from { transform: scaleX(0); }
+  to { transform: scaleX(1); }
+}
+@keyframes corner-list-enter {
+  from { opacity: 0; transform: translateY(10px); }
+  to { opacity: 1; transform: translateY(0); }
+}
+.corner-result {
+  animation: corner-result-enter 420ms var(--ease-out) both;
+}
+.corner-meter-fill {
+  transform-origin: left center;
+  animation: corner-meter-enter 750ms cubic-bezier(.19, 1, .22, 1) 130ms both;
+}
+.corner-list-item {
+  animation: corner-list-enter 420ms var(--ease-out) both;
+  animation-delay: calc(var(--corner-item-index, 0) * 55ms);
+}
+.corner-eyebrow {
+  font-size: .75rem;
+  font-weight: 750;
+  letter-spacing: .12em;
+  text-transform: uppercase;
+}
+.corner-reading {
+  line-height: 1.65;
+  letter-spacing: -.007em;
+}
+.corner-title {
+  font-variation-settings: "wdth" 90;
+  letter-spacing: -.035em;
+  text-wrap: balance;
+}
+@media (hover: hover) and (pointer: fine) {
+  .corner-lift {
+    transition: transform 220ms var(--ease-out), border-color 220ms var(--ease-out), box-shadow 220ms var(--ease-out);
+  }
+  .corner-lift:hover {
+    transform: translateY(-3px);
+    border-color: color-mix(in oklab, var(--c-accent) 33%, var(--c-line));
+    box-shadow: 0 16px 36px -30px color-mix(in oklab, var(--c-accent) 50%, transparent);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .corner-result, .corner-meter-fill, .corner-list-item { animation: none !important; }
+  .corner-lift:hover { transform: none; }
+}
+[data-motion="reduced"] .corner-result,
+[data-motion="reduced"] .corner-meter-fill,
+[data-motion="reduced"] .corner-list-item { animation: none !important; }
+[data-motion="reduced"] .corner-lift:hover { transform: none; }
