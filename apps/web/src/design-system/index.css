@@ -243,7 +243,7 @@ body {
   inset: auto 0 0;
   height: 1px;
   background: linear-gradient(90deg, transparent, var(--c-side-a), var(--c-side-b), transparent);
-  opacity: .55;
+  opacity: .32;
   pointer-events: none;
 }
 .corner-hero {
