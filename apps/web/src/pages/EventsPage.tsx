@@ -16,16 +16,16 @@ function EventRow({ e, highlight = false }: { e: EventSummary; highlight?: boole
   const main = e.main;
   const d = e.status === "upcoming" ? daysUntil(e.date) : null;
   return (
-    <li className={`relative border-b border-line-soft ${highlight ? "bg-surface" : ""}`}>
+    <li className={`corner-fight-card relative border-b border-line-soft ${highlight ? "bg-surface" : ""}`}>
       {highlight && <span className="absolute inset-y-0 left-0 w-1 bg-accent" aria-hidden="true" />}
       <Link
         to={`/eventos/${e.id}`}
-        className="grid gap-1 py-5 pl-4 pr-2 transition-colors hover:bg-hover sm:grid-cols-[9rem_1fr_auto] sm:items-baseline sm:gap-6"
+        className="grid gap-2 rounded-lg py-5 pl-4 pr-3 transition-colors hover:bg-hover sm:grid-cols-[9rem_minmax(0,1fr)_auto] sm:items-baseline sm:gap-6"
       >
         <span className="text-sm text-muted num">{e.date ? fmt.date(e.date) : "Data a definir"}</span>
         <span className="min-w-0">
           <span className="flex flex-wrap items-center gap-2">
-            <span className="break-words text-md font-semibold">{e.name}</span>
+            <span className="break-words text-md font-bold tracking-tight">{e.name}</span>
             {highlight && (
               <span className="rounded-full bg-accent px-2 py-0.5 text-2xs font-semibold text-on-accent">Esta semana</span>
             )}
@@ -98,7 +98,7 @@ export function EventsPage() {
 
   return (
     <div className="container-page pt-12">
-      <h1 className="text-4xl font-extrabold tracking-tight wdth-condensed">Eventos</h1>
+      <h1 className="corner-title text-[clamp(2.6rem,5vw,4rem)] font-extrabold">Eventos</h1>
       <p className="mt-2 text-muted measure">
         {upcomingAll.length} eventos anunciados e {completedAll.length} já realizados, com resultados oficiais.
       </p>
@@ -238,7 +238,7 @@ export function EventPage() {
         <span className="mx-2" aria-hidden="true">/</span>
         <span className="text-muted">{e.name}</span>
       </nav>
-      <h1 className="text-4xl font-extrabold tracking-tight wdth-condensed sm:text-5xl">{e.name}</h1>
+      <h1 className="corner-title text-[clamp(2.4rem,4.8vw,4rem)] font-extrabold leading-tight">{e.name}</h1>
       <p className="mt-3 flex flex-wrap gap-x-6 gap-y-1 text-muted">
         <span className="first-letter:uppercase">{e.date ? fmt.dateLong(e.date) : "Data a definir"}</span>
         {e.location && <span>{e.location}</span>}
@@ -246,7 +246,7 @@ export function EventPage() {
       </p>
 
       {e.status === "upcoming" && (
-        <div className="mt-6 rounded-sm border border-line bg-surface p-4" role="status" aria-live="polite">
+        <div className="mt-6 rounded-xl border border-line bg-surface p-5" role="status" aria-live="polite">
           <p className="text-sm font-semibold">CornerLab Live</p>
           <p className="mt-1 text-sm text-muted">
             {live.status === "live"
