@@ -97,7 +97,7 @@ function EvolutionChart({ report }: { report: EvolutionReport }) {
                 },
               },
               xAxis: { type: "category", boundaryGap: false,
-                data: report.recent.map((p, i) => `Luta ${i + 1}`),
+                data: report.recent.map((_, i) => `Luta ${i + 1}`),
                 ...baseAxis(t), splitLine: { show: false } },
               yAxis: { type: "value", min: 0, ...baseAxis(t) },
               series: [{
