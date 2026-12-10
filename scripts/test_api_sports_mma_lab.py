@@ -1,0 +1,82 @@
+import io
+import json
+import unittest
+from contextlib import redirect_stdout, redirect_stderr
+from datetime import date
+from unittest.mock import patch
+
+from api_sports_mma_lab import inspect, main, probe_once, OFFLINE_FIXTURE
+
+
+class ApiSportsMmaLabTests(unittest.TestCase):
+    def setUp(self):
+        self.fixture = json.loads(OFFLINE_FIXTURE.read_text(encoding="utf-8"))
+
+    def test_offline_fixture_has_no_ufc_stats_or_permission_claims(self):
+        report = inspect(self.fixture)
+        self.assertEqual(report["states"], {"FT": 1, "LIVE": 1, "NS": 1, "PF": 1})
+        self.assertEqual(report["in_progress_or_pre_fight_rows"], 2)
+        self.assertFalse(report["live_round_statistics_verified"])
+        self.assertFalse(report["rights_to_publish_verified"])
+        self.assertFalse(report["production_live_enabled"])
+        self.assertFalse(report["cornerlab_id_mapping_verified"])
+        self.assertNotIn("response", report)
+        self.assertNotIn("101", json.dumps(report))
+
+    def test_bad_envelopes_and_vendor_errors_fail_closed(self):
+        for bad in ([], {}, {"response": None}, {"response": [] ,"errors": {"token": "invalid"}}):
+            with self.subTest(bad=bad), self.assertRaises(ValueError):
+                inspect(bad)
+        payload = {"response": [{"id": 1, "status": "FT"}, {"id": 1, "status": "NS"}]}
+        with self.assertRaisesRegex(ValueError, "Duplicate"):
+            inspect(payload)
+        with self.assertRaises(ValueError):
+            inspect({"response": [{"id": i + 1} for i in range(201)]})
+
+    def test_unknown_values_are_not_assumed_to_be_live(self):
+        report = inspect({"response": [
+            {"id": 4, "status": "unrecognized"},
+            {"id": 5, "status": {"long": "Finished"}},
+            {"id": "6", "status": "LIVE"},
+            {"id": 7, "status": "EOR"},
+        ]})
+        self.assertEqual(report["malformed_rows"], 1)
+        self.assertEqual(report["unknown_status_rows"], 2)
+        self.assertEqual(report["states"], {"EOR": 1})
+
+    def test_default_cli_is_offline_and_makes_no_http_calls(self):
+        with patch("api_sports_mma_lab.urllib.request.build_opener", side_effect=AssertionError("network")):
+            with redirect_stdout(io.StringIO()) as stdout:
+                self.assertEqual(main([]), 0)
+        self.assertIn("diagnostic_only", stdout.getvalue())
+
+    def test_probe_is_rejected_without_both_explicit_approvals_or_secret(self):
+        with patch("api_sports_mma_lab.urllib.request.build_opener", side_effect=AssertionError("network")):
+            for acknowledge, approved in ((False, False), (True, False), (False, True)):
+                with self.assertRaises(PermissionError):
+                    probe_once(date(2026, 12, 12), "not-a-real-secret-abc",
+                               acknowledge=acknowledge, approved=approved)
+            with self.assertRaises(ValueError):
+                probe_once(date(2026, 12, 12), "", acknowledge=True, approved=True)
+
+    def test_probe_never_logs_api_key_or_raw_payload_on_failure(self):
+        key = "this-test-key-must-never-appear"
+        with patch("api_sports_mma_lab.urllib.request.build_opener", side_effect=OSError(key)):
+            with redirect_stderr(io.StringIO()) as stderr:
+                with patch.dict("os.environ", {"APISPORTS_MMA_KEY": key}):
+                    self.assertEqual(main([
+                        "--probe-once", "--date", "2026-12-12",
+                        "--acknowledge-provider-terms",
+                        "--authorize-one-private-request",
+                    ]), 1)
+        self.assertNotIn(key, stderr.getvalue())
+        self.assertIn("failed safely", stderr.getvalue())
+
+    def test_invalid_date_blocks_network(self):
+        with patch("api_sports_mma_lab.urllib.request.build_opener", side_effect=AssertionError("network")):
+            with redirect_stderr(io.StringIO()):
+                self.assertEqual(main(["--probe-once", "--date", "2026-13-99"]), 1)
+
+
+if __name__ == "__main__":
+    unittest.main()
