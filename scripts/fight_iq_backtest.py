@@ -11,6 +11,7 @@ import argparse
 import hashlib
 import json
 import math
+import random
 import sqlite3
 from collections import defaultdict
 from datetime import date
@@ -33,6 +34,10 @@ MIN_CAREER_METRICS = 5
 MIN_TRAIN = 100
 MIN_HOLDOUT = 30
 YEARS_REQUIRED = 3
+ELO_INITIAL = 1500.0
+ELO_K = 24.0
+BOOTSTRAP_REPETITIONS = 1000
+BOOTSTRAP_SEED = 20261210
 
 
 def safe_ratio(a: int, b: int) -> float | None:
@@ -48,12 +53,18 @@ class FighterHistory:
     def __init__(self) -> None:
         self.bouts = 0
         self.recent: list[str] = []
+        self.opponent_rating_sum = 0.0
+        self.opponent_rating_count = 0
         self.seconds = 0
         self.totals = {k: 0 for k in ("sig_l", "sig_a", "op_sig_l", "op_sig_a",
                                       "td_l", "op_td_l", "op_td_a", "sub_att")}
 
-    def add(self, result: str, duration: int | None, mine: dict | None, theirs: dict | None) -> None:
+    def add(self, result: str, duration: int | None, mine: dict | None, theirs: dict | None,
+            opponent_rating: float | None = None) -> None:
         self.bouts += 1
+        if opponent_rating is not None:
+            self.opponent_rating_sum += opponent_rating
+            self.opponent_rating_count += 1
         self.recent.insert(0, result)
         self.recent = self.recent[:5]
         if duration is None or mine is None or theirs is None:
@@ -83,6 +94,11 @@ class FighterHistory:
             "sub15": rounded(t["sub_att"] / minutes * 15),
         }
 
+    def historical_opposition_elo(self) -> float | None:
+        if self.opponent_rating_count == 0:
+            return None
+        return self.opponent_rating_sum / self.opponent_rating_count
+
     def recent_rate(self) -> float | None:
         if len(self.recent) != 5 or any(v not in ("win", "loss") for v in self.recent):
             return None
@@ -110,6 +126,62 @@ def score_before(a: FighterHistory, b: FighterHistory) -> float | None:
         total += (ar - br) * RECENT_WEIGHT
         weight_sum += RECENT_WEIGHT
     return round((50 + 20 * total / weight_sum) / 100, 3)
+
+
+def elo_expected(rating_a: float, rating_b: float) -> float:
+    """Standard 400-point Elo logistic expectation, K=24, both constants fixed."""
+    return 1 / (1 + 10 ** ((rating_b - rating_a) / 400))
+
+
+def opposition_adjusted_score(score: float, a: FighterHistory, b: FighterHistory) -> float:
+    """Research-only: small, prespecified shift toward the historically harder opposition.
+
+    Opponent difficulty is defined using their *prior* Elo, never their current record.
+    If one side lacks previous opponents, no adjustment is made.
+    """
+    left, right = a.historical_opposition_elo(), b.historical_opposition_elo()
+    if left is None or right is None:
+        return score
+    return round(max(.3, min(.7, score + .05 * math.tanh((left - right) / 200))), 3)
+
+
+def cluster_bootstrap_brier_delta(
+    samples: list[dict], key_a: str, key_b: str, repetitions: int = BOOTSTRAP_REPETITIONS,
+) -> dict | None:
+    """95% *empirical* interval of paired Brier difference, blocked by calendar date.
+
+    Bootstrap within each year; all bouts on an event date move together.
+    This is uncertainty in historical *performance comparison*, not a confidence
+    interval for a fighter's probability of winning.
+    """
+    if len(samples) < 30 or any(key not in row for row in samples for key in (key_a, key_b)):
+        return None
+    years: dict[int, dict[str, list[dict]]] = defaultdict(lambda: defaultdict(list))
+    for sample in samples:
+        years[sample["year"]][sample["date"]].append(sample)
+    rng = random.Random(BOOTSTRAP_SEED)
+    actual = sum((r[key_a] - r["won"]) ** 2 - (r[key_b] - r["won"]) ** 2 for r in samples) / len(samples)
+    deltas = []
+    for _ in range(repetitions):
+        numerator = count = 0
+        for year in sorted(years):
+            groups = [years[year][key] for key in sorted(years[year])]
+            for _ in range(len(groups)):
+                drawn = groups[rng.randrange(len(groups))]
+                numerator += sum((r[key_a] - r["won"]) ** 2 -
+                                 (r[key_b] - r["won"]) ** 2 for r in drawn)
+                count += len(drawn)
+        deltas.append(numerator / count)
+    deltas.sort()
+    lo = deltas[int(.025 * repetitions)]
+    hi = deltas[min(repetitions - 1, math.ceil(.975 * repetitions) - 1)]
+    return {
+        "delta_brier": round(actual, 6),
+        "ci95": [round(lo, 6), round(hi, 6)],
+        "unit": "paired brier loss difference; lower is better",
+        "method": "year-stratified calendar-date block bootstrap",
+        "replications": repetitions,
+    }
 
 
 def valid_stats(con: sqlite3.Connection) -> dict[str, dict[str, dict]]:
@@ -150,10 +222,14 @@ def candidates_from_db(con: sqlite3.Connection) -> tuple[list[dict], dict]:
     )]
     stats = valid_stats(con)
     state: dict[str, FighterHistory] = defaultdict(FighterHistory)
+    ratings: dict[str, float] = defaultdict(lambda: ELO_INITIAL)
     observations: list[dict] = []
     reasons: dict[str, int] = defaultdict(int)
     for day in sorted({r["date"] for r in rows}):
         day_bouts = [r for r in rows if r["date"] == day]
+        # Freeze all prefight Elo values for the whole date, including repeated fighters.
+        prefight_ratings = dict(ratings)
+        rating_before = lambda fid: prefight_ratings.get(fid, ELO_INITIAL)
         # All predictions at the same date see the exact SAME earlier history.
         for bout in day_bouts:
             if bout["outcome"] != "win" or bout["winner_id"] not in (bout["a_id"], bout["b_id"]):
@@ -166,8 +242,11 @@ def candidates_from_db(con: sqlite3.Connection) -> tuple[list[dict], dict]:
                 continue
             observations.append({
                 "date": day, "year": int(day[:4]), "score": result,
+                "elo": elo_expected(rating_before(a), rating_before(b)),
+                "opposition": opposition_adjusted_score(result, state[a], state[b]),
                 "won": int(bout["winner_id"] == a), "bout": bout["id"],
             })
+        elo_deltas: dict[str, float] = defaultdict(float)
         for bout in day_bouts:
             winner, outcome = bout["winner_id"], bout["outcome"]
             duration = bout["duration_s"]
@@ -177,6 +256,17 @@ def candidates_from_db(con: sqlite3.Connection) -> tuple[list[dict], dict]:
                       and bout["end_round"] is not None
                       and all(len(v) == bout["end_round"] for v in raw_bout_rounds(con, bout["id"]).values()))
             a, b = bout["a_id"], bout["b_id"]
+            if outcome == "win" and winner in (a, b):
+                expected = elo_expected(rating_before(a), rating_before(b))
+                delta = ELO_K * ((1.0 if winner == a else 0.0) - expected)
+                elo_deltas[a] += delta
+                elo_deltas[b] -= delta
+            elif outcome == "draw":
+                expected = elo_expected(rating_before(a), rating_before(b))
+                delta = ELO_K * (.5 - expected)
+                elo_deltas[a] += delta
+                elo_deltas[b] -= delta
+
             def result_for(fid: str) -> str:
                 if outcome != "win":
                     return outcome
@@ -185,9 +275,13 @@ def candidates_from_db(con: sqlite3.Connection) -> tuple[list[dict], dict]:
                 return "win" if winner == fid else "loss"
 
             state[a].add(result_for(a), duration if usable else None,
-                         sides[a] if usable else None, sides[b] if usable else None)
+                         sides[a] if usable else None, sides[b] if usable else None,
+                         rating_before(b)) 
             state[b].add(result_for(b), duration if usable else None,
-                         sides[b] if usable else None, sides[a] if usable else None)
+                         sides[b] if usable else None, sides[a] if usable else None,
+                         rating_before(a))
+        for fighter_id, delta in elo_deltas.items():
+            ratings[fighter_id] = rating_before(fighter_id) + delta
     return observations, {"historical_bouts": len(rows), "excluded": dict(sorted(reasons.items()))}
 
 
