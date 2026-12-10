@@ -511,3 +511,15 @@ body {
 }
 [data-motion="reduced"] .corner-photo { transition: none !important; }
 [data-motion="reduced"] .corner-photo:hover { transform: none !important; }
+
+/* Mobile performance: subtle ambience stays static, not constantly repainted.
+   Desktop keeps the existing restrained effect. */
+@media (max-width: 47.999rem) {
+  body { background-attachment: scroll; }
+  .corner-hero::before { animation: none; opacity: .52; }
+  .corner-pulse { animation: none; box-shadow: none; opacity: 1; }
+}
+/* Stable touch feedback, no hover lift on devices that cannot hover. */
+@media (hover: none) {
+  .corner-action:hover { transform: none; box-shadow: none; }
+}
