@@ -12,6 +12,7 @@ import { OppositionContext } from "@/components/fighter/OppositionContext";
 import { RoundBreakdown } from "@/components/fighter/RoundBreakdown";
 import { FighterEvolutionStudio } from "@/components/fighter/FighterEvolutionStudio";
 import { InfoTip } from "@/components/ui/InfoTip";
+import { Icon } from "@/components/ui/Icon";
 import { EmptyState, FormStrip, KindTag, PageSkeleton, SectionHeader } from "@/components/ui/primitives";
 
 export function FighterPage() {
@@ -73,7 +74,7 @@ function Profile({ f }: { f: FighterProfile }) {
   return (
     <article>
       <header className="corner-hero relative overflow-hidden border-b border-line-soft">
-        <div className="container-page relative pb-10 pt-12">
+        <div className="container-page relative pb-9 pt-10 sm:pt-12">
           <nav aria-label="Trilha" className="mb-6 flex min-w-0 items-center gap-2 text-sm text-faint">
             <Link to="/lutadores" className="shrink-0 hover:text-text">
               Lutadores
@@ -99,7 +100,7 @@ function Profile({ f }: { f: FighterProfile }) {
             </div>
           </div>
 
-          <dl className="mt-10 grid grid-cols-2 gap-x-8 gap-y-5 sm:grid-cols-3 lg:grid-cols-6">
+          <dl className="mt-9 grid grid-cols-2 gap-2.5 sm:grid-cols-3 lg:grid-cols-6">
             {[
               ["Categoria", weightClass(f.weight_class)],
               ["Idade", age == null ? "—" : `${age} anos`],
@@ -108,9 +109,9 @@ function Profile({ f }: { f: FighterProfile }) {
               ["Base", stance(f.stance)],
               ["Lutas no UFC", String(f.derived.ufc_fights)],
             ].map(([k, v]) => (
-              <div key={k}>
+              <div key={k} className="corner-interactive-surface min-w-0 rounded-xl border border-line-soft bg-bg/30 px-3 py-3 sm:px-4">
                 <dt className="text-xs text-faint">{k}</dt>
-                <dd className="mt-1 text-md font-medium num">{v}</dd>
+                <dd className="mt-1 break-words text-md font-bold num">{v}</dd>
               </div>
             ))}
           </dl>
@@ -129,7 +130,7 @@ function Profile({ f }: { f: FighterProfile }) {
                     ? `/eventos/${next.event_id}`
                     : "/eventos"
               }
-              className="press group mt-8 flex flex-wrap items-center justify-between gap-4 rounded-md border border-line px-5 py-4 hover:border-faint hover:bg-hover"
+              className="corner-interactive-surface corner-link-arrow group mt-8 flex flex-wrap items-center justify-between gap-4 rounded-2xl border border-accent/30 bg-accent/5 px-5 py-4 hover:bg-accent/10"
             >
               <span>
                 <span className="block text-xs font-medium text-accent">Próxima luta</span>
@@ -141,18 +142,19 @@ function Profile({ f }: { f: FighterProfile }) {
                   {next.date && <span className="num">, {fmt.date(next.date)}</span>}
                 </span>
               </span>
-              <span className="text-sm font-medium text-muted group-hover:text-text">
+              <span className="inline-flex items-center gap-2 text-sm font-bold text-text">
                 {next.opponent_id ? "Ver análise do confronto" : "Ver card do evento"}
+                <span className="corner-link-arrow-icon text-accent"><Icon name="chevronRight" size={18} /></span>
               </span>
             </Link>
           )}
         </div>
-        <nav aria-label="Seções do perfil" className="container-page -mb-px flex gap-2 overflow-x-auto overscroll-x-contain pb-px sm:gap-4">
+        <nav aria-label="Seções do perfil" className="container-page no-scrollbar -mb-px flex gap-2 overflow-x-auto overscroll-x-contain pb-2 pt-1 sm:gap-3">
           {SECTIONS.map((s) => (
             <a
               key={s.id}
               href={`#${s.id}`}
-              className="inline-flex min-h-11 shrink-0 items-center whitespace-nowrap rounded-t-sm border-b-2 border-transparent px-3 text-sm text-muted transition-colors hover:border-line hover:text-text focus-visible:outline-2 focus-visible:outline-offset-[-2px] focus-visible:outline-text sm:px-2"
+              className="press inline-flex min-h-11 shrink-0 items-center whitespace-nowrap rounded-xl border border-line-soft bg-bg/30 px-4 text-sm font-semibold text-muted transition-colors hover:border-accent/50 hover:bg-accent/10 hover:text-text focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-text"
             >
               {s.label}
             </a>
@@ -160,7 +162,7 @@ function Profile({ f }: { f: FighterProfile }) {
         </nav>
       </header>
 
-      <div className="container-page grid gap-20 pt-14">
+      <div className="container-page grid gap-16 pt-12 sm:gap-20">
         <CareerStats f={f} />
         <FighterEvolutionStudio fighter={f} />
         <RoundBreakdown fights={completed} />
