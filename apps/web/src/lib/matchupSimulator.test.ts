@@ -90,7 +90,7 @@ describe("Fight IQ 2.0 transparency and verified recency", () => {
     const b = { ...mk("bbbbbbbbbbbbbbbb"), fights: datedFights(["win", "win", "win", "loss", "loss"]) };
     expect(recentFormRate(a)).toBeNull();
     expect(simulateMatchup(a, b)?.recentIncluded).toBe(false);
-    const scheduled = { ...b, fights: [...b.fights, { ...b.fights[0], fight_id: "ffffffffffffffff", outcome: "upcoming" as const }] };
+    const scheduled = { ...b, fights: [...b.fights, { ...b.fights[0]!, fight_id: "ffffffffffffffff", outcome: "upcoming" as const }] };
     expect(recentFormRate(scheduled)?.wins).toBe(3);
     const duplicated = { ...b, fights: b.fights.map((fight) => ({ ...fight, fight_id: "1111111111111111" })) };
     expect(recentFormRate(duplicated)).toBeNull();
