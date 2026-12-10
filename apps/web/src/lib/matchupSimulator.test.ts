@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 import type { FighterProfile } from "@/data/schema";
-import { simulateMatchup } from "./matchupSimulator";
+import { recentFormRate, simulateMatchup } from "./matchupSimulator";
+import type { FightLine } from "@/data/schema";
 
 const mk = (id: string, fights = 10, value = 1): FighterProfile => ({
   id,
@@ -44,5 +45,71 @@ describe("experimental simulator", () => {
     sparse.career.takedowns_per_15 = null;
     sparse.career.takedown_defense = null;
     expect(simulateMatchup(a, sparse)).toBeNull();
+  });
+});
+
+const datedFights = (results: ("win" | "loss" | "draw" | "nc" | "upcoming")[]): FightLine[] =>
+  results.map((outcome, index) => ({
+    fight_id: (index + 1).toString(16).padStart(16, "0"),
+    date: `2026-0${index + 1}-10`,
+    outcome,
+  } as FightLine));
+
+describe("Fight IQ 2.0 transparency and verified recency", () => {
+  it("explains each career contribution and correctly prefers lower absorbed strikes", () => {
+    const a = mk("aaaaaaaaaaaaaaaa");
+    const b = mk("bbbbbbbbbbbbbbbb");
+    b.career.sig_strikes_absorbed_per_min = 6;
+    const result = simulateMatchup(a, b)!;
+    const absorbed = result.signals.find((signal) => signal.key === "absorbed")!;
+    expect(absorbed.leader).toBe("a");
+    expect(absorbed.impact).toBeGreaterThan(0);
+    expect(absorbed.aValue).not.toBe(absorbed.bValue);
+    expect(result.recentIncluded).toBe(false);
+    expect(result.signals).toHaveLength(7);
+    expect(result.a).toBeGreaterThan(50);
+  });
+
+  it("adds the recent form only when both latest 5 dated bouts are decisive", () => {
+    const a = { ...mk("aaaaaaaaaaaaaaaa"), fights: datedFights(["win", "win", "win", "win", "loss"]) };
+    const b = { ...mk("bbbbbbbbbbbbbbbb"), fights: datedFights(["loss", "loss", "loss", "loss", "win"]) };
+    const ab = simulateMatchup(a, b)!;
+    const ba = simulateMatchup(b, a)!;
+    expect(recentFormRate(a)).toEqual({ wins: 4, total: 5, rate: .8 });
+    expect(ab.recentIncluded).toBe(true);
+    expect(ab.signals.find((s) => s.key === "recent")).toMatchObject({
+      aValue: "4/5", bValue: "1/5", leader: "a", kind: "recent", weight: .65,
+    });
+    expect(ab.a).toBeGreaterThan(50);
+    expect(ab.a).toBe(ba.b);
+    expect(ab.a + ab.b).toBe(100);
+  });
+
+  it("does not smuggle in unknown, upcoming, duplicate or undated fights", () => {
+    const a = { ...mk("aaaaaaaaaaaaaaaa"), fights: datedFights(["win", "win", "loss", "draw", "loss"]) };
+    const b = { ...mk("bbbbbbbbbbbbbbbb"), fights: datedFights(["win", "win", "win", "loss", "loss"]) };
+    expect(recentFormRate(a)).toBeNull();
+    expect(simulateMatchup(a, b)?.recentIncluded).toBe(false);
+    const scheduled = { ...b, fights: [...b.fights, { ...b.fights[0], fight_id: "ffffffffffffffff", outcome: "upcoming" as const }] };
+    expect(recentFormRate(scheduled)?.wins).toBe(3);
+    const duplicated = { ...b, fights: b.fights.map((fight) => ({ ...fight, fight_id: "1111111111111111" })) };
+    expect(recentFormRate(duplicated)).toBeNull();
+    const undated = { ...b, fights: b.fights.map((fight) => ({ ...fight, date: null })) };
+    expect(recentFormRate(undated)).toBeNull();
+  });
+
+  it("keeps the score independent from order and leaves null metrics missing", () => {
+    const a = mk("aaaaaaaaaaaaaaaa", 10, 1.3);
+    const b = mk("bbbbbbbbbbbbbbbb", 10, .9);
+    const ab = simulateMatchup(a, b)!;
+    const ba = simulateMatchup(b, a)!;
+    expect(ab.signals).toHaveLength(7);
+    expect(ab.a).toBe(ba.b);
+    expect(ab.a + ab.b).toBe(100);
+    expect(ab.a).toBeLessThanOrEqual(70);
+    b.career.submissions_per_15 = null;
+    const lessData = simulateMatchup(a, b)!;
+    expect(lessData.signals.some((signal) => signal.key === "submissions")).toBe(false);
+    expect(lessData.metrics).toHaveLength(6);
   });
 });
