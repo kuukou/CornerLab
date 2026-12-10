@@ -74,7 +74,7 @@ export function FightersPage() {
 
       <div className="sticky top-15 z-20 -mx-5 mt-10 border-b border-line bg-bg/90 px-5 pb-3 pt-3 backdrop-blur-md md:-mx-8 md:px-8">
         <div className="flex flex-wrap items-center gap-3">
-          <label className="flex h-10 min-w-[16rem] flex-1 items-center gap-2 rounded-sm border border-line bg-surface px-3 transition-colors focus-within:border-text sm:max-w-sm">
+          <label className="flex h-11 w-full min-w-0 flex-1 items-center gap-2 rounded-sm border border-line bg-surface px-3 transition-colors focus-within:border-text sm:min-w-[16rem] sm:max-w-sm">
             <Icon name="search" size={16} className="text-faint" />
             <span className="sr-only">Buscar por nome</span>
             <input
@@ -83,10 +83,10 @@ export function FightersPage() {
               maxLength={60}
               onChange={(e) => update("q", e.target.value)}
               placeholder="Buscar por nome ou apelido"
-              className="h-full flex-1 bg-transparent text-sm outline-none placeholder:text-faint"
+              className="h-full min-w-0 flex-1 bg-transparent text-sm outline-none placeholder:text-faint"
             />
           </label>
-          <div className="ml-auto">
+          <div className="ml-auto max-w-full overflow-x-auto overscroll-x-contain">
             <Segmented
               label="Ordenar por"
               value={sort}
