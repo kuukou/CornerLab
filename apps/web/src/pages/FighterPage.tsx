@@ -176,6 +176,7 @@ function Profile({ f }: { f: FighterProfile }) {
                 role="tab"
                 aria-selected={view === section.key}
                 aria-controls="profile-tab-panel"
+                aria-label={section.label}
                 tabIndex={view === section.key ? 0 : -1}
                 onClick={() => selectView(section.key)}
                 onKeyDown={(event) => {
