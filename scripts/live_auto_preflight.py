@@ -1,9 +1,9 @@
 #!/usr/bin/env python3
 """Scheduled non-publishing MMA live preflight.
 
-Checks CornerLab's own public calendar; runs a single ESPN diagnostic request
-only on event days, never fetches ESPN data continuously or republishes it.
-The probe cannot activate the production live feed.
+Checks only CornerLab's own public calendar and a locally versioned rights/
+capability matrix. Never calls an undocumented ESPN endpoint or a third-party
+feed; the check cannot activate public live data.
 """
 from __future__ import annotations
 
@@ -11,10 +11,10 @@ import json
 import sys
 import urllib.error
 import urllib.request
-from datetime import date, datetime, timedelta, timezone
+from datetime import date, datetime, timezone
 from typing import Any
 
-from probe_espn import inspect_scoreboard, fetch_once
+from live_source_policy import load_catalog, policy_summary
 
 CALENDAR = "https://cornerlab-9op.pages.dev/data/events.json"
 MAX_BYTES = 1_000_000
@@ -53,7 +53,7 @@ def public_calendar() -> Any:
         return json.loads(raw)
 
 
-def report(now: datetime, events: Any, sample: Any | None) -> str:
+def report(now: datetime, events: Any) -> str:
     matches = event_window(events, now.date())
     lines = [
         "## CornerLab Live — automatic source readiness check",
@@ -63,51 +63,43 @@ def report(now: datetime, events: Any, sample: Any | None) -> str:
         f"CornerLab announced events near today (UTC ±1 day): **{len(matches)}**.",
         "",
     ]
+    policy = policy_summary(load_catalog())
+    lines += [
+        f"Provider candidates reviewed: **{policy['candidates']}**.",
+        f"Live providers authorized for publication: **{len(policy['approved_for_live_publication'])}**.",
+        "",
+        "No ESPN or third-party source was queried by this job.",
+    ]
     if not matches:
         lines += [
-            "No event in today's guarded calendar window. Source request skipped.",
+            "No event in today's guarded calendar window. No external source probe.",
             "",
-            "Live remains disabled. This check never modifies the website.",
+            "Live remains disabled; this check never modifies the website.",
         ]
-        return "\n".join(lines) + "\n"
-    for event in matches:
-        lines.append("- " + event["date"] + " — " + event["name"])
+    else:
+        for event in matches:
+            lines.append("- " + event["date"] + " — " + event["name"])
+        lines += [
+            "",
+            "Upcoming event detected. Checking only source eligibility; no approved live feed.",
+            "Live stays disabled until explicit access rights, telemetry and identity mapping are verified.",
+        ]
     lines += [
         "",
-        "One ESPN API capability probe only; no content stored, resold or deployed.",
-        "",
+        "**Production feed state: disabled until an authorized/verified provider is provisioned.**",
     ]
-    if sample is None:
-        lines.append("Source unavailable; manual investigation needed. Live remains disabled.")
-    else:
-        result = inspect_scoreboard(sample)
-        lines += [
-            f"ESPN events observed: **{result['events']}**.",
-            f"ESPN fights marked in progress: **{result['bout_states'].get('in', 0)}**.",
-            f"Fights with a clock field: **{result['bouts_with_live_clock_field']}**.",
-            f"Fights with statistics: **{result['bouts_with_competitor_statistics']}**.",
-            "",
-            "**Not proof of live freshness or legal permission to publish these observations.**",
-        ]
-    lines += ["", "**Production feed state: disabled until authorized/verified provider is provisioned.**"]
     return "\n".join(lines) + "\n"
-
 
 def main() -> int:
     now = datetime.now(timezone.utc)
     try:
         events = public_calendar()
-        relevant = event_window(events, now.date())
     except (ValueError, TypeError, json.JSONDecodeError, urllib.error.URLError) as exc:
         print("Calendar readiness unavailable: " + type(exc).__name__ + ": " + str(exc)[:120], file=sys.stderr)
         return 1
-    sample = None
-    if relevant:
-        try:
-            sample = fetch_once()
-        except (ValueError, TypeError, json.JSONDecodeError, urllib.error.URLError) as exc:
-            print("Source diagnostic unavailable (nonfatal): " + type(exc).__name__, file=sys.stderr)
-    print(report(now, events, sample))
+    # No undocumented provider requests; presence of an event does not waive
+    # access/republishing rights. The policy loader fails closed.
+    print(report(now, events))
     return 0
 
 

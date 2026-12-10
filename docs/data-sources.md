@@ -112,3 +112,10 @@ Ainda não integrados. Os rankings ficam no UFC.com, que exige avaliação de te
 - O UFCStats lista o **vencedor primeiro** em eventos concluídos; o corner oficial não é exposto de forma confiável. Por isso o contrato usa lados `a`/`b`, nunca vermelho/azul oficiais.
 - O histórico por lutador cobre lutas no UFC (e algumas organizações incorporadas). O cartel profissional inclui outras organizações.
 - Estreantes aparecem com médias `0.00` na fonte; o pipeline converte para `null`.
+
+
+## CornerLab Live 2.0 — relatório de provedores (10/12/2026)
+
+A avaliação comparativa atualizada de ESPN (não aprovada para sondagem automatizada), TheSportsDB (v1 gratuita sem granularidade UFC live demonstrada), API-Sports MMA (100 chamadas/dia no plano gratuito; não sustenta polling de 15 s), SportsAPI (trial), e Sportradar (cobertura UFC live/round documentada; requer acesso/licença) está em [live-provider-audit.md](live-provider-audit.md).
+
+**Decisão:** manter Live desativado até existência de direitos de distribuição, credenciais de backend e latência/estatísticas realmente verificadas em evento. A disponibilidade de um endpoint na internet não equivale a autorização de coleta, republicação nem garantia de cobertura.
