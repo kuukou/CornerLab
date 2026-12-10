@@ -57,8 +57,18 @@ def inspect(payload: Any) -> dict[str, Any]:
         raise ProviderDiagnosticError("oversized_record_count")
     errors = payload.get("errors")
     if errors not in ({}, [], None):
-        # Error content may include identifiers or account data; never print it.
-        # The category is enough to distinguish a vendor-side rejection.
+        # Never log provider-controlled text or metadata. Recognize ONLY exact
+        # known error-field names; arbitrary keys/values could contain secrets.
+        if isinstance(errors, dict) and len(errors) == 1:
+            category = next(iter(errors))
+            if category == "token":
+                raise ProviderDiagnosticError("provider_rejected_api_key")
+            if category == "requests":
+                raise ProviderDiagnosticError("provider_rejected_request_quota")
+            if category == "parameters":
+                raise ProviderDiagnosticError("provider_rejected_parameters")
+            if category == "plan":
+                raise ProviderDiagnosticError("provider_rejected_plan")
         raise ProviderDiagnosticError("provider_reported_errors")
     statuses: Counter[str] = Counter()
     valid_ids: set[int] = set()
