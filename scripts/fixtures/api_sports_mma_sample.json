@@ -1,0 +1,13 @@
+{
+  "get": "fights",
+  "parameters": {"date": "2026-12-12", "timezone": "UTC"},
+  "errors": [],
+  "results": 4,
+  "response": [
+    {"id": 101, "status": {"short": "NS"}},
+    {"id": 102, "status": {"short": "PF"}},
+    {"id": 103, "status": {"short": "LIVE"}},
+    {"id": 104, "status": {"short": "FT"}}
+  ],
+  "_notice": "100% synthetic and anonymized. NOT from the provider or an actual UFC event."
+}
