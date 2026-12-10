@@ -67,15 +67,14 @@ jobs:
               "",
               f"**Estado:** {r['status']} · **Observações elegíveis:** {r['source']['eligible_predictions']}",
               "",
-              "| Ano | N | IQ antigo | 50% | Elo | IQ calibrado | Por indicadores | Indicadores + Elo |",
+              "| Ano | N | IQ antigo | Índice simétrico | Elo | IQ calibrado | Por indicadores |",
               "| --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: |",
           ]
           for f in r["folds"]:
               fmt = lambda obj: "insuficiente" if obj is None else str(obj["brier"])
               rows.append(f"| {f['year']} | {f['test_n']} | {fmt(f['raw'])} | "
-                          f"{fmt(f['baseline_50pct'])} | {fmt(f['elo_400_k24'])} | "
-                          f"{fmt(f['platt'])} | {fmt(f['learned_stats'])} | "
-                          f"{fmt(f['learned_with_elo'])} |")
+                          f"{fmt(f['symmetric'])} | {fmt(f['elo_400_k24'])} | "
+                          f"{fmt(f['platt'])} | {fmt(f['learned_stats'])} |")
           rows += ["", "### Incerteza na comparação (Brier, 95% bootstrap por data do evento)"]
           intervals = r.get("confidence_intervals") or {}
           for key, label in [
@@ -83,6 +82,8 @@ jobs:
               ("platt_minus_elo", "IQ calibrado − Elo"),
               ("opposition_minus_elo", "IQ + oposição − Elo"),
               ("raw_minus_50pct", "Fight IQ − 50%"),
+              ("symmetric_minus_raw", "Índice simétrico − IQ original"),
+              ("symmetric_minus_platt", "Índice simétrico − Platt"),
               ("learned_stats_minus_platt", "Modelo por indicadores − IQ calibrado"),
               ("learned_stats_minus_elo", "Modelo por indicadores − Elo"),
               ("learned_with_elo_minus_platt", "Modelo com Elo − IQ calibrado"),
@@ -98,11 +99,15 @@ jobs:
                    "| Modelo | Entre 40–60% | Entre 45–55% | Desvio-padrão |",
                    "| --- | ---: | ---: | ---: |"]
           for key, label in [("raw", "Índice atual"), ("platt", "Platt"),
-                             ("learned_stats", "Indicadores"), ("learned_with_elo", "Indicadores + Elo")]:
+                             ("symmetric", "Índice simétrico"), ("learned_stats", "Indicadores"),
+                             ("learned_with_elo", "Indicadores + Elo")]:
               info = spread.get(key)
               if info:
                   rows.append(f"| {label} | {info['share_40_to_60']:.1%} | "
                               f"{info['share_45_to_55']:.1%} | {info['stddev']:.4f} |")
+          symmetric = r.get("symmetric_candidate_gate", {})
+          rows += ["", f"**Escala simétrica:** {symmetric.get('passes_research_gate', False)} "
+                   "(ganho em cada ano + IC95% abaixo de zero)."]
           gate = r.get("candidate_gate", {})
           rows += ["", f"**Validação candidata:** {gate.get('passes_research_gate', False)} "
                    "(só passa com vantagem em cada ano e IC95% abaixo de zero)."]
