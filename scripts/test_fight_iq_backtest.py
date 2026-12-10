@@ -195,7 +195,8 @@ class TemporalBacktestTest(unittest.TestCase):
             {"year": year, "date": f"{year}-03-{idx//3+1:02d}",
              "score": .56 if idx % 2 else .44,
              "opposition": .55 if idx % 2 else .45,
-             "elo": .60 if idx % 2 else .40, "won": idx % 2}
+             "elo": .60 if idx % 2 else .40, "won": idx % 2,
+             "features": [(.65 if idx % 2 else -.65), *([0.] * 7)]}
             for year in range(2019, 2026) for idx in range(60)
         ]
         report = evaluate(samples, 2025)
