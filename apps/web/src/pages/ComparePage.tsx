@@ -273,8 +273,9 @@ function Probabilities() {
       <SectionHeader id="probabilidades" title="Probabilidades" />
       <div className="rounded-md border border-line px-6 py-6 text-sm text-muted measure">
         <p>
-          Ainda não exibimos probabilidade de vitória. O modelo só será publicado depois de validação temporal,
-          backtesting e calibração contra modelos de referência. Até lá, esta página mostra apenas dados descritivos.
+          O botão acima calcula um índice experimental de vantagem estatística sob demanda. Seus percentuais somam 100%,
+          mas ainda não representam probabilidade científica de vitória. Um modelo probabilístico só será publicado depois de validação temporal,
+          backtesting e calibração contra modelos de referência.
         </p>
         <Link to="/metodologia#probabilidades" className="mt-3 inline-block font-medium text-text underline underline-offset-4">
           Ver critérios de publicação do modelo
