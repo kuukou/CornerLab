@@ -5,12 +5,12 @@ import type { FightLine, FighterProfile } from "@/data/schema";
 import { useData } from "@/data/useData";
 import { ageFrom, fmt, method, outcomeLabel, stance, weightClass } from "@/lib/format";
 import { METRICS } from "@/lib/metrics";
-import { EChart, baseAxis, baseTooltip } from "@/components/charts/EChart";
 import { FighterLink } from "@/components/fighter/FighterLink";
 import { FighterPhoto } from "@/components/fighter/FighterPhoto";
 import { WatchButton } from "@/components/fighter/WatchButton";
 import { OppositionContext } from "@/components/fighter/OppositionContext";
 import { RoundBreakdown } from "@/components/fighter/RoundBreakdown";
+import { FighterEvolutionStudio } from "@/components/fighter/FighterEvolutionStudio";
 import { InfoTip } from "@/components/ui/InfoTip";
 import { EmptyState, FormStrip, KindTag, PageSkeleton, SectionHeader } from "@/components/ui/primitives";
 
@@ -153,7 +153,7 @@ function Profile({ f }: { f: FighterProfile }) {
 
       <div className="container-page grid gap-20 pt-14">
         <CareerStats f={f} />
-        <Evolution fights={completed} />
+        <FighterEvolutionStudio fighter={f} />
         <RoundBreakdown fights={completed} />
         <Outcomes fights={completed} />
         <OppositionContext f={f} />
@@ -214,80 +214,6 @@ function CareerStats({ f }: { f: FighterProfile }) {
           </div>
         ))}
       </div>
-    </section>
-  );
-}
-
-function Evolution({ fights }: { fights: FightLine[] }) {
-  const data = [...fights]
-    .filter((x) => x.sig_strikes != null && x.sig_strikes_against != null)
-    .sort((a, b) => (a.date ?? "").localeCompare(b.date ?? ""));
-  return (
-    <section id="evolucao" className="scroll-mt-24">
-      <SectionHeader
-        title="Golpes significativos por luta"
-        description="Conectados e recebidos em cada luta, em ordem cronológica. Lutas curtas naturalmente têm números menores."
-      />
-      {data.length < 2 ? (
-        <EmptyState title="Poucas lutas para mostrar evolução">É preciso ao menos duas lutas com estatísticas.</EmptyState>
-      ) : (
-        <EChart
-          label="Gráfico de golpes significativos conectados e recebidos por luta"
-          height={300}
-          deps={[data]}
-          build={(t) => ({
-            grid: { left: 36, right: 12, top: 36, bottom: 28 },
-            tooltip: {
-              ...baseTooltip(t),
-              formatter: (params: unknown) => {
-                const ps = params as { dataIndex: number }[];
-                const fl = data[ps[0]?.dataIndex ?? 0]!;
-                const esc = (s: string) => s.replace(/[&<>"']/g, (c) => `&#${c.charCodeAt(0)};`);
-                return `<b>${esc(fl.opponent_name)}</b><br/>${esc(fmt.date(fl.date))}, ${esc(
-                  outcomeLabel[fl.outcome].toLowerCase(),
-                )}<br/>Conectados: ${fl.sig_strikes}<br/>Recebidos: ${fl.sig_strikes_against}`;
-              },
-            },
-            legend: {
-              top: 0,
-              left: 0,
-              icon: "roundRect",
-              itemWidth: 10,
-              itemHeight: 3,
-              textStyle: { color: t.muted, fontFamily: t.font, fontSize: 12 },
-            },
-            xAxis: {
-              type: "category",
-              data: data.map((x) => (x.date ?? "").slice(0, 4)),
-              ...baseAxis(t),
-              splitLine: { show: false },
-            },
-            yAxis: { type: "value", ...baseAxis(t) },
-            series: [
-              {
-                name: "Conectados",
-                type: "line",
-                data: data.map((x) => x.sig_strikes),
-                symbol: "circle",
-                symbolSize: 6,
-                lineStyle: { width: 2, color: t.text },
-                itemStyle: { color: t.text },
-                emphasis: { focus: "series" },
-              },
-              {
-                name: "Recebidos",
-                type: "line",
-                data: data.map((x) => x.sig_strikes_against),
-                symbol: "circle",
-                symbolSize: 6,
-                lineStyle: { width: 1.5, color: t.faint, type: "dashed" },
-                itemStyle: { color: t.faint },
-                emphasis: { focus: "series" },
-              },
-            ],
-          })}
-        />
-      )}
     </section>
   );
 }
