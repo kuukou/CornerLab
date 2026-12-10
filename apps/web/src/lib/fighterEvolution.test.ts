@@ -63,7 +63,7 @@ describe("Fighter evolution — verifiable historical trends", () => {
 
   it("does not silently convert missing measurements into zero", () => {
     const p = testProfile("Atleta A", Array.from({ length: 10 }, (_, i) =>
-      testFight(i + 1, { takedowns: i >= 7 ? null : 0, sig_strikes: i < 3 ? null : 20 })));
+      testFight(i + 1, { takedowns: i >= 8 ? null : 0, sig_strikes: i < 3 ? null : 20 })));
     const r = fighterEvolution(p);
     expect(r.trends.some((t) => t.metric === "takedowns")).toBe(true);
     expect(r.trends.find((t) => t.metric === "takedowns")?.latestMean).toBe(0);
