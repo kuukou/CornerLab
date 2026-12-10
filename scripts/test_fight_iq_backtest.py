@@ -8,8 +8,9 @@ import sqlite3
 import unittest
 
 from fight_iq_backtest import (
-    FighterHistory, candidates_from_db, evaluate, fit_platt,
-    metric_summary, score_before,
+    FighterHistory, candidates_from_db, cluster_bootstrap_brier_delta,
+    elo_expected, evaluate, fit_platt, metric_summary,
+    opposition_adjusted_score, score_before,
 )
 
 
@@ -124,6 +125,82 @@ class TemporalBacktestTest(unittest.TestCase):
         self.assertEqual(report["status"], "insufficient_data")
         self.assertIsNone(report["pooled"]["platt"])
         self.assertFalse(report["beats_50pct_brier"])
+
+    def test_elo_starts_neutral_and_updates_only_after_an_event_day(self):
+        con = fixture_db()
+        try:
+            for i in range(1, 6):
+                bout(con, i, f"2022-01-{i:02d}")
+            bout(con, 6, "2023-02-15")
+            bout(con, 7, "2023-02-15")
+            obs, _ = candidates_from_db(con)
+            self.assertEqual(len(obs), 2)
+            self.assertAlmostEqual(elo_expected(1500, 1500), .5)
+            self.assertGreater(obs[0]["elo"], .5)
+            # No within-day Elo update can affect another bout.
+            self.assertEqual(obs[0]["elo"], obs[1]["elo"])
+            self.assertEqual(obs[0]["opposition"], obs[1]["opposition"])
+            self.assertEqual(obs[0]["won"], obs[1]["won"])
+        finally:
+            con.close()
+
+    def test_elo_never_uses_winner_side_as_a_prediction_feature(self):
+        con = fixture_db()
+        try:
+            for i in range(1, 6):
+                bout(con, i, f"2022-01-{i:02d}")
+            bout(con, 6, "2023-01-10", winner="bbbbbbbbbbbbbbbb")
+            obs, _ = candidates_from_db(con)
+            self.assertEqual(len(obs), 1)
+            # Database's a_id is ALWAYS the victor; target is instead
+            # the lexicographically earlier athlete.
+            self.assertEqual(obs[0]["won"], 0)
+            self.assertGreater(obs[0]["elo"], .5)
+        finally:
+            con.close()
+
+    def test_opposition_uses_opponents_pre_fight_elo_not_future_achievements(self):
+        a, b = FighterHistory(), FighterHistory()
+        a.add("win", None, None, None, opponent_rating=1650)
+        a.add("loss", None, None, None, opponent_rating=1550)
+        b.add("win", None, None, None, opponent_rating=1450)
+        self.assertEqual(a.historical_opposition_elo(), 1600)
+        self.assertEqual(b.historical_opposition_elo(), 1450)
+        self.assertGreater(opposition_adjusted_score(.5, a, b), .5)
+        self.assertEqual(opposition_adjusted_score(.5, a, FighterHistory()), .5)
+        self.assertLessEqual(opposition_adjusted_score(.69, a, b), .7)
+
+    def test_bootstrap_is_deterministic_and_blocked_by_date(self):
+        samples = []
+        for year in (2023, 2024, 2025):
+            for i in range(40):
+                samples.append({
+                    "year": year, "date": f"{year}-01-{i//2+1:02d}",
+                    "won": i % 2, "raw": .55 if i % 2 else .45,
+                    "elo": .52 if i % 2 else .48,
+                })
+        first = cluster_bootstrap_brier_delta(samples, "raw", "elo", 100)
+        self.assertEqual(first, cluster_bootstrap_brier_delta(samples, "raw", "elo", 100))
+        self.assertEqual(first["replications"], 100)
+        self.assertLess(first["ci95"][1], 0)
+        self.assertIsNone(cluster_bootstrap_brier_delta(samples[:5], "raw", "elo"))
+
+    def test_elo_and_opposition_baselines_share_exact_holdout_cohort(self):
+        samples = [
+            {"year": year, "date": f"{year}-03-{idx//3+1:02d}",
+             "score": .56 if idx % 2 else .44,
+             "opposition": .55 if idx % 2 else .45,
+             "elo": .60 if idx % 2 else .40, "won": idx % 2}
+            for year in range(2019, 2026) for idx in range(60)
+        ]
+        report = evaluate(samples, 2025)
+        self.assertEqual(report["status"], "evaluated")
+        for name in ("raw", "baseline_50pct", "elo_400_k24",
+                     "opposition_adjusted", "platt"):
+            self.assertEqual(report["pooled"][name]["n"], 180)
+        self.assertEqual(report["confidence_intervals"]["raw_minus_elo"]["replications"], 1000)
+        self.assertGreater(report["confidence_intervals"]["raw_minus_elo"]["delta_brier"], 0)
+        self.assertFalse(report["production_probability_approved"])
 
     def test_reliability_and_training_not_fabricated(self):
         self.assertIsNone(metric_summary([]))
