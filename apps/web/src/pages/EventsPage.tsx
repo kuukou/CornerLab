@@ -1,11 +1,11 @@
 import { useState } from "react";
 import { Link, useParams, useSearchParams } from "react-router";
 import { api } from "@/data/api";
-import type { Bout, EventSummary } from "@/data/schema";
+import type { EventSummary } from "@/data/schema";
 import { useData } from "@/data/useData";
 import { useLiveEvent } from "@/data/useLiveEvent";
 import { daysUntil, fmt } from "@/lib/format";
-import { BoutRow } from "@/components/fight/BoutRow";
+import { EventFightStudio } from "@/components/fight/EventFightStudio";
 import { ChipGroup, EmptyState, PageSkeleton, Segmented } from "@/components/ui/primitives";
 import { Icon } from "@/components/ui/Icon";
 import { NoData } from "./HomePage";
@@ -201,31 +201,11 @@ export function EventsPage() {
   );
 }
 
-function segments(bouts: Bout[]): [string | null, Bout[]][] {
-  const out: [string | null, Bout[]][] = [];
-  for (const b of bouts) {
-    const last = out.at(-1);
-    if (last && last[0] === (b.segment ?? null)) last[1].push(b);
-    else out.push([b.segment ?? null, [b]]);
-  }
-  return out;
-}
-
-function segmentLabel(raw: string): string {
-  const s = raw.toLowerCase();
-  const tv = raw.match(/\(([^)]+)\)/)?.[1];
-  const base = s.includes("early") ? "Preliminares iniciais" : s.includes("prelim") ? "Preliminares" : s.includes("main") ? "Card principal" : raw;
-  return tv ? `${base} (${tv})` : base;
-}
-
 export function EventPage() {
   const { id = "" } = useParams();
   const state = useData(() => api.event(id), `event-${id}`);
   const e = state.status === "ready" ? state.data : null;
   const live = useLiveEvent(e);
-  const eventSections = e ? segments(e.bouts) : [];
-  const finishedBouts = e?.bouts.filter((bout) => bout.result !== null).length ?? 0;
-  const titleBouts = e?.bouts.filter((bout) => bout.title_fight).length ?? 0;
   if (state.status === "loading") return <PageSkeleton />;
   if (!e)
     return (
@@ -241,7 +221,8 @@ export function EventPage() {
         <span aria-hidden="true">/</span>
         <span className="min-w-0 truncate text-muted" title={e.name}>{e.name}</span>
       </nav>
-      <h1 className="corner-title text-[clamp(2.4rem,4.8vw,4rem)] font-extrabold leading-tight">{e.name}</h1>
+      <p className="corner-eyebrow text-accent">EVENT CENTER / CORNERLAB</p>
+      <h1 className="corner-title mt-2 text-[clamp(2.15rem,4.8vw,4rem)] font-black leading-tight">{e.name}</h1>
       <p className="mt-3 flex flex-wrap gap-x-6 gap-y-1 text-muted">
         <span className="first-letter:uppercase">{e.date ? fmt.dateLong(e.date) : "Data a definir"}</span>
         {e.location && <span>{e.location}</span>}
@@ -249,9 +230,9 @@ export function EventPage() {
       </p>
 
       {e.status === "upcoming" && (
-        <div className="mt-6 rounded-xl border border-line bg-surface p-5" role="status" aria-live="polite">
-          <p className="text-sm font-semibold">CornerLab Live</p>
-          <p className="mt-1 text-sm text-muted">
+        <div className="mt-5 flex flex-wrap items-center gap-x-3 gap-y-2 rounded-xl border border-line-soft bg-surface/50 px-4 py-3" role="status" aria-live="polite">
+          <p className="shrink-0 text-xs font-bold uppercase tracking-wide text-faint">CornerLab Live</p>
+          <p className="text-xs text-muted">
             {live.status === "live"
               ? (live.bouts.size > 0 ? "Feed verificado e recente. Estatísticas observadas nos confrontos abaixo." : "Feed conectado; aguardando informações dos confrontos.")
               : live.status === "checking" ? "Verificando disponibilidade de dados ao vivo..."
@@ -264,47 +245,18 @@ export function EventPage() {
           {live.status === "live" && live.bouts.size > 0 && (
             <p className="mt-2 text-xs font-semibold text-accent">AO VIVO · dados atualizados e validados</p>
           )}
-          <p className="mt-2 text-xs text-faint">
-            Sem feed autorizado, não há placar, relógio ou golpes em tempo real. O site não simula atualizações.
-          </p>
         </div>
       )}
 
-      {e.bouts.length > 0 && (
-        <aside className="mt-7 rounded-xl border border-line-soft bg-surface/60 p-4 sm:p-5" aria-label="Resumo e navegação do card">
-          <div className="flex flex-wrap gap-x-6 gap-y-2 text-sm">
-            <p className="font-semibold"><span className="num text-lg">{e.bouts.length}</span> lutas no card</p>
-            {titleBouts > 0 && <p className="text-muted">{titleBouts} disputa{titleBouts > 1 ? "s" : ""} de cinturão</p>}
-            {e.status === "completed" && <p className="text-muted">{finishedBouts} resultados disponíveis</p>}
-          </div>
-          {eventSections.length > 1 && <nav aria-label="Navegar pelo card" className="mt-4 flex flex-wrap gap-2 border-t border-line-soft pt-4">
-            {eventSections.map(([segment, bouts], index) => (
-              <a key={index} href={"#card-segment-" + index} className="inline-flex min-h-11 items-center rounded-lg border border-line px-3 text-xs font-semibold text-muted hover:border-accent hover:bg-hover hover:text-text focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-text">
-                {segment ? segmentLabel(segment) : "Outras lutas"} <span className="ml-2 text-faint num">{bouts.length}</span>
-              </a>
-            ))}
-          </nav>}
-          <p className="mt-3 text-xs text-faint">Abra somente as análises que quiser explorar.{e.status === "upcoming" ? " O card pode mudar até o evento." : ""}</p>
-        </aside>
-      )}
-      {e.bouts.length === 0 && (
-        <div className="mt-12">
+      {e.bouts.length === 0 ? (
+        <div className="mt-10">
           <EmptyState title="Card ainda não anunciado">
-            O evento já está no calendário, mas nenhuma luta foi confirmada. As lutas aparecem aqui assim que forem
-            anunciadas, com a análise de cada uma.
+            O evento já está no calendário. Os confrontos aparecem assim que houver confirmação e vínculo seguro dos atletas.
           </EmptyState>
         </div>
+      ) : (
+        <EventFightStudio event={e} liveBouts={live.bouts} />
       )}
-      {eventSections.map(([segment, bouts], index) => (
-        <section key={index} id={"card-segment-" + index} className="mt-12 scroll-mt-28">
-          {segment && <h2 className="mb-3 text-sm font-semibold text-muted">{segmentLabel(segment)}</h2>}
-          <ol className="border-t border-line">
-            {bouts.map((b) => (
-              <BoutRow key={b.id} bout={b} liveBout={live.bouts.get(b.id)} label={b.order === 0 ? "Luta principal" : undefined} />
-            ))}
-          </ol>
-        </section>
-      ))}
       <p className="mt-6 text-xs text-faint measure">
         {e.status === "upcoming"
           ? "Card anunciado, sujeito a mudanças. Estrutura do card pela Wikipédia; trocas de última hora confirmadas por notícias, com link em cada luta."
