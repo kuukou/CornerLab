@@ -108,10 +108,10 @@ def probe_once(day: date, key: str, *, acknowledge: bool, approved: bool) -> dic
         raise ValueError("Missing private provider API key")
     query = urllib.parse.urlencode({"date": day.isoformat(), "timezone": "UTC"})
     url = BASE + "?" + query
+    # API-Sports MMA explicitly allows the x-apisports-key application header
+    # only. Additional Accept/User-Agent headers can cause provider errors.
     request = urllib.request.Request(url, headers={
-        "Accept": "application/json",
         "x-apisports-key": key.strip(),
-        "User-Agent": "CornerLab-Live-Private-Diagnostics/1.0",
     }, method="GET")
     # Disallow HTTP 30x requests to additional hosts (including key forwarding).
     class NoRedirect(urllib.request.HTTPRedirectHandler):
@@ -119,6 +119,8 @@ def probe_once(day: date, key: str, *, acknowledge: bool, approved: bool) -> dic
             return None
 
     opener = urllib.request.build_opener(NoRedirect)
+    # urllib's opener otherwise adds a Python-urllib User-Agent itself.
+    opener.addheaders = []
     with opener.open(request, timeout=12) as response:
         if response.status != 200:
             raise ProviderDiagnosticError("unexpected_http_status")
