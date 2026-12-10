@@ -223,6 +223,9 @@ export function EventPage() {
   const state = useData(() => api.event(id), `event-${id}`);
   const e = state.status === "ready" ? state.data : null;
   const live = useLiveEvent(e);
+  const eventSections = e ? segments(e.bouts) : [];
+  const finishedBouts = e?.bouts.filter((bout) => bout.result !== null).length ?? 0;
+  const titleBouts = e?.bouts.filter((bout) => bout.title_fight).length ?? 0;
   if (state.status === "loading") return <PageSkeleton />;
   if (!e)
     return (
@@ -267,6 +270,23 @@ export function EventPage() {
         </div>
       )}
 
+      {e.bouts.length > 0 && (
+        <aside className="mt-7 rounded-xl border border-line-soft bg-surface/60 p-4 sm:p-5" aria-label="Resumo e navegação do card">
+          <div className="flex flex-wrap gap-x-6 gap-y-2 text-sm">
+            <p className="font-semibold"><span className="num text-lg">{e.bouts.length}</span> lutas no card</p>
+            {titleBouts > 0 && <p className="text-muted">{titleBouts} disputa{titleBouts > 1 ? "s" : ""} de cinturão</p>}
+            {e.status === "completed" && <p className="text-muted">{finishedBouts} resultados disponíveis</p>}
+          </div>
+          {eventSections.length > 1 && <nav aria-label="Navegar pelo card" className="mt-4 flex flex-wrap gap-2 border-t border-line-soft pt-4">
+            {eventSections.map(([segment, bouts], index) => (
+              <a key={index} href={"#card-segment-" + index} className="inline-flex min-h-11 items-center rounded-lg border border-line px-3 text-xs font-semibold text-muted hover:border-accent hover:bg-hover hover:text-text focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-text">
+                {segment ? segmentLabel(segment) : "Outras lutas"} <span className="ml-2 text-faint num">{bouts.length}</span>
+              </a>
+            ))}
+          </nav>}
+          <p className="mt-3 text-xs text-faint">Abra somente as análises que quiser explorar. O card pode mudar até o evento.</p>
+        </aside>
+      )}
       {e.bouts.length === 0 && (
         <div className="mt-12">
           <EmptyState title="Card ainda não anunciado">
@@ -275,8 +295,8 @@ export function EventPage() {
           </EmptyState>
         </div>
       )}
-      {segments(e.bouts).map(([segment, bouts]) => (
-        <section key={segment ?? "card"} className="mt-12">
+      {eventSections.map(([segment, bouts], index) => (
+        <section key={index} id={"card-segment-" + index} className="mt-12 scroll-mt-28">
           {segment && <h2 className="mb-3 text-sm font-semibold text-muted">{segmentLabel(segment)}</h2>}
           <ol className="border-t border-line">
             {bouts.map((b) => (
