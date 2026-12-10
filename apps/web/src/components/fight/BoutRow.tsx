@@ -50,7 +50,7 @@ function Analysis({ a, b, upcoming }: { a: string; b: string; upcoming: boolean 
  * Linha de luta de um card. Em lutas com os dois lutadores identificados, a análise estatística
  * abre ali mesmo (revelação progressiva), sem sair da página.
  */
-export function BoutRow({ bout, label, defaultOpen = false, liveBout }: { bout: Bout; label?: string; defaultOpen?: boolean; liveBout?: LiveBout }) {
+export function BoutRow({ bout, label, defaultOpen = false, liveBout, timing }: { bout: Bout; label?: string; defaultOpen?: boolean; liveBout?: LiveBout; timing?: string | null }) {
   const [open, setOpen] = useState(defaultOpen && !!bout.a_id && !!bout.b_id);
   const panel = useId();
   const canAnalyze = !!bout.a_id && !!bout.b_id;
@@ -58,9 +58,9 @@ export function BoutRow({ bout, label, defaultOpen = false, liveBout }: { bout: 
   const missing = [bout.a_id ? null : bout.a_name, bout.b_id ? null : bout.b_name].filter(Boolean);
 
   return (
-    <li className="border-b border-line-soft">
-      <div className="grid grid-cols-1 items-center gap-3 py-4 sm:grid-cols-[9rem_1fr_auto] sm:gap-4 sm:px-2">
-        <span className="hidden text-xs text-faint sm:block">
+    <li className="corner-fight-card group relative overflow-hidden border-b border-line-soft transition-colors hover:bg-hover/50">
+      <div className="grid grid-cols-1 items-center gap-4 px-2 py-5 sm:grid-cols-[8.5rem_minmax(0,1fr)_auto] sm:gap-5 sm:px-4">
+        <span className="hidden text-xs font-medium text-muted sm:block">
           {label ?? weightClass(bout.weight_class)}
           {label && <span className="block">{weightClass(bout.weight_class)}</span>}
           {bout.title_fight && (
@@ -75,14 +75,14 @@ export function BoutRow({ bout, label, defaultOpen = false, liveBout }: { bout: 
             {label && <span>{weightClass(bout.weight_class)}</span>}
             {bout.title_fight && <span className="inline-flex items-center gap-1 text-accent"><Icon name="belt" size={14} /> Cinturão</span>}
           </span>
-          <span className="grid grid-cols-[minmax(0,1fr)_auto_minmax(0,1fr)] items-center gap-x-2 text-sm font-medium sm:text-base">
+          <span className="grid grid-cols-[minmax(0,1fr)_auto_minmax(0,1fr)] items-center gap-x-3 text-sm font-semibold leading-snug sm:text-base">
             <span className="flex min-w-0 items-center gap-2">
               {getFighterPhoto(bout.a_id) && <FighterPhoto id={bout.a_id} name={bout.a_name} />}
               <FighterLink id={bout.a_id} className={`min-w-0 break-words ${loser(bout.a_id)}`}>
                 {bout.a_name}
               </FighterLink>
             </span>
-            <span className="text-xs font-normal text-faint" aria-label="versus">vs</span>
+            <span className="rounded-full border border-line bg-surface px-2 py-1 text-[0.65rem] font-extrabold uppercase tracking-wide text-muted" aria-label="versus">vs</span>
             <span className="flex min-w-0 items-center justify-end gap-2 text-right">
               <FighterLink id={bout.b_id} className={`min-w-0 break-words ${loser(bout.b_id)}`}>
                 {bout.b_name}
@@ -90,7 +90,8 @@ export function BoutRow({ bout, label, defaultOpen = false, liveBout }: { bout: 
               {getFighterPhoto(bout.b_id) && <FighterPhoto id={bout.b_id} name={bout.b_name} />}
             </span>
           </span>
-          {bout.result && <span className="mt-0.5 block text-xs text-faint">{resultLine(bout)}</span>}
+          {bout.result && <span className="mt-2 block text-xs font-medium text-muted">{resultLine(bout)}</span>}
+          {timing && !bout.result && <span className="mt-2 block text-xs font-medium text-muted">Previsão de início: <span className="num text-text">{timing}</span> (Brasília)</span>}
           {!bout.result && liveBout && <LiveBoutInfo bout={liveBout} />}
           {bout.note && <span className="mt-1 block text-xs text-muted measure">{bout.note}</span>}
           {!bout.result && bout.sources.length > 0 && (
@@ -116,7 +117,7 @@ export function BoutRow({ bout, label, defaultOpen = false, liveBout }: { bout: 
             onClick={() => setOpen((v) => !v)}
             aria-expanded={open}
             aria-controls={panel}
-            className="press inline-flex min-h-11 w-fit items-center gap-1.5 rounded-sm border border-line px-4 text-sm font-medium hover:border-faint hover:bg-hover focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-text"
+            className="press inline-flex min-h-11 w-fit items-center gap-2 rounded-lg border border-line bg-surface px-4 text-sm font-semibold hover:border-accent/60 hover:bg-raised focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-text"
           >
             {open ? "Fechar análise" : "Ver análise"}
             <Icon name="chevronDown" size={16} className={`transition-transform duration-200 ${open ? "rotate-180" : ""}`} />
@@ -131,7 +132,7 @@ export function BoutRow({ bout, label, defaultOpen = false, liveBout }: { bout: 
         )}
       </div>
       {open && canAnalyze && (
-        <div id={panel} className="animate-expand pb-8 pt-2 sm:px-2">
+        <div id={panel} className="animate-expand border-t border-line-soft bg-surface/60 px-3 pb-8 pt-5 sm:px-6">
           <div className="mx-auto max-w-3xl">
             <Analysis a={bout.a_id!} b={bout.b_id!} upcoming={!bout.result} />
           </div>
