@@ -140,7 +140,7 @@ function FeaturedPanel({ e }: { e: EventSummary }) {
             </Button>
             <HeroChanceButton aId={main.a_id} bId={main.b_id} />
           </>
-        )
+        )}
       </div>
     </article>
   );
