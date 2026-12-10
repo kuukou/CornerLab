@@ -64,7 +64,7 @@ function FeaturedPanel({ e }: { e: EventSummary }) {
   const main = e.main;
   const schedule = upcoming ? eventSchedule(e.name, e.date) : null;
   return (
-    <article className="interactive-panel corner-hero corner-reveal relative overflow-hidden rounded-2xl border border-line bg-surface p-6 shadow-[0_28px_70px_-45px_var(--c-accent)] sm:p-9">
+    <article className="interactive-panel corner-hero corner-reveal relative overflow-hidden rounded-3xl border border-line bg-surface p-6 shadow-[0_28px_70px_-45px_var(--c-accent)] sm:p-9">
       <span className="corner-accent-line absolute inset-y-0 left-0 w-1" aria-hidden="true" />
       <div className="relative flex flex-wrap items-center gap-x-4 gap-y-2 text-sm">
         <span className="inline-flex items-center gap-2 rounded-full border border-accent/35 bg-side-a-soft px-3 py-1 text-xs font-bold uppercase tracking-wide text-text"><span className="corner-pulse size-1.5 rounded-full bg-accent" aria-hidden="true" />{tag}</span>
@@ -94,7 +94,7 @@ function FeaturedPanel({ e }: { e: EventSummary }) {
           </p>
           <div className="relative mt-9 grid min-w-0 grid-cols-[minmax(0,1fr)_auto_minmax(0,1fr)] items-end gap-1.5 sm:gap-6">
             <div className="flex min-w-0 flex-col items-start gap-3">
-              <FighterPhoto id={main.a_id} name={main.a_name} size="poster" eager />
+              <FighterPhoto id={main.a_id} name={main.a_name} size="poster" eager className="corner-photo" />
               <span className="min-w-0 max-w-full break-normal text-[clamp(1rem,3.7vw,2.75rem)] font-extrabold uppercase leading-[1.08] tracking-tight [overflow-wrap:normal] wdth-semi sm:text-[clamp(1.45rem,3.4vw,2.75rem)]">
                 {lastName(main.a_name)}
                 <span className="mt-2 block h-1 w-12 bg-side-a" />
@@ -164,7 +164,7 @@ function UpcomingList({ events }: { events: EventSummary[] }) {
             const d = e.date ? new Date(`${e.date}T00:00:00Z`) : null;
             return (
               <li key={e.id} className="corner-list-item border-b border-line-soft">
-                <Link to={`/eventos/${e.id}`} className="group corner-lift flex items-center gap-4 rounded-lg px-2 py-3 transition-colors hover:bg-hover">
+                <Link to={`/eventos/${e.id}`} className="corner-interactive-surface group flex min-h-17 items-center gap-4 rounded-xl border border-transparent px-3 py-3 transition-colors hover:bg-hover">
                   <span className="w-10 shrink-0 text-center">
                     <span className="block text-xl font-bold leading-none num wdth-condensed">{d ? d.getUTCDate() : "—"}</span>
                     <span className="mt-0.5 block text-2xs text-faint">{d ? month.format(d).replace(".", "") : "a definir"}</span>
@@ -200,7 +200,7 @@ function FeaturedCard({ summary, recent }: { summary: EventSummary; recent: Even
   if (event.status === "loading") return <PageSkeleton />;
   if (event.status === "error") return null;
   return (
-    <div className="container-page mt-14 grid gap-16 lg:grid-cols-[minmax(0,1fr)_20rem] lg:gap-14">
+    <div className="container-page mt-12 grid gap-12 lg:grid-cols-[minmax(0,1fr)_20rem] lg:gap-14">
       <div className="min-w-0">
         <LiveOverview event={event.data} />
         <EventCard event={event.data} />
@@ -246,7 +246,7 @@ function EventCard({ event }: { event: FightEvent }) {
               : "/eventos/" + event.id;
             return (
               <Link key={bout.id} to={destination}
-                className="interactive-panel group flex min-w-0 flex-col justify-between rounded-2xl border border-line bg-surface px-5 py-5 hover:bg-raised/70">
+                className="corner-interactive-surface corner-surface group flex min-w-0 flex-col justify-between rounded-2xl border border-line px-5 py-5 hover:bg-raised/70">
                 <div>
                   <div className="flex flex-wrap items-center justify-between gap-2 text-2xs font-bold uppercase tracking-[0.12em] text-faint">
                     <span>{index === 0 ? "Luta principal" : index === 1 ? "Co-main event" : "Luta " + (index + 1)}</span>
@@ -291,7 +291,7 @@ function RecentResults({ events }: { events: EventSummary[] }) {
             <li key={e.id} className="border-b border-line-soft">
               <Link
                 to={`/eventos/${e.id}`}
-                className="grid gap-1 py-4 transition-colors hover:bg-hover sm:grid-cols-[8.5rem_1fr] sm:px-2"
+                className="corner-interactive-surface grid gap-1 rounded-xl px-3 py-4 transition-colors hover:bg-hover sm:grid-cols-[8.5rem_1fr]"
               >
                 <span className="text-xs text-faint num">{fmt.date(e.date)}</span>
                 <span className="min-w-0">
