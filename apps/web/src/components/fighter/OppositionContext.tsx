@@ -41,7 +41,32 @@ function OpponentContext({ f }: { f: FighterProfile }) {
   );
   return (
     <>
-      <div className="overflow-x-auto">
+      <ol className="grid gap-3 lg:hidden" aria-label="Adversários recentes em cartões">
+        {data.data.rows.map((row) => (
+          <li key={row.fightId} className="corner-interactive-surface corner-surface min-w-0 rounded-xl border border-line p-4">
+            <div className="flex flex-wrap items-start justify-between gap-2">
+              <Link to={"/lutadores/" + row.opponentId}
+                className="min-w-0 break-words text-sm font-bold hover:text-accent">{row.opponentName}</Link>
+              <span className="shrink-0 text-xs text-faint num">{fmt.date(row.date)}</span>
+            </div>
+            <div className="mt-3 flex flex-wrap items-end justify-between gap-3 border-t border-line-soft pt-3">
+              <div>
+                <p className="text-2xs text-faint">Resultado do atleta</p>
+                <p className="mt-1 text-sm font-semibold text-text">
+                  {row.outcome === "win" ? "Vitória" : row.outcome === "loss" ? "Derrota" :
+                    row.outcome === "draw" ? "Empate" : "Sem resultado"}
+                </p>
+              </div>
+              <div className="text-right">
+                <p className="text-2xs text-faint">Cartel UFC anterior do rival</p>
+                <p className="mt-1 text-sm font-semibold num">{row.priorWins} V / {row.priorLosses} D</p>
+                <p className="text-2xs text-faint num">Amostra: {row.priorTotal} lutas</p>
+              </div>
+            </div>
+          </li>
+        ))}
+      </ol>
+      <div className="hidden overflow-x-auto lg:block">
         <table className="w-full min-w-[39rem] text-sm">
           <caption className="sr-only">
             Resultados UFC dos adversários antes das lutas contra {f.name}
