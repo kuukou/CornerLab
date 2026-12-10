@@ -25,12 +25,12 @@ function ChanceDisplay({ a, b, current }: { a: FighterProfile; b: FighterProfile
       <div className="grid grid-cols-[minmax(0,1fr)_auto_minmax(0,1fr)] items-end gap-3 sm:gap-5">
         <div className="min-w-0">
           <p className="truncate text-sm font-semibold" title={a.name}>{a.name}</p>
-          <p className="mt-1 text-[clamp(2rem,6vw,3.4rem)] font-extrabold leading-none tracking-tight num wdth-semi">{current.a.toFixed(1)}<span className="text-xl text-muted">%</span></p>
+          <p className="mt-1 text-[clamp(2rem,6vw,3.4rem)] font-extrabold leading-none tracking-tight num wdth-semi">{current.a.toFixed(1)}%</p>
         </div>
         <span aria-hidden="true" className="pb-1 text-xs font-bold uppercase tracking-widest text-faint">vs</span>
         <div className="min-w-0 text-right">
           <p className="truncate text-sm font-semibold" title={b.name}>{b.name}</p>
-          <p className="mt-1 text-[clamp(2rem,6vw,3.4rem)] font-extrabold leading-none tracking-tight num wdth-semi">{current.b.toFixed(1)}<span className="text-xl text-muted">%</span></p>
+          <p className="mt-1 text-[clamp(2rem,6vw,3.4rem)] font-extrabold leading-none tracking-tight num wdth-semi">{current.b.toFixed(1)}%</p>
         </div>
       </div>
       <div className="mt-5 flex h-3 overflow-hidden rounded-full bg-side-b" aria-label={`Comparação: ${current.a}% para ${a.name} e ${current.b}% para ${b.name}`}>
