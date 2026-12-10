@@ -17,6 +17,11 @@ from collections import defaultdict
 from datetime import date
 from pathlib import Path
 
+from fight_iq_discrimination import (
+    distribution_summary, fit_logistic, fitted_probability,
+    pre_fight_features, select_validated_candidate,
+)
+
 FIELDS = ("sig_l", "sig_a", "td_l", "td_a", "sub_att")
 # Exactly match the seven fixed comparison weights and normalization scales.
 WEIGHTS = (
@@ -243,6 +248,7 @@ def candidates_from_db(con: sqlite3.Connection) -> tuple[list[dict], dict]:
             observations.append({
                 "date": day, "year": int(day[:4]), "score": result,
                 "elo": elo_expected(rating_before(a), rating_before(b)),
+                "features": pre_fight_features(state[a], state[b], WEIGHTS),
                 "opposition": opposition_adjusted_score(result, state[a], state[b]),
                 "won": int(bout["winner_id"] == a), "bout": bout["id"],
             })
@@ -356,10 +362,14 @@ def evaluate(observations: list[dict], end_year: int) -> dict:
     all_raw, all_base, all_calibrated = [], [], []
     all_elo, all_opposition = [], []
     paired_test_rows: list[dict] = []
+    all_learned_stats, all_learned_elo = [], []
+    distributions: dict[str, list[float]] = defaultdict(list)
     for year in holdouts:
         test = [r for r in observations if r["year"] == year]
         past = [r for r in observations if r["year"] < year]
         mapping = fit_platt(past)
+        learned_stats_fit = fit_logistic(past)
+        learned_elo_fit = fit_logistic(past, include_elo=True)
         raw = [(r["score"], r["won"]) for r in test]
         baseline = [(0.5, r["won"]) for r in test]
         calibrated = [(sigmoid(mapping[0] + mapping[1] * logit(r["score"])), r["won"])
@@ -368,14 +378,27 @@ def evaluate(observations: list[dict], end_year: int) -> dict:
         models_available = all("elo" in r and "opposition" in r and "date" in r for r in test)
         elo = [(r["elo"], r["won"]) for r in test] if models_available else []
         opposition = [(r["opposition"], r["won"]) for r in test] if models_available else []
+        learned_stats = [(fitted_probability(r, learned_stats_fit), r["won"]) for r in test] if learned_stats_fit else []
+        learned_elo = [(fitted_probability(r, learned_elo_fit, include_elo=True), r["won"]) for r in test] if learned_elo_fit else []
+        all_learned_stats.extend(learned_stats)
+        all_learned_elo.extend(learned_elo)
+        distributions["raw"].extend(r["score"] for r in test)
+        if mapping:
+            distributions["platt"].extend(p for p, _ in calibrated)
+        if learned_stats_fit:
+            distributions["learned_stats"].extend(p for p, _ in learned_stats)
+        if learned_elo_fit:
+            distributions["learned_with_elo"].extend(p for p, _ in learned_elo)
         all_elo.extend(elo)
         all_opposition.extend(opposition)
-        if models_available and mapping:
+        if models_available and mapping and learned_stats_fit and learned_elo_fit:
             paired_test_rows.extend({
                 "date": r["date"], "year": year, "won": r["won"],
                 "raw": r["score"], "baseline": .5,
                 "elo": r["elo"], "opposition": r["opposition"],
                 "platt": sigmoid(mapping[0] + mapping[1] * logit(r["score"])),
+                "learned_stats": fitted_probability(r, learned_stats_fit),
+                "learned_with_elo": fitted_probability(r, learned_elo_fit, include_elo=True),
             } for r in test)
         all_raw.extend(raw)
         all_base.extend(baseline)
@@ -387,19 +410,26 @@ def evaluate(observations: list[dict], end_year: int) -> dict:
             "raw": metric_summary(raw), "baseline_50pct": metric_summary(baseline),
             "elo_400_k24": metric_summary(elo), "opposition_adjusted": metric_summary(opposition),
             "platt": metric_summary(calibrated),
+            "learned_stats": metric_summary(learned_stats),
+            "learned_with_elo": metric_summary(learned_elo),
         })
     eligible = all(f["eligible"] and f["platt_mapping_trained_on_past"] for f in folds)
     score = metric_summary(all_raw)
     reference = metric_summary(all_base)
     complete_comparison = (eligible and len(paired_test_rows) == len(all_raw)
-                           and len(all_elo) == len(all_raw))
+                           and len(all_elo) == len(all_raw)
+                           and len(all_learned_stats) == len(all_raw)
+                           and len(all_learned_elo) == len(all_raw))
     intervals = {
         "raw_minus_elo": cluster_bootstrap_brier_delta(paired_test_rows, "raw", "elo"),
         "platt_minus_elo": cluster_bootstrap_brier_delta(paired_test_rows, "platt", "elo"),
         "opposition_minus_elo": cluster_bootstrap_brier_delta(paired_test_rows, "opposition", "elo"),
         "raw_minus_50pct": cluster_bootstrap_brier_delta(paired_test_rows, "raw", "baseline"),
+        "learned_stats_minus_platt": cluster_bootstrap_brier_delta(paired_test_rows, "learned_stats", "platt"),
+        "learned_stats_minus_elo": cluster_bootstrap_brier_delta(paired_test_rows, "learned_stats", "elo"),
+        "learned_with_elo_minus_platt": cluster_bootstrap_brier_delta(paired_test_rows, "learned_with_elo", "platt"),
     } if complete_comparison else None
-    return {
+    report = {
         "status": "evaluated" if eligible else "insufficient_data",
         "protocol": {
             "holdout_years": holdouts, "same_day_embargo": True,
@@ -410,6 +440,8 @@ def evaluate(observations: list[dict], end_year: int) -> dict:
             "opposition_feature": "mean previous opponents' strictly prior-date Elo",
             "opposition_adjustment": "heuristic +0.05*tanh(Elo-difference/200), research only",
             "min_test_per_year": MIN_HOLDOUT,
+            "candidate_training": "L2 logistic on seven individually normalized prefight metric differences, recent form and optionally Elo",
+            "candidate_selection": "fixed hyperparameters, no tuning on holdout",
             "historical_career_as_of_each_date": True,
         },
         "folds": folds,
@@ -420,10 +452,18 @@ def evaluate(observations: list[dict], end_year: int) -> dict:
             "opposition_adjusted": metric_summary(all_opposition) if complete_comparison else None,
             # Skip pooling calibrated metric if some years lack a trained calibrator.
             "platt": metric_summary(all_calibrated) if eligible else None,
+            "learned_stats": metric_summary(all_learned_stats) if complete_comparison else None,
+            "learned_with_elo": metric_summary(all_learned_elo) if complete_comparison else None,
         },
         "beats_50pct_brier": bool(eligible and score and reference and score["brier"] < reference["brier"]),
         "beats_50pct_log_loss": bool(eligible and score and reference and score["log_loss"] < reference["log_loss"]),
         "confidence_intervals": intervals,
+        "score_spread": {k: distribution_summary(v) for k, v in distributions.items()},
+        "compression_diagnosis": {
+            "legacy_score_formula": "0.5 + 0.2 * weighted mean of clipped standardized differences",
+            "legacy_ceiling": [0.3, 0.7],
+            "note": "Dividing weighted differences by total weight and multiplying by 0.2 compresses ordinary observations near 0.5.",
+        },
         "beats_elo_brier_with_cluster_ci": bool(
             intervals and intervals["raw_minus_elo"] and
             intervals["raw_minus_elo"]["ci95"][1] < 0
@@ -441,6 +481,8 @@ def evaluate(observations: list[dict], end_year: int) -> dict:
             "Requires external validation and fighter-level uncertainty before production.",
         ],
     }
+    report["candidate_gate"] = select_validated_candidate(report)
+    return report
 
 
 def run(db: Path, end_year: int) -> dict:
