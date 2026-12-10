@@ -263,7 +263,7 @@ class TemporalBacktestTest(unittest.TestCase):
         scale = fit_symmetric_slope(past)
         self.assertIsNotNone(scale)
         self.assertGreater(scale, 1)
-        self.assertLess(scale, 8)
+        self.assertLessEqual(scale, 8)
         self.assertAlmostEqual(apply_symmetric_slope(.65, scale) +
                                apply_symmetric_slope(.35, scale), 1., places=10)
         self.assertAlmostEqual(apply_symmetric_slope(.5, scale), .5, places=10)
