@@ -171,7 +171,7 @@ export function WatchlistPage() {
       )}
       <Link to="/minha-conta" className="mt-8 inline-flex rounded-sm border border-line px-4 py-2.5 text-sm font-semibold hover:border-accent hover:bg-hover">Meu Corner · Backup e configurações</Link>
       <p className="mt-10 text-xs text-faint">
-Favoritos não geram alertas ou notificações. Limpar os dados do navegador apaga a seleção local; backups exigem login e sincronização manual.
+A página inicial mostra avisos sobre lutas anunciadas dos favoritos enquanto você navega no site; não são notificações push. Limpar os dados do navegador apaga a seleção local; backups exigem login e sincronização manual.
       </p>
     </div>
   );
