@@ -1,6 +1,6 @@
 name: Live source automatic readiness
 
-# Diagnostics only: scheduled source sampling on event days; no publishing.
+# Diagnostics only: reads own calendar + local rights audit, never third-party feeds.
 # GitHub Actions schedules can be delayed and are NOT a real-time transport.
 on:
   schedule:
@@ -26,7 +26,9 @@ jobs:
       - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
         with:
           python-version: "3.12"
-      - name: Verify event window and fail-safe cases
-        run: python -m unittest discover -s scripts -p 'test_live_auto_preflight.py' -v
-      - name: Audit upcoming events and provider readiness
+      - name: Verify event window and fail-closed source permissions
+        run: |
+          python -m unittest discover -s scripts -p 'test_live_auto_preflight.py' -v
+          python -m unittest discover -s scripts -p 'test_live_source_policy.py' -v
+      - name: Audit calendar and provider rights without external probes
         run: python scripts/live_auto_preflight.py | tee "$GITHUB_STEP_SUMMARY"
