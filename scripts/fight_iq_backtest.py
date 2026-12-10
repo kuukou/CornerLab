@@ -18,8 +18,9 @@ from datetime import date
 from pathlib import Path
 
 from fight_iq_discrimination import (
-    distribution_summary, fit_logistic, fitted_probability,
-    pre_fight_features, select_validated_candidate,
+    apply_symmetric_slope, distribution_summary, fit_logistic, fit_symmetric_slope,
+    fitted_probability, pre_fight_features, select_symmetric_index_candidate,
+    select_validated_candidate,
 )
 
 FIELDS = ("sig_l", "sig_a", "td_l", "td_a", "sub_att")
@@ -363,11 +364,13 @@ def evaluate(observations: list[dict], end_year: int) -> dict:
     all_elo, all_opposition = [], []
     paired_test_rows: list[dict] = []
     all_learned_stats, all_learned_elo = [], []
+    all_symmetric: list[tuple[float, int]] = []
     distributions: dict[str, list[float]] = defaultdict(list)
     for year in holdouts:
         test = [r for r in observations if r["year"] == year]
         past = [r for r in observations if r["year"] < year]
         mapping = fit_platt(past)
+        symmetric_slope = fit_symmetric_slope(past)
         learned_stats_fit = fit_logistic(past)
         learned_elo_fit = fit_logistic(past, include_elo=True)
         raw = [(r["score"], r["won"]) for r in test]
@@ -378,6 +381,11 @@ def evaluate(observations: list[dict], end_year: int) -> dict:
         models_available = all("elo" in r and "opposition" in r and "date" in r for r in test)
         elo = [(r["elo"], r["won"]) for r in test] if models_available else []
         opposition = [(r["opposition"], r["won"]) for r in test] if models_available else []
+        symmetric = [(apply_symmetric_slope(r["score"], symmetric_slope), r["won"])
+                     for r in test] if symmetric_slope is not None else []
+        all_symmetric.extend(symmetric)
+        if symmetric_slope is not None:
+            distributions["symmetric"].extend(p for p, _ in symmetric)
         learned_stats = [(fitted_probability(r, learned_stats_fit), r["won"]) for r in test] if learned_stats_fit else []
         learned_elo = [(fitted_probability(r, learned_elo_fit, include_elo=True), r["won"]) for r in test] if learned_elo_fit else []
         all_learned_stats.extend(learned_stats)
@@ -391,12 +399,13 @@ def evaluate(observations: list[dict], end_year: int) -> dict:
             distributions["learned_with_elo"].extend(p for p, _ in learned_elo)
         all_elo.extend(elo)
         all_opposition.extend(opposition)
-        if models_available and mapping and learned_stats_fit and learned_elo_fit:
+        if models_available and mapping and learned_stats_fit and learned_elo_fit and symmetric_slope is not None:
             paired_test_rows.extend({
                 "date": r["date"], "year": year, "won": r["won"],
                 "raw": r["score"], "baseline": .5,
                 "elo": r["elo"], "opposition": r["opposition"],
                 "platt": sigmoid(mapping[0] + mapping[1] * logit(r["score"])),
+                "symmetric": apply_symmetric_slope(r["score"], symmetric_slope),
                 "learned_stats": fitted_probability(r, learned_stats_fit),
                 "learned_with_elo": fitted_probability(r, learned_elo_fit, include_elo=True),
             } for r in test)
@@ -410,6 +419,8 @@ def evaluate(observations: list[dict], end_year: int) -> dict:
             "raw": metric_summary(raw), "baseline_50pct": metric_summary(baseline),
             "elo_400_k24": metric_summary(elo), "opposition_adjusted": metric_summary(opposition),
             "platt": metric_summary(calibrated),
+            "symmetric": metric_summary(symmetric),
+            "symmetric_slope": symmetric_slope,
             "learned_stats": metric_summary(learned_stats),
             "learned_with_elo": metric_summary(learned_elo),
         })
@@ -418,6 +429,7 @@ def evaluate(observations: list[dict], end_year: int) -> dict:
     reference = metric_summary(all_base)
     complete_comparison = (eligible and len(paired_test_rows) == len(all_raw)
                            and len(all_elo) == len(all_raw)
+                           and len(all_symmetric) == len(all_raw)
                            and len(all_learned_stats) == len(all_raw)
                            and len(all_learned_elo) == len(all_raw))
     intervals = {
@@ -425,6 +437,8 @@ def evaluate(observations: list[dict], end_year: int) -> dict:
         "platt_minus_elo": cluster_bootstrap_brier_delta(paired_test_rows, "platt", "elo"),
         "opposition_minus_elo": cluster_bootstrap_brier_delta(paired_test_rows, "opposition", "elo"),
         "raw_minus_50pct": cluster_bootstrap_brier_delta(paired_test_rows, "raw", "baseline"),
+        "symmetric_minus_raw": cluster_bootstrap_brier_delta(paired_test_rows, "symmetric", "raw"),
+        "symmetric_minus_platt": cluster_bootstrap_brier_delta(paired_test_rows, "symmetric", "platt"),
         "learned_stats_minus_platt": cluster_bootstrap_brier_delta(paired_test_rows, "learned_stats", "platt"),
         "learned_stats_minus_elo": cluster_bootstrap_brier_delta(paired_test_rows, "learned_stats", "elo"),
         "learned_with_elo_minus_platt": cluster_bootstrap_brier_delta(paired_test_rows, "learned_with_elo", "platt"),
@@ -452,6 +466,7 @@ def evaluate(observations: list[dict], end_year: int) -> dict:
             "opposition_adjusted": metric_summary(all_opposition) if complete_comparison else None,
             # Skip pooling calibrated metric if some years lack a trained calibrator.
             "platt": metric_summary(all_calibrated) if eligible else None,
+            "symmetric": metric_summary(all_symmetric) if complete_comparison else None,
             "learned_stats": metric_summary(all_learned_stats) if complete_comparison else None,
             "learned_with_elo": metric_summary(all_learned_elo) if complete_comparison else None,
         },
@@ -482,6 +497,7 @@ def evaluate(observations: list[dict], end_year: int) -> dict:
         ],
     }
     report["candidate_gate"] = select_validated_candidate(report)
+    report["symmetric_candidate_gate"] = select_symmetric_index_candidate(report)
     return report
 
 
