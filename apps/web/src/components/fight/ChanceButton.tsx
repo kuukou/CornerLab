@@ -5,6 +5,7 @@ import { useData } from "@/data/useData";
 import { simulateMatchup } from "@/lib/matchupSimulator";
 
 function ChanceDisplay({ a, b, current }: { a: FighterProfile; b: FighterProfile; current: ReturnType<typeof simulateMatchup> }) {
+  const strongest = current?.signals.filter((signal) => signal.leader !== null).sort((left, right) => Math.abs(right.impact) - Math.abs(left.impact)).slice(0, 3) ?? [];
   if (current === null) {
     return (
       <div className="corner-result mt-4 rounded-lg border border-line bg-raised/40 p-4" role="status">
@@ -20,7 +21,7 @@ function ChanceDisplay({ a, b, current }: { a: FighterProfile; b: FighterProfile
     <div className="corner-result mt-4 rounded-xl border border-line bg-bg/55 p-4 sm:p-5" role="status" aria-live="polite">
       <div className="mb-5 flex flex-wrap items-center justify-between gap-2">
         <p className="text-xs font-bold uppercase tracking-[0.12em] text-accent">Resultado da simulação</p>
-        <span className="rounded-full border border-line px-2.5 py-1 text-xs font-medium text-muted">Estimativa experimental</span>
+        <span className="rounded-full border border-line px-2.5 py-1 text-xs font-medium text-muted">Fight IQ 2.0 · experimental</span>
       </div>
       <div className="grid grid-cols-[minmax(0,1fr)_auto_minmax(0,1fr)] items-end gap-3 sm:gap-5">
         <div className="min-w-0">
@@ -36,8 +37,44 @@ function ChanceDisplay({ a, b, current }: { a: FighterProfile; b: FighterProfile
       <div className="mt-5 flex h-3 overflow-hidden rounded-full bg-side-b" aria-label={`Comparação: ${current.a}% para ${a.name} e ${current.b}% para ${b.name}`}>
         <span className="corner-meter-fill h-full bg-side-a" style={{ width: current.a + "%" }} />
       </div>
+      <div className="mt-6 border-t border-line-soft pt-5">
+        <h3 className="text-base font-bold">O que mais pesou?</h3>
+        <p className="mt-1 text-sm text-muted">Os destaques abaixo tiveram maior influência no índice calculado.</p>
+        {strongest.length > 0 ? (
+          <ul className="mt-4 grid gap-2">
+            {strongest.map((signal) => (
+              <li key={signal.key} className="corner-result flex flex-wrap items-center justify-between gap-2 rounded-lg border border-line-soft bg-surface px-3 py-3">
+                <div className="min-w-0">
+                  <p className="text-sm font-semibold">{signal.label}</p>
+                  <p className="mt-0.5 text-xs text-muted num">{a.name}: {signal.aValue} · {b.name}: {signal.bValue}</p>
+                </div>
+                <span className={`rounded-md px-2 py-1 text-xs font-semibold ${signal.leader === "a" ? "bg-side-a-soft text-text" : "bg-side-b-soft text-text"}`}>
+                  Favorece {signal.leader === "a" ? a.name : b.name}
+                </span>
+              </li>
+            ))}
+          </ul>
+        ) : <p className="mt-3 text-sm text-muted">Os indicadores disponíveis estão empatados.</p>}
+        <details className="mt-4 rounded-lg border border-line-soft p-3">
+          <summary className="cursor-pointer text-sm font-semibold">Ver todos os indicadores e pesos</summary>
+          <div className="mt-3 grid gap-2">
+            {current.signals.map((signal) => (
+              <div key={signal.key} className="flex flex-wrap items-center justify-between gap-2 border-b border-line-soft py-2 text-xs">
+                <span className="font-medium">{signal.label}{signal.kind === "recent" ? " · histórico recente" : ""}</span>
+                <span className="num text-muted">{signal.aValue} × {signal.bValue} · peso {signal.weight.toLocaleString("pt-BR")}</span>
+              </div>
+            ))}
+          </div>
+        </details>
+      </div>
       <p className="mt-4 text-sm leading-relaxed text-muted">
-        Com base em {current.metrics.length} indicadores de desempenho no UFC. {a.name}: {current.observations[0]} lutas; {b.name}: {current.observations[1]} lutas.
+        {current.metrics.length} indicadores comparados · {a.name}: {current.observations[0]} lutas no UFC · {b.name}: {current.observations[1]} lutas no UFC.
+      </p>
+      <p className="mt-2 text-xs leading-relaxed text-muted">
+        {current.recentIncluded
+          ? "As últimas cinco lutas com resultado definido de cada atleta também entraram no cálculo, com peso reduzido."
+          : "O histórico recente ficou fora do cálculo porque não há cinco resultados concluídos e datados para cada atleta."}
+        {" "}Ainda não ajustamos a força dos adversários nem avaliamos lesões ou estilos individuais.
       </p>
       <p className="mt-2 text-xs leading-relaxed text-faint">
         É uma comparação de desempenho, não uma previsão garantida de quem vai vencer.
