@@ -4,6 +4,8 @@ import { useTheme } from "@/app/theme";
 import { api } from "@/data/api";
 import { useData } from "@/data/useData";
 import { FighterPhoto } from "@/components/fighter/FighterPhoto";
+import { FavoriteMatchupBuilder } from "@/components/fighter/FavoriteMatchupBuilder";
+import { FavoriteMainEventRadar } from "@/components/fighter/FavoriteMainEventRadar";
 import { WatchButton } from "@/components/fighter/WatchButton";
 import { weightClass } from "@/lib/format";
 import { activeWatchlistUid, importGuestFavorites, mergeWatched, readGuestFavorites, useWatchlist } from "@/lib/watchlist";
@@ -159,6 +161,12 @@ export function AccountPage() {
               <WatchButton id={fighter.id} name={fighter.name} compact />
             </li>)}
           </ul>}
+          {resolved && resolved.found.length >= 2 && (
+            <FavoriteMatchupBuilder key={resolved.found.map((f) => f.id).join(",")} fighters={resolved.found} />
+          )}
+          {resolved && resolved.found.length > 0 && (
+            <FavoriteMainEventRadar ids={resolved.found.map((f) => f.id)} />
+          )}
           {favorites.length > 12 && <Link to="/watchlist" className="mt-5 inline-block text-sm text-accent underline underline-offset-4">Ver todos os {favorites.length} favoritos</Link>}
           <div className="corner-surface mt-7 rounded-2xl border border-line p-5 sm:p-6">
             <h3 className="text-lg font-semibold">Backup da Watchlist</h3>
