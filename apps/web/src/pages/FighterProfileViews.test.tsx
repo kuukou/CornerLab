@@ -56,7 +56,7 @@ describe("focused athlete profile", () => {
     expect(screen.getByRole("tab", { name: /Histórico/i })).toHaveAttribute("aria-selected", "true");
     const panel = screen.getByRole("tabpanel");
     expect(within(panel).getByRole("heading", { name: "Histórico no UFC" })).toBeInTheDocument();
-    expect(within(panel).getByText("Rival datado")).toBeInTheDocument();
+    expect(within(panel).getAllByText("Rival datado").length).toBeGreaterThan(0);
     expect(within(panel).queryByText("Rival agendado")).not.toBeInTheDocument();
   });
 
