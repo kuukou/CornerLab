@@ -4,12 +4,11 @@ import { api } from "@/data/api";
 import type { EventSummary, FightEvent } from "@/data/schema";
 import { useData } from "@/data/useData";
 import { daysUntil, fmt, method, weightClass } from "@/lib/format";
-import { Button, EmptyState, PageSkeleton, SectionHeader, TextLink } from "@/components/ui/primitives";
+import { EmptyState, PageSkeleton, SectionHeader, TextLink } from "@/components/ui/primitives";
 import { CardInsights } from "./home/CardInsights";
 import { BoutRow } from "@/components/fight/BoutRow";
 import { Icon } from "@/components/ui/Icon";
 import { FighterPhoto } from "@/components/fighter/FighterPhoto";
-import { HeroChanceButton } from "@/components/fight/ChanceButton";
 import { FavoriteAlerts } from "@/components/fighter/FavoriteAlerts";
 import { LiveOverview } from "@/components/live/LiveOverview";
 import { EventCountdown } from "@/components/live/EventCountdown";
@@ -135,12 +134,12 @@ function FeaturedPanel({ e }: { e: EventSummary }) {
           <Icon name="chevronRight" size={18} />
         </Link>
         {main?.a_id && main.b_id && (
-          <>
-            <Button to={`/comparar?a=${main.a_id}&b=${main.b_id}`} variant="quiet">
-              Comparar luta principal
-            </Button>
-            <HeroChanceButton aId={main.a_id} bId={main.b_id} />
-          </>
+          <Link
+            to={`/comparar?a=${main.a_id}&b=${main.b_id}`}
+            className="corner-action press inline-flex min-h-12 items-center gap-2 rounded-xl border border-accent/45 bg-accent/10 px-5 text-sm font-bold text-text hover:bg-accent/20"
+          >
+            Fight IQ da luta principal <Icon name="chevronRight" size={17} />
+          </Link>
         )}
       </div>
     </article>
