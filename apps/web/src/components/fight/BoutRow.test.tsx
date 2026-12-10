@@ -44,7 +44,8 @@ describe("BoutRow mobile usability", () => {
 
   it("exposes an accessible analysis action only when both fighter IDs exist", () => {
     show(bout({ a_id: "aaaaaaaaaaaaaaaa", b_id: "bbbbbbbbbbbbbbbb", title_fight: true }));
-    const action = screen.getByRole("button", { name: "Ver análise" });
+    const action = screen.getByRole("button", { name: "Prévia rápida" });
+    expect(screen.getByRole("link", { name: /Análise completa: Lutador A Nome Comprido contra Lutador B Nome Comprido/ })).toHaveAttribute("href", "/comparar?a=aaaaaaaaaaaaaaaa&b=bbbbbbbbbbbbbbbb");
     expect(action).toHaveAttribute("aria-expanded", "false");
     expect(action).toHaveAttribute("aria-controls");
     expect(action.className).toContain("min-h-11");

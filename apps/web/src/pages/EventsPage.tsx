@@ -4,8 +4,9 @@ import { api } from "@/data/api";
 import type { Bout, EventSummary } from "@/data/schema";
 import { useData } from "@/data/useData";
 import { useLiveEvent } from "@/data/useLiveEvent";
-import { daysUntil, fmt } from "@/lib/format";
+import { daysUntil, fmt, weightClass } from "@/lib/format";
 import { BoutRow } from "@/components/fight/BoutRow";
+import { FighterPhoto } from "@/components/fighter/FighterPhoto";
 import { ChipGroup, EmptyState, PageSkeleton, Segmented } from "@/components/ui/primitives";
 import { Icon } from "@/components/ui/Icon";
 import { NoData } from "./HomePage";
@@ -220,97 +221,156 @@ function segmentLabel(raw: string): string {
 
 export function EventPage() {
   const { id = "" } = useParams();
-  const state = useData(() => api.event(id), `event-${id}`);
+  return <EventDetails key={id} id={id} />;
+}
+
+function EventDetails({ id }: { id: string }) {
+  const [segmentIndex, setSegmentIndex] = useState(0);
+  const state = useData(() => api.event(id), "event-" + id);
   const e = state.status === "ready" ? state.data : null;
   const live = useLiveEvent(e);
-  const eventSections = e ? segments(e.bouts) : [];
-  const finishedBouts = e?.bouts.filter((bout) => bout.result !== null).length ?? 0;
-  const titleBouts = e?.bouts.filter((bout) => bout.title_fight).length ?? 0;
   if (state.status === "loading") return <PageSkeleton />;
-  if (!e)
-    return (
-      <div className="container-page pt-16">
-        <EmptyState title="Evento não encontrado" action={<Link to="/eventos" className="text-sm font-medium underline underline-offset-4">Ver todos os eventos</Link>} />
-      </div>
-    );
+  if (!e) return (
+    <div className="container-page pt-16">
+      <EmptyState title="Evento não encontrado"
+        action={<Link to="/eventos" className="text-sm font-semibold underline underline-offset-4">Ver todos os eventos</Link>} />
+    </div>
+  );
+
+  const sections = segments(e.bouts);
+  const selectedIndex = Math.min(segmentIndex, Math.max(0, sections.length - 1));
+  const selected = sections[selectedIndex];
+  const main = e.bouts[0];
+  const canCompareMain = !!main?.a_id && !!main?.b_id;
+  const titleBouts = e.bouts.filter((b) => b.title_fight).length;
+  const finishedBouts = e.bouts.filter((b) => b.result !== null).length;
 
   return (
-    <div className="container-page pt-12">
-      <nav aria-label="Trilha" className="mb-6 flex min-w-0 items-center gap-2 text-sm text-faint">
-        <Link to="/eventos" className="shrink-0 hover:text-text">Eventos</Link>
-        <span aria-hidden="true">/</span>
-        <span className="min-w-0 truncate text-muted" title={e.name}>{e.name}</span>
+    <div className="container-page pt-7 sm:pt-10">
+      <nav aria-label="Trilha" className="mb-5 flex min-w-0 items-center gap-2 text-xs font-medium text-muted sm:text-sm">
+        <Link to="/eventos" className="hover:text-text">Eventos</Link>
+        <Icon name="chevronRight" size={14} />
+        <span className="min-w-0 truncate" title={e.name}>{e.name}</span>
       </nav>
-      <h1 className="corner-title text-[clamp(2.4rem,4.8vw,4rem)] font-extrabold leading-tight">{e.name}</h1>
-      <p className="mt-3 flex flex-wrap gap-x-6 gap-y-1 text-muted">
-        <span className="first-letter:uppercase">{e.date ? fmt.dateLong(e.date) : "Data a definir"}</span>
-        {e.location && <span>{e.location}</span>}
-        <span>{e.status === "upcoming" ? "Agendado" : "Concluído"}</span>
-      </p>
+
+      <section aria-label="Evento em destaque" className="corner-hero relative isolate overflow-hidden rounded-3xl border border-line px-5 pb-6 pt-7 shadow-[0_30px_85px_-65px_var(--c-accent)] sm:px-9 sm:pb-9 sm:pt-9">
+        <div className="relative">
+          <div className="flex flex-wrap items-center gap-2.5">
+            <span className="inline-flex items-center gap-2 rounded-full border border-accent/40 bg-accent/10 px-3 py-1.5 text-[0.7rem] font-extrabold uppercase tracking-widest text-text">
+              <span className="size-1.5 rounded-full bg-accent" aria-hidden="true" />
+              Event Center
+            </span>
+            <span className="text-xs font-semibold uppercase tracking-wide text-muted">
+              {e.status === "upcoming" ? "Card anunciado" : "Evento concluído"}
+            </span>
+          </div>
+          <h1 className="corner-title mt-5 max-w-4xl text-[clamp(2rem,5vw,4.5rem)] font-black leading-[1.03]">{e.name}</h1>
+          <p className="mt-3 flex flex-wrap gap-x-5 gap-y-1 text-sm text-muted">
+            <span>{e.date ? fmt.dateLong(e.date) : "Data a definir"}</span>
+            {e.location && <span>{e.location}</span>}
+          </p>
+
+          {main && (
+            <div className="mt-7 rounded-2xl border border-line-soft bg-bg/50 p-4 sm:mt-9 sm:p-7">
+              <div className="mb-5 flex flex-wrap items-center justify-between gap-2">
+                <span className="text-xs font-extrabold uppercase tracking-[0.15em] text-accent">Luta principal</span>
+                <span className="text-xs font-medium text-muted">{weightClass(main.weight_class)}{main.title_fight ? " · Cinturão" : ""}</span>
+              </div>
+              <div className="grid min-w-0 grid-cols-[minmax(0,1fr)_auto_minmax(0,1fr)] items-center gap-2 sm:gap-6">
+                <div className="flex min-w-0 flex-col items-start gap-3">
+                  <FighterPhoto id={main.a_id} name={main.a_name} size="poster" eager />
+                  <p className="max-w-full break-words text-[clamp(1.05rem,3.3vw,2.25rem)] font-black leading-tight tracking-tight">{main.a_name}</p>
+                </div>
+                <span aria-hidden="true" className="self-center rounded-full border border-accent/30 bg-bg/90 px-2.5 py-2 text-xs font-black tracking-wider text-accent shadow-lg sm:px-4 sm:py-3 sm:text-base">VS</span>
+                <div className="flex min-w-0 flex-col items-end gap-3 text-right">
+                  <FighterPhoto id={main.b_id} name={main.b_name} size="poster" eager />
+                  <p className="max-w-full break-words text-[clamp(1.05rem,3.3vw,2.25rem)] font-black leading-tight tracking-tight">{main.b_name}</p>
+                </div>
+              </div>
+              {main.result && <p className="mt-5 text-center text-sm font-semibold text-muted">
+                {main.result.winner_id === main.a_id ? main.a_name + " venceu" : main.result.winner_id === main.b_id ? main.b_name + " venceu" : "Resultado registrado"}
+              </p>}
+              <div className="mt-7 flex flex-wrap items-center gap-3 border-t border-line-soft pt-5">
+                {canCompareMain ? (
+                  <Link to={"/comparar?a=" + main.a_id + "&b=" + main.b_id}
+                    className="corner-action inline-flex min-h-12 items-center justify-center gap-2 rounded-xl bg-accent px-6 text-sm font-extrabold text-on-accent hover:bg-accent-strong">
+                    Abrir análise completa <Icon name="chevronRight" size={18} />
+                  </Link>
+                ) : <p className="text-sm text-muted">Análise individual indisponível: atletas ainda não identificados na base.</p>}
+                <span className="text-xs text-muted">Estatísticas históricas verificadas · sem odds</span>
+              </div>
+            </div>
+          )}
+
+          <div className="mt-6 flex flex-wrap items-baseline gap-x-6 gap-y-2 border-t border-line-soft pt-5">
+            <p className="text-sm text-muted"><strong className="num text-lg font-black text-text">{e.bouts.length}</strong> lutas no card</p>
+            {titleBouts > 0 && <p className="text-sm text-muted"><strong className="num font-bold text-text">{titleBouts}</strong> disputa{titleBouts !== 1 ? "s" : ""} de cinturão</p>}
+            {e.status === "completed" && <p className="text-sm text-muted"><strong className="num font-bold text-text">{finishedBouts}</strong> resultados publicados</p>}
+          </div>
+        </div>
+      </section>
 
       {e.status === "upcoming" && (
-        <div className="mt-6 rounded-xl border border-line bg-surface p-5" role="status" aria-live="polite">
-          <p className="text-sm font-semibold">CornerLab Live</p>
-          <p className="mt-1 text-sm text-muted">
-            {live.status === "live"
-              ? (live.bouts.size > 0 ? "Feed verificado e recente. Estatísticas observadas nos confrontos abaixo." : "Feed conectado; aguardando informações dos confrontos.")
-              : live.status === "checking" ? "Verificando disponibilidade de dados ao vivo..."
-              : live.status === "disabled" ? "Fonte ao vivo ainda não conectada. A programação e os resultados oficiais seguem no snapshot histórico."
-              : live.status === "stale" ? "Feed sem atualização recente. Números temporariamente ocultos."
-              : live.status === "mismatch" ? "Feed com divergência de identidade ou provedor. Números bloqueados."
-              : live.status === "unofficial" ? "Dados ainda não oficiais. Números não exibidos como ao vivo."
-              : "Feed indisponível. O card histórico permanece acessível."}
-          </p>
-          {live.status === "live" && live.bouts.size > 0 && (
-            <p className="mt-2 text-xs font-semibold text-accent">AO VIVO · dados atualizados e validados</p>
-          )}
-          <p className="mt-2 text-xs text-faint">
-            Sem feed autorizado, não há placar, relógio ou golpes em tempo real. O site não simula atualizações.
+        <div className="mt-5 flex items-start gap-3 rounded-xl border border-line-soft bg-surface/50 px-4 py-3 text-xs text-muted" role="status" aria-live="polite">
+          <Icon name="info" size={17} className="mt-0.5 shrink-0 text-accent" />
+          <p>
+            <strong className="font-semibold text-text">Estado do Live: </strong>
+            {live.status === "live" ? (live.bouts.size ? "Observações recentes e verificadas disponíveis nas lutas abaixo." : "Fonte conectada, aguardando observações.")
+              : live.status === "checking" ? "Verificando disponibilidade."
+              : live.status === "disabled" ? "Feed ainda não conectado. Cards e estatísticas históricas continuam disponíveis."
+              : live.status === "stale" ? "Fonte desatualizada; números ao vivo ocultos."
+              : live.status === "mismatch" ? "Divergência de identidade; números ao vivo bloqueados."
+              : live.status === "unofficial" ? "Fonte não verificada para dados ao vivo."
+              : "Feed indisponível."}
+            {" "}Horários e confrontos anunciados podem sofrer alterações.
           </p>
         </div>
       )}
 
-      {e.bouts.length > 0 && (
-        <aside className="mt-7 rounded-xl border border-line-soft bg-surface/60 p-4 sm:p-5" aria-label="Resumo e navegação do card">
-          <div className="flex flex-wrap gap-x-6 gap-y-2 text-sm">
-            <p className="font-semibold"><span className="num text-lg">{e.bouts.length}</span> lutas no card</p>
-            {titleBouts > 0 && <p className="text-muted">{titleBouts} disputa{titleBouts > 1 ? "s" : ""} de cinturão</p>}
-            {e.status === "completed" && <p className="text-muted">{finishedBouts} resultados disponíveis</p>}
+      {e.bouts.length === 0 ? (
+        <div className="mt-10"><EmptyState title="Card ainda não anunciado">
+          As lutas confirmadas serão exibidas aqui quando estiverem disponíveis na base.
+        </EmptyState></div>
+      ) : (
+        <section className="mt-10" aria-labelledby="card-title">
+          <div className="mb-5 flex flex-wrap items-end justify-between gap-2">
+            <div>
+              <p className="corner-eyebrow text-accent">Fight card</p>
+              <h2 id="card-title" className="corner-title mt-1 text-2xl font-black sm:text-3xl">Explore os confrontos</h2>
+            </div>
+            <p className="text-xs text-muted">Selecione a luta para abrir o raio-X completo.</p>
           </div>
-          {eventSections.length > 1 && <nav aria-label="Navegar pelo card" className="mt-4 flex flex-wrap gap-2 border-t border-line-soft pt-4">
-            {eventSections.map(([segment, bouts], index) => (
-              <a key={index} href={"#card-segment-" + index} className="inline-flex min-h-11 items-center rounded-lg border border-line px-3 text-xs font-semibold text-muted hover:border-accent hover:bg-hover hover:text-text focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-text">
-                {segment ? segmentLabel(segment) : "Outras lutas"} <span className="ml-2 text-faint num">{bouts.length}</span>
-              </a>
-            ))}
-          </nav>}
-          <p className="mt-3 text-xs text-faint">Abra somente as análises que quiser explorar.{e.status === "upcoming" ? " O card pode mudar até o evento." : ""}</p>
-        </aside>
-      )}
-      {e.bouts.length === 0 && (
-        <div className="mt-12">
-          <EmptyState title="Card ainda não anunciado">
-            O evento já está no calendário, mas nenhuma luta foi confirmada. As lutas aparecem aqui assim que forem
-            anunciadas, com a análise de cada uma.
-          </EmptyState>
-        </div>
-      )}
-      {eventSections.map(([segment, bouts], index) => (
-        <section key={index} id={"card-segment-" + index} className="mt-12 scroll-mt-28">
-          {segment && <h2 className="mb-3 text-sm font-semibold text-muted">{segmentLabel(segment)}</h2>}
-          <ol className="border-t border-line">
-            {bouts.map((b) => (
-              <BoutRow key={b.id} bout={b} liveBout={live.bouts.get(b.id)} label={b.order === 0 ? "Luta principal" : undefined} />
-            ))}
-          </ol>
+          {sections.length > 1 && (
+            <div role="tablist" aria-label="Partes do card" className="no-scrollbar mb-5 flex gap-2 overflow-x-auto pb-2">
+              {sections.map(([segment, bouts], index) => (
+                <button key={index} id={"event-tab-" + index} role="tab" type="button"
+                  aria-selected={selectedIndex === index} aria-controls="event-card-panel"
+                  onClick={() => setSegmentIndex(index)}
+                  className={"press inline-flex min-h-12 shrink-0 items-center gap-2 rounded-xl border px-4 text-sm font-bold " +
+                    (selectedIndex === index ? "border-accent bg-accent text-on-accent" : "border-line bg-surface text-muted hover:border-accent/40 hover:text-text")}>
+                  {segment ? segmentLabel(segment) : "Outras lutas"}
+                  <span className="num text-xs opacity-70">{bouts.length}</span>
+                </button>
+              ))}
+            </div>
+          )}
+          <div id="event-card-panel" role={sections.length > 1 ? "tabpanel" : undefined}
+            aria-labelledby={sections.length > 1 ? "event-tab-" + selectedIndex : undefined} className="animate-expand">
+            {selected && <ol aria-label={selected[0] ? segmentLabel(selected[0]) : "Card de lutas"} className="space-y-0">
+              {selected[1].map((bout) => (
+                <BoutRow key={bout.id} bout={bout} liveBout={live.bouts.get(bout.id)}
+                  label={bout.order === 0 ? "Luta principal" : undefined} />
+              ))}
+            </ol>}
+          </div>
+          <p className="mt-6 max-w-3xl text-xs leading-relaxed text-faint">
+            {e.status === "upcoming"
+              ? "Card anunciado, sujeito a mudanças. Wikipédia e notícias de confirmação são indicadas nas fontes de cada luta."
+              : "Resultados derivados do histórico publicado; em lutas concluídas, a fonte lista o vencedor primeiro."}
+            {" "}Dados coletados em {fmt.date(e.provenance.collected_at.slice(0, 10))}.
+          </p>
         </section>
-      ))}
-      <p className="mt-6 text-xs text-faint measure">
-        {e.status === "upcoming"
-          ? "Card anunciado, sujeito a mudanças. Estrutura do card pela Wikipédia; trocas de última hora confirmadas por notícias, com link em cada luta."
-          : "Em lutas concluídas, a fonte lista o vencedor primeiro."}{" "}
-        Atualizado em {fmt.date(e.provenance.collected_at.slice(0, 10))}.
-      </p>
+      )}
     </div>
   );
 }
