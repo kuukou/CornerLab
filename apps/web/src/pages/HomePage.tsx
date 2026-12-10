@@ -116,7 +116,7 @@ function FeaturedPanel({ e }: { e: EventSummary }) {
             {main.title_fight && ", disputa de cinturão"}
             {e.bout_count > 1 && <span className="num">. {e.bout_count} lutas no card</span>}
           </p>
-          {schedule && e.bout_count > 0 && <p className="mt-2 text-xs text-muted">Principal prevista: <span className="num font-semibold text-text">{estimatedFightWindow(schedule, 0, e.bout_count)}</span> (Brasília) · estimativa, sujeita a mudanças.</p>}
+          {schedule && e.bout_count > 0 && <p className="mt-2 text-xs text-muted">Previsão da luta principal: <span className="num font-semibold text-text">{estimatedFightWindow(schedule, 0, e.bout_count)}</span> (Brasília) · horário aproximado.</p>}
           {main.result && (
             <p className="mt-1 text-sm font-medium">
               {main.result.winner_id === main.a_id ? main.a_name : main.result.winner_id === main.b_id ? main.b_name : "Sem vencedor"}
@@ -129,7 +129,7 @@ function FeaturedPanel({ e }: { e: EventSummary }) {
       <div className="relative mt-9 flex flex-wrap items-start gap-3">
         <a
           href="#card"
-          className="corner-action press inline-flex h-11 items-center rounded-sm bg-accent px-5 text-sm font-bold text-on-accent hover:bg-accent-strong"
+          className="corner-action press inline-flex h-11 items-center rounded-lg bg-accent px-5 text-sm font-bold text-on-accent hover:bg-accent-strong"
         >
           {upcoming ? "Ver card e análises" : "Ver resultados e análises"}
         </a>
@@ -164,7 +164,7 @@ function UpcomingList({ events }: { events: EventSummary[] }) {
           {events.slice(0, 6).map((e) => {
             const d = e.date ? new Date(`${e.date}T00:00:00Z`) : null;
             return (
-              <li key={e.id} className="border-b border-line-soft">
+              <li key={e.id} className="corner-list-item border-b border-line-soft">
                 <Link to={`/eventos/${e.id}`} className="group corner-lift flex items-center gap-4 rounded-lg px-2 py-3 transition-colors hover:bg-hover">
                   <span className="w-10 shrink-0 text-center">
                     <span className="block text-xl font-bold leading-none num wdth-condensed">{d ? d.getUTCDate() : "—"}</span>
@@ -233,7 +233,7 @@ function EventCard({ event }: { event: FightEvent }) {
         action={<TextLink to={`/eventos/${event.id}`}>Página do evento</TextLink>}
       />
       {schedule && (
-        <p className="mb-4 text-xs text-muted">Horários de Brasília. Início oficial: {brtTime(schedule.eventStartUtc)} · card principal: {brtTime(schedule.mainCardStartUtc)}. Janelas abaixo são <strong>estimativas</strong> de 25–40 min por luta, não horários confirmados.</p>
+        <p className="mb-4 text-xs text-muted">Horários de Brasília. Início oficial: {brtTime(schedule.eventStartUtc)} · card principal: {brtTime(schedule.mainCardStartUtc)}. Os horários das lutas são <strong>estimativas</strong> e podem mudar durante o evento.</p>
       )}
       <ol className="border-t border-line">
         {event.bouts.map((b, i) => (
