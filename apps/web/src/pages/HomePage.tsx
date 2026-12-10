@@ -10,6 +10,7 @@ import { BoutRow } from "@/components/fight/BoutRow";
 import { Icon } from "@/components/ui/Icon";
 import { FighterPhoto } from "@/components/fighter/FighterPhoto";
 import { HeroChanceButton } from "@/components/fight/ChanceButton";
+import { FavoriteAlerts } from "@/components/fighter/FavoriteAlerts";
 import { LiveOverview } from "@/components/live/LiveOverview";
 import { EventCountdown } from "@/components/live/EventCountdown";
 
@@ -45,6 +46,7 @@ export function HomePage() {
           <UpcomingList events={upcoming.filter((e) => e.id !== featured.id)} />
         </div>
       </section>
+      <FavoriteAlerts />
       <FeaturedCard summary={featured} recent={recent} />
     </>
   );
