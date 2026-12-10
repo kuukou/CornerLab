@@ -416,3 +416,20 @@ body {
   .corner-fight-card { transition: none; }
 }
 [data-motion="reduced"] .corner-fight-card { transition: none; }
+
+/* Fight IQ comparison: one-time visual feedback only; never animate actual statistics. */
+@keyframes corner-premium-grow {
+  from { transform: scaleX(0); opacity: .5; }
+  to { transform: scaleX(1); opacity: 1; }
+}
+@keyframes corner-premium-enter {
+  from { opacity: 0; transform: translateY(8px); }
+  to { opacity: 1; transform: none; }
+}
+.corner-premium-switch { animation: corner-premium-enter 240ms var(--ease-out) both; }
+.corner-premium-bar { animation: corner-premium-grow 650ms cubic-bezier(.2,.75,.2,1) both; }
+@media (prefers-reduced-motion: reduce) {
+  .corner-premium-switch, .corner-premium-bar { animation: none !important; }
+}
+[data-motion="reduced"] .corner-premium-switch,
+[data-motion="reduced"] .corner-premium-bar { animation: none !important; }
