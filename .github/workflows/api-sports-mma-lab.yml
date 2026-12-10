@@ -1,0 +1,81 @@
+name: API-Sports MMA private compatibility lab
+
+# Manual diagnostics only. NEVER scheduled, no publishing, no writes.
+# The API key remains a GitHub secret and never goes to a browser or artifact.
+on:
+  workflow_dispatch:
+    inputs:
+      mode:
+        description: "offline (safe default) or single private API diagnostic"
+        type: choice
+        required: true
+        default: offline
+        options: [offline, one_private_request]
+      date:
+        description: "UTC fight date YYYY-MM-DD (only for one_private_request)"
+        required: false
+        type: string
+      acknowledge_provider_terms:
+        description: "I reviewed API-Sports terms and accept private diagnostic use"
+        type: boolean
+        required: true
+        default: false
+      authorize_one_private_request:
+        description: "I approve exactly one private request; no publishing"
+        type: boolean
+        required: true
+        default: false
+
+permissions:
+  contents: read
+
+concurrency:
+  group: api-sports-mma-private-lab
+  cancel-in-progress: false
+
+jobs:
+  offline:
+    name: Offline schema and safety tests
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
+        with:
+          python-version: "3.12"
+      - run: python -m unittest discover -s scripts -p 'test_api_sports_mma_lab.py' -v
+      - name: Safe synthetic compatibility report
+        run: python scripts/api_sports_mma_lab.py >> "$GITHUB_STEP_SUMMARY"
+
+  private_probe:
+    name: Optional private single-request compatibility test
+    needs: offline
+    # All three explicit conditions must be true. Offline mode makes ZERO calls.
+    if: ${{ inputs.mode == 'one_private_request' && inputs.acknowledge_provider_terms == true && inputs.authorize_one_private_request == true }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    env:
+      APISPORTS_MMA_KEY: ${{ secrets.APISPORTS_MMA_KEY }}
+      FIGHT_DATE: ${{ inputs.date }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
+        with:
+          python-version: "3.12"
+      - name: Validate secret presence without printing
+        run: |
+          if [ -z "$APISPORTS_MMA_KEY" ]; then
+            echo "::error::GitHub Actions secret APISPORTS_MMA_KEY is missing"
+            exit 1
+          fi
+      - name: Probe at most one provider request, aggregate metadata only
+        run: |
+          python scripts/api_sports_mma_lab.py --probe-once --date "$FIGHT_DATE" \
+            --acknowledge-provider-terms --authorize-one-private-request >> "$GITHUB_STEP_SUMMARY"
+      - name: Reminder - never enable website live on this evidence alone
+        run: |
+          echo "**This is a private capability sample. No UFC content was persisted or published, no round data or rights were verified.**" >> "$GITHUB_STEP_SUMMARY"

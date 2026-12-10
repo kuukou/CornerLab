@@ -56,3 +56,37 @@ O gate em [`scripts/live_source_policy.py`](../scripts/live_source_policy.py), c
 6. **Arquitetura:** coletor backend com rate limits/backoff, cache, snapshots assinados/verificados por mesmo domínio, monitoramento e sem API key no browser.
 
 **Próxima opção prática:** avaliar a conta gratuita da API-Sports em uma janela de evento com **credencial providenciada pelo usuário**, somente após revisar termos de uso e redistribuição, focando primeiro no **status dos confrontos**. Para **estatísticas de rounds em tempo real**, solicitar acesso de avaliação/licença à Sportradar ou fornecedor equivalente. Não habilitar a UI Live antes dessas validações.
+
+
+## Etapa 2 — laboratório privado API-Sports MMA (PR #59, 10/12/2026)
+
+A documentação oficial identifica o host fixo `https://v1.mma.api-sports.io`, o header `x-apisports-key` e os endpoints `GET /fights?date=YYYY-MM-DD` e `GET /fights/results?date=YYYY-MM-DD`. Define os estados `NS`, `IN`, `PF`, `WO`, `LIVE`, `EOR`, `FT`, `CANC`, `PST`. A documentação também apresenta `/fights/statistics/fighters` e anuncia uma **cadência nominal de atualização de 30 segundos**. Isso **não comprova** atualização durante confrontos UFC reais nem qualidade e disponibilidade de estatísticas por round. [Referência da API](https://api-sports.io/documentation/mma/v1).
+
+**Limitação legal determinante:** os [termos atuais da API-Sports](https://api-sports.io/terms) dizem explicitamente que **o fornecedor não concede por si só licença de uso/publicação dos dados esportivos em aplicações** e que os direitos necessários devem ser obtidos junto aos titulares das competições. Permitir criar websites com a API não significa autorização automática de retransmissão de dados do UFC. Por isso o CornerLab não publica esses conteúdos e a avaliação técnica fica separada do app.
+
+### O que foi implementado
+
+- `scripts/api_sports_mma_lab.py`: adaptador de **compatibilidade**, somente leitura, que por padrão analisa fixture sintética em `scripts/fixtures/api_sports_mma_sample.json`. Recusa payloads malformados, status inesperado, IDs duplicados e mais de 200 entradas; nunca adivinha vínculo com um atleta do CornerLab. Seu resumo apresenta **apenas contagens e estados**, sem nomes, IDs, fotos, estatísticas individuais ou dados esportivos.
+- `scripts/test_api_sports_mma_lab.py`: testes offline de limites, status desconhecido, ausência de permissões e sigilo da chave.
+- `.github/workflows/api-sports-mma-lab.yml`: **workflow somente manual**. O modo padrão é `offline`, sem requisição externa nem segredo. O modo `one_private_request` exige **dois consentimentos explícitos** e o segredo de Actions `APISPORTS_MMA_KEY`. Realiza **no máximo um GET** para host, rota e data fixados; rejeita redirecionamentos e limita a resposta a 1 MB. Não faz retries, não guarda payload bruto e não altera a branch `data`, o site ou o feed `/live/`.
+- CI principal executa os testes do adaptador sem credencial. **Nenhuma coleta automatizada em evento está ativada**.
+
+### Executar sem chave (recomendado, já funciona)
+
+```bash
+python scripts/api_sports_mma_lab.py
+python -m unittest discover -s scripts -p 'test_api_sports_mma_lab.py' -v
+```
+
+No GitHub, também é possível abrir **Actions → API-Sports MMA private compatibility lab → Run workflow → mode: offline**.
+
+### Uma consulta privada opcional (somente após revisar os termos)
+
+1. Crie uma conta e obtenha a chave da API MMA no painel oficial da API-Sports. Revise a autorização de uso **para diagnóstico privado** e as condições do plano gratuito, evitando múltiplas contas para contornar cotas.
+2. Cadastre-a em **Settings → Secrets and variables → Actions → New repository secret** com o nome **`APISPORTS_MMA_KEY`**. **Nunca** envie a chave por chat, commit, issue, screenshot ou variável `VITE_*`.
+3. Execute o workflow manual em `mode: one_private_request`, escolha a **data UTC YYYY-MM-DD** de um evento e marque ambas as confirmações. O relatório do Actions trará apenas o número de registros, estados detectados, inconsistências e cota restante informada pela API. Se a chave estiver ausente, data inválida ou termos não confirmados, **não há consulta**.
+4. Antes de considerar qualquer integração pública, confira cobertura UFC durante um evento, identificação de dois atletas, direitos de redistribuição, atrasos e qualidade real dos campos de round. O diagnóstico **não prova nada disso sozinho**.
+
+**Orçamento:** limite grátis anunciado de 100 chamadas/dia, diagnóstico restrito a **uma chamada por execução manual**. Não existe agendamento ou coleta contínua neste PR. Para transporte frequente, o sistema precisaria de um backend centralizado, cache, limites globais e uma licença adequada; agendadores GitHub Actions não são um substituto confiável de streaming.
+
+**Estado de produção:** `apps/web/public/live/status.json` continua exatamente `disabled`. Nenhuma das saídas do laboratório pode ser aplicada automaticamente a essa rota.

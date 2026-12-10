@@ -121,6 +121,8 @@ jobs:
         run: python -m unittest discover -s scripts -p 'test_monitor.py' -v
       - name: Validar direitos das fontes Live (offline)
         run: python -m unittest discover -s scripts -p 'test_live_source_policy.py' -v
+      - name: Auditar compatibilidade API-Sports sem rede ou credenciais
+        run: python -m unittest discover -s scripts -p 'test_api_sports_mma_lab.py' -v
       - name: Validar pesquisa Fight IQ sem vazamento temporal (offline)
         run: python -m unittest discover -s scripts -p 'test_fight_iq_backtest.py' -v
 
