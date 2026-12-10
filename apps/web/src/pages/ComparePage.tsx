@@ -113,12 +113,12 @@ function Comparison({ aId, bId }: { aId: string; bId: string }) {
 
 function SummarySide({ f, side }: { f: FighterProfile; side: "a" | "b" }) {
   return (
-    <div className={side === "b" ? "text-right" : ""}>
+    <div className={`min-w-0 ${side === "b" ? "text-right" : ""}`}>
       <div className={`mb-4 flex ${side === "b" ? "justify-end" : ""}`}>
         <FighterPhoto id={f.id} name={f.name} size="profile" />
       </div>
       <span className={`mb-4 block h-1 w-12 ${side === "a" ? "bg-side-a" : "ml-auto bg-side-b"}`} />
-      <Link to={`/lutadores/${f.id}`} className="corner-title text-[clamp(1.8rem,3.5vw,3rem)] font-extrabold hover:underline">
+      <Link to={`/lutadores/${f.id}`} className="corner-title block max-w-full break-normal text-[clamp(1.2rem,4.5vw,2rem)] font-extrabold leading-tight [overflow-wrap:normal] hover:underline sm:text-[clamp(1.8rem,3.5vw,3rem)]">
         {f.name}
       </Link>
       <p className="mt-1 text-sm text-muted num">
@@ -135,7 +135,7 @@ function SummarySide({ f, side }: { f: FighterProfile; side: "a" | "b" }) {
 
 function Summary({ a, b }: { a: FighterProfile; b: FighterProfile }) {
   return (
-    <section aria-label="Resumo" className="mt-14 grid grid-cols-2 gap-6 border-b border-line-soft pb-10">
+    <section aria-label="Resumo" className="mt-14 grid grid-cols-2 gap-3 border-b border-line-soft pb-10 sm:gap-6">
       <SummarySide f={a} side="a" />
       <SummarySide f={b} side="b" />
     </section>
