@@ -237,10 +237,13 @@ function EventCard({ event }: { event: FightEvent }) {
       )}
       <ol className="border-t border-line">
         {event.bouts.map((b, i) => (
-          <li key={b.id}>
-            {schedule && <p className="pt-3 text-xs text-muted">Previsão da luta: <span className="num font-semibold text-text">{estimatedFightWindow(schedule, i, event.bouts.length)}</span> (Brasília)</p>}
-            <BoutRow bout={b} label={i === 0 ? "Luta principal" : i === 1 ? "Co-main event" : undefined} defaultOpen={i === 0} />
-          </li>
+          <BoutRow
+            key={b.id}
+            bout={b}
+            label={i === 0 ? "Luta principal" : i === 1 ? "Co-main event" : undefined}
+            defaultOpen={i === 0}
+            timing={schedule ? estimatedFightWindow(schedule, i, event.bouts.length) : null}
+          />
         ))}
       </ol>
     </section>
