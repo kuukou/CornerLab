@@ -354,6 +354,8 @@ def evaluate(observations: list[dict], end_year: int) -> dict:
     holdouts = list(range(end_year - YEARS_REQUIRED + 1, end_year + 1))
     folds: list[dict] = []
     all_raw, all_base, all_calibrated = [], [], []
+    all_elo, all_opposition = [], []
+    paired_test_rows: list[dict] = []
     for year in holdouts:
         test = [r for r in observations if r["year"] == year]
         past = [r for r in observations if r["year"] < year]
@@ -362,6 +364,19 @@ def evaluate(observations: list[dict], end_year: int) -> dict:
         baseline = [(0.5, r["won"]) for r in test]
         calibrated = [(sigmoid(mapping[0] + mapping[1] * logit(r["score"])), r["won"])
                       for r in test] if mapping else []
+        # The research models share the exact same eligible fights, never a cherry-picked subset.
+        models_available = all("elo" in r and "opposition" in r and "date" in r for r in test)
+        elo = [(r["elo"], r["won"]) for r in test] if models_available else []
+        opposition = [(r["opposition"], r["won"]) for r in test] if models_available else []
+        all_elo.extend(elo)
+        all_opposition.extend(opposition)
+        if models_available and mapping:
+            paired_test_rows.extend({
+                "date": r["date"], "year": year, "won": r["won"],
+                "raw": r["score"], "baseline": .5,
+                "elo": r["elo"], "opposition": r["opposition"],
+                "platt": sigmoid(mapping[0] + mapping[1] * logit(r["score"])),
+            } for r in test)
         all_raw.extend(raw)
         all_base.extend(baseline)
         all_calibrated.extend(calibrated)
@@ -370,18 +385,30 @@ def evaluate(observations: list[dict], end_year: int) -> dict:
             "eligible": len(test) >= MIN_HOLDOUT,
             "platt_mapping_trained_on_past": mapping is not None,
             "raw": metric_summary(raw), "baseline_50pct": metric_summary(baseline),
+            "elo_400_k24": metric_summary(elo), "opposition_adjusted": metric_summary(opposition),
             "platt": metric_summary(calibrated),
         })
     eligible = all(f["eligible"] and f["platt_mapping_trained_on_past"] for f in folds)
     score = metric_summary(all_raw)
     reference = metric_summary(all_base)
+    complete_comparison = (eligible and len(paired_test_rows) == len(all_raw)
+                           and len(all_elo) == len(all_raw))
+    intervals = {
+        "raw_minus_elo": cluster_bootstrap_brier_delta(paired_test_rows, "raw", "elo"),
+        "platt_minus_elo": cluster_bootstrap_brier_delta(paired_test_rows, "platt", "elo"),
+        "opposition_minus_elo": cluster_bootstrap_brier_delta(paired_test_rows, "opposition", "elo"),
+        "raw_minus_50pct": cluster_bootstrap_brier_delta(paired_test_rows, "raw", "baseline"),
+    } if complete_comparison else None
     return {
         "status": "evaluated" if eligible else "insufficient_data",
         "protocol": {
             "holdout_years": holdouts, "same_day_embargo": True,
             "predictor": "fixed Fight IQ 2.0 heuristic",
             "calibration": "regularized logistic/Platt mapping fit only on earlier years",
-            "baseline": "fixed 50 percent", "min_train": MIN_TRAIN,
+            "baseline": "fixed 50 percent, Elo 400-point K=24", "min_train": MIN_TRAIN,
+            "elo_initial": ELO_INITIAL, "elo_k": ELO_K,
+            "opposition_feature": "mean previous opponents' strictly prior-date Elo",
+            "opposition_adjustment": "heuristic +0.05*tanh(Elo-difference/200), research only",
             "min_test_per_year": MIN_HOLDOUT,
             "historical_career_as_of_each_date": True,
         },
@@ -389,11 +416,18 @@ def evaluate(observations: list[dict], end_year: int) -> dict:
         "pooled": {
             "raw": score,
             "baseline_50pct": reference,
+            "elo_400_k24": metric_summary(all_elo) if complete_comparison else None,
+            "opposition_adjusted": metric_summary(all_opposition) if complete_comparison else None,
             # Skip pooling calibrated metric if some years lack a trained calibrator.
             "platt": metric_summary(all_calibrated) if eligible else None,
         },
         "beats_50pct_brier": bool(eligible and score and reference and score["brier"] < reference["brier"]),
         "beats_50pct_log_loss": bool(eligible and score and reference and score["log_loss"] < reference["log_loss"]),
+        "confidence_intervals": intervals,
+        "beats_elo_brier_with_cluster_ci": bool(
+            intervals and intervals["raw_minus_elo"] and
+            intervals["raw_minus_elo"]["ci95"][1] < 0
+        ),
         # Never auto-authorize production probabilities based only on this prototype.
         "production_probability_approved": False,
         "limitations": [
@@ -401,7 +435,10 @@ def evaluate(observations: list[dict], end_year: int) -> dict:
             "Same-day results excluded from every pre-fight feature.",
             "No odds, injuries or historically frozen opponent metadata.",
             "Current prototype is NOT a published or calibrated win probability.",
-            "Requires richer baselines, uncertainty intervals and external validation.",
+            "Bootstrap ranges quantify model-error difference, not a fighter's win-probability interval.",
+            "Elo and historical-opponent means use UFC results only, no external bouts.",
+            "Elo K and opposition shift are fixed exploratory choices, not validated hyperparameters.",
+            "Requires external validation and fighter-level uncertainty before production.",
         ],
     }
 
