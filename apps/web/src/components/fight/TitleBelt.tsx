@@ -1,4 +1,7 @@
 import { weightClass } from "@/lib/format";
+import { api } from "@/data/api";
+import { useData } from "@/data/useData";
+import type { EventSummary } from "@/data/schema";
 
 /** Championship limits (not the +1 lb allowance for non-title fights). */
 const LIMIT_LB: Record<string, number> = {
@@ -95,4 +98,15 @@ export function TitleBelt({ eventName, first, second, titleFight, division, note
       </span>
     </div>
   );
+}
+
+/** The event summary omits bout notes. Read the validated event snapshot so
+ * that home can detect title fights even when title_fight=false upstream. */
+export function SummaryTitleBelt({ event }: { event: EventSummary }) {
+  const detail = useData(() => api.event(event.id), "belt-event-" + event.id);
+  const main = event.main;
+  if (!main) return null;
+  const note = detail.status === "ready" ? detail.data.bouts.find((b) => b.order === 0)?.note : null;
+  return <TitleBelt eventName={event.name} first={main.a_name} second={main.b_name}
+    titleFight={main.title_fight} division={main.weight_class} note={note} />;
 }
