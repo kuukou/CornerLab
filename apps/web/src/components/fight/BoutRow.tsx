@@ -6,6 +6,7 @@ import type { LiveBout } from "@/data/liveSchema";
 import { LiveBoutInfo } from "./LiveBoutInfo";
 import { useData } from "@/data/useData";
 import { method, weightClass } from "@/lib/format";
+import { championshipFromNote } from "@/components/fight/TitleBelt";
 import { FighterLink } from "@/components/fighter/FighterLink";
 import { FighterPhoto } from "@/components/fighter/FighterPhoto";
 import { MatchupTape } from "@/components/tape/MatchupTape";
@@ -54,6 +55,7 @@ export function BoutRow({ bout, label, defaultOpen = false, liveBout, timing }: 
   const panel = useId();
   const canAnalyze = !!bout.a_id && !!bout.b_id;
   const loser = (id: string | null) => (bout.result?.winner_id && bout.result.winner_id !== id ? "text-muted" : "");
+  const titleFight = bout.title_fight || championshipFromNote(bout.note) || /\\bBMF\\b/i.test(bout.note ?? "");
   const missing = [bout.a_id ? null : bout.a_name, bout.b_id ? null : bout.b_name].filter(Boolean);
 
   return (
@@ -62,7 +64,7 @@ export function BoutRow({ bout, label, defaultOpen = false, liveBout, timing }: 
         <span className="hidden text-xs font-semibold uppercase tracking-wide text-muted sm:block">
           {label ?? weightClass(bout.weight_class)}
           {label && <span className="block">{weightClass(bout.weight_class)}</span>}
-          {bout.title_fight && (
+          {titleFight && (
             <span className="mt-1 flex items-center gap-1 text-accent">
               <Icon name="belt" size={14} /> Cinturão
             </span>
