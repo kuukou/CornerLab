@@ -60,7 +60,7 @@ const BELTS = {
   },
   ufc: {
     title: "Cinturão UFC",
-    image: "https://thumb.wikimedia.org/wikipedia/commons/thumb/9/9f/UFC_Championship_Belt.jpg/330px-UFC_Championship_Belt.jpg",
+    image: "https://upload.wikimedia.org/wikipedia/commons/thumb/9/9f/UFC_Championship_Belt.jpg/330px-UFC_Championship_Belt.jpg",
     credit: "Andrius Petrucenia · CC BY-SA 2.0",
     source: "https://commons.wikimedia.org/wiki/File:UFC_Championship_Belt.jpg",
   },
