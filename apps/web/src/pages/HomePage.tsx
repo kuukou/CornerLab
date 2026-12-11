@@ -183,34 +183,35 @@ export function UpcomingList({ events }: { events: EventSummary[] }) {
 
 function UpcomingSecondary({ e }: { e: EventSummary }) {
   return (
-    <span className="block truncate text-xs text-muted">
+    <span className="block text-xs leading-snug text-muted line-clamp-2">
       {e.main ? e.main.a_name + " vs " + e.main.b_name : "Card a confirmar"}
     </span>
   );
 }
 
-/** A short, visible route into the product's three most useful journeys. */
+/** A compact utility rail, without repeating the calendar destination above. */
 export function QuickAccess() {
   const links = [
-    { to: "/eventos", eyebrow: "01 / Agenda", title: "Explorar eventos", detail: "Cards, horários e resultados", icon: "calendar" as const },
-    { to: "/comparar", eyebrow: "02 / Fight IQ", title: "Analisar confronto", detail: "Estatísticas lado a lado", icon: "swap" as const },
-    { to: "/laboratorio", eyebrow: "03 / Data Lab", title: "Descobrir atletas", detail: "Métricas e ranking UFC", icon: "chart" as const },
+    { to: "/comparar", title: "Comparar lutadores", detail: "Fight IQ", icon: "swap" as const },
+    { to: "/laboratorio", title: "Explorar estatísticas", detail: "Data Lab", icon: "chart" as const },
   ];
   return (
-    <nav aria-label="Explorar ferramentas do CornerLab" className="container-page py-8 sm:py-10">
-      <ul className="grid gap-3 sm:grid-cols-3">
+    <nav aria-label="Ferramentas de análise" className="container-page py-5 sm:py-7">
+      <ul className="grid gap-2 sm:grid-cols-2">
         {links.map((item) => (
           <li key={item.to}>
-            <Link to={item.to} className="corner-interactive-surface group flex h-full min-h-24 items-center gap-4 rounded-2xl border border-line bg-surface p-4 sm:p-5 hover:bg-raised/70">
-              <span className="flex size-11 shrink-0 items-center justify-center rounded-xl border border-line-soft bg-raised text-accent">
-                <Icon name={item.icon} size={21} />
+            <Link
+              to={item.to}
+              className="corner-interactive-surface group flex min-h-14 items-center gap-3 rounded-xl border border-line-soft bg-surface/65 px-4 py-3 hover:border-accent/35 hover:bg-raised/60"
+            >
+              <span className="flex size-9 shrink-0 items-center justify-center rounded-lg bg-raised text-muted">
+                <Icon name={item.icon} size={18} />
               </span>
               <span className="min-w-0 flex-1">
-                <span className="block text-2xs font-semibold uppercase tracking-[.13em] text-faint">{item.eyebrow}</span>
-                <span className="mt-1 block text-sm font-extrabold text-text">{item.title}</span>
-                <span className="mt-0.5 block text-xs text-muted">{item.detail}</span>
+                <span className="block text-xs font-semibold uppercase tracking-wide text-faint">{item.detail}</span>
+                <span className="block text-sm font-bold text-text">{item.title}</span>
               </span>
-              <Icon name="chevronRight" size={17} className="shrink-0 text-faint group-hover:text-accent" />
+              <Icon name="chevronRight" size={17} className="shrink-0 text-faint transition-colors group-hover:text-accent" />
             </Link>
           </li>
         ))}

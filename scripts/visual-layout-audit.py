@@ -1,0 +1,150 @@
+#!/usr/bin/env python3
+"""Browser-based responsive layout audit using explicitly fictional fixture data.
+
+Runs in GitHub Actions against the Vite development server, never production
+data or signed-in users. Screenshot artifacts are inspection evidence, not
+a substitute for human visual design review.
+"""
+from __future__ import annotations
+
+import json
+import os
+import sys
+from pathlib import Path
+
+from playwright.sync_api import sync_playwright
+
+ROOT = Path(__file__).resolve().parent.parent
+FIXTURES = ROOT / "data" / "fixtures"
+OUT = ROOT / "apps" / "web" / "visual-audit-output"
+BASE = os.environ.get("VISUAL_BASE_URL", "http://127.0.0.1:4173").rstrip("/")
+WIDTHS = (320, 390, 768, 1024, 1440)
+THEMES = ("dark", "light")
+
+
+def routes() -> list[tuple[str, str, str]]:
+    events = json.loads((FIXTURES / "events.json").read_text(encoding="utf-8"))
+    fighters = json.loads((FIXTURES / "fighters" / "index.json").read_text(encoding="utf-8"))
+    first_event = next((event for event in events if event["status"] == "upcoming"), events[0])
+    first_fighter = fighters[0]
+    return [
+        ("home", "/", first_event["name"]),
+        ("events", "/eventos", "Eventos"),
+        ("event-detail", "/eventos/" + first_event["id"], first_event["name"]),
+        ("fighters", "/lutadores", "Lutadores"),
+        ("fighter-profile", "/lutadores/" + first_fighter["id"], first_fighter["name"]),
+        ("compare", "/comparar", "Comparar lutadores"),
+    ]
+
+
+def main() -> int:
+    OUT.mkdir(parents=True, exist_ok=True)
+    problems: list[str] = []
+    measurements: list[dict] = []
+    screenshots: list[str] = []
+
+    with sync_playwright() as pw:
+        browser = pw.chromium.launch(headless=True, args=["--disable-dev-shm-usage"])
+        try:
+            for theme in THEMES:
+                for width in WIDTHS:
+                    context = browser.new_context(
+                        viewport={"width": width, "height": 900},
+                        device_scale_factor=1,
+                        reduced_motion="reduce",
+                        color_scheme=theme,
+                        locale="pt-BR",
+                    )
+                    # The site reads the theme from local storage during startup.
+                    # theme-init.js reads localStorage after the HTML root exists.
+                    # Never access documentElement during Playwright's earlier init phase.
+                    context.add_init_script(
+                        "try { localStorage.setItem('cornerlab:theme', '" + theme + "'); } catch (_) {}"
+                    )
+                    page = context.new_page()
+                    runtime_errors: list[str] = []
+                    page.on("pageerror", lambda error: runtime_errors.append(str(error)))
+                    for label, route, expected in routes():
+                        key = f"{label}/{theme}/{width}"
+                        try:
+                            page.goto(BASE + route, wait_until="domcontentloaded", timeout=30000)
+                            page.locator("main h1").first.wait_for(state="visible", timeout=22000)
+                            page.wait_for_timeout(250)
+                            title = page.locator("main h1").first.inner_text(timeout=3000).strip()
+                            if expected.casefold() not in title.casefold():
+                                problems.append(f"{key}: unexpected main heading {title!r}; expected {expected!r}")
+
+                            measure = page.evaluate(
+                                """() => {
+                                  const root = document.documentElement;
+                                  const head = document.querySelector('header a[aria-label="CornerLab, página inicial"]');
+                                  const menu = document.querySelector('header button[aria-label="Abrir menu"], header button[aria-label="Fechar menu"]');
+                                  const heading = document.querySelector('main h1');
+                                  const r = (el) => {
+                                    if (!el) return null;
+                                    const box = el.getBoundingClientRect();
+                                    return {left: box.left, right: box.right, top: box.top, bottom: box.bottom, width: box.width, height: box.height};
+                                  };
+                                  return {
+                                    viewport: window.innerWidth,
+                                    documentWidth: root.scrollWidth,
+                                    contentWidth: document.body.scrollWidth,
+                                    heading: r(heading),
+                                    logo: r(head),
+                                    menu: menu && getComputedStyle(menu).display !== 'none' ? r(menu) : null,
+                                    filterPosition: (document.querySelector('main [class*="lg:sticky"]') &&
+                                      getComputedStyle(document.querySelector('main [class*="lg:sticky"]')).position) || null
+                                  };
+                                }"""
+                            )
+                            measurements.append({"route": label, "theme": theme, "width": width, **measure})
+                            if measure["documentWidth"] > width + 2 or measure["contentWidth"] > width + 2:
+                                problems.append(f"{key}: horizontal overflow (document {measure['documentWidth']}, body {measure['contentWidth']})")
+                            heading = measure["heading"]
+                            if heading and (heading["left"] < -2 or heading["right"] > width + 2):
+                                problems.append(f"{key}: main heading extends outside viewport: {heading}")
+                            logo, menu = measure["logo"], measure["menu"]
+                            if menu and logo and logo["right"] > menu["left"] - 2:
+                                problems.append(f"{key}: header logo overlaps mobile-menu button")
+                            if label in ("events", "fighters"):
+                                expected_position = "sticky" if width >= 1024 else "relative"
+                                if measure["filterPosition"] != expected_position:
+                                    problems.append(f"{key}: filters position is {measure['filterPosition']}, expected {expected_position}")
+
+                            if label == "home" and "A luta começa aqui" in page.locator("main").inner_text():
+                                problems.append(f"{key}: removed slogan has returned")
+
+                            if width in (320, 768, 1440) and label in ("home", "events", "event-detail", "fighter-profile", "compare"):
+                                filename = f"{label}-{width}-{theme}.png"
+                                page.screenshot(path=str(OUT / filename), full_page=False, animations="disabled")
+                                screenshots.append(filename)
+                        except Exception as exc:
+                            problems.append(f"{key}: browser navigation/layout failure: {exc}")
+                    if runtime_errors:
+                        problems.extend(f"{theme}/{width}: JS error: {err}" for err in sorted(set(runtime_errors)))
+                    page.close()
+                    context.close()
+        finally:
+            browser.close()
+
+    report = {
+        "source": "local Vite development server, fiction-only data/fixtures",
+        "views": len(measurements),
+        "viewport_widths": list(WIDTHS),
+        "themes": list(THEMES),
+        "screenshots": screenshots,
+        "errors": problems,
+        "geometry": measurements,
+    }
+    (OUT / "report.json").write_text(json.dumps(report, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
+    print(f"Responsive browser QA: {len(measurements)} views, {len(screenshots)} screenshots, {len(problems)} issues")
+    if problems:
+        for problem in problems[:40]:
+            print("::error::" + problem)
+        return 1
+    print("PASS: no unexpected horizontal overflow, clipped H1 or mobile header collision in sampled routes")
+    return 0
+
+
+if __name__ == "__main__":
+    sys.exit(main())
