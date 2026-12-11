@@ -55,7 +55,7 @@ export function BoutRow({ bout, label, defaultOpen = false, liveBout, timing }: 
   const panel = useId();
   const canAnalyze = !!bout.a_id && !!bout.b_id;
   const loser = (id: string | null) => (bout.result?.winner_id && bout.result.winner_id !== id ? "text-muted" : "");
-  const titleFight = bout.title_fight || championshipFromNote(bout.note) || /\\bBMF\\b/i.test(bout.note ?? "");
+  const titleFight = bout.title_fight || championshipFromNote(bout.note) || /\bBMF\b/i.test(bout.note ?? "");
   const missing = [bout.a_id ? null : bout.a_name, bout.b_id ? null : bout.b_name].filter(Boolean);
 
   return (
