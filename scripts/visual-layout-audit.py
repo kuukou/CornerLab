@@ -135,6 +135,10 @@ def main() -> int:
                                     page.wait_for_function(
                                         "() => !new URLSearchParams(location.search).has('visao')"
                                     )
+                                    # Clicking tabs scrolls them into view in Chromium.
+                                    # Reset to the top so the baseline screenshot still
+                                    # audits the global header, introduction and spacing.
+                                    page.evaluate("window.scrollTo(0, 0)")
 
                             if width in (320, 768, 1440) and label in ("home", "events", "event-detail", "fighter-profile", "compare", "compare-selected"):
                                 filename = f"{label}-{width}-{theme}.png"
