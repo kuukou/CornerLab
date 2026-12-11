@@ -6,7 +6,7 @@ import { FighterPhoto } from "@/components/fighter/FighterPhoto";
 import { Icon } from "@/components/ui/Icon";
 import { weightClass } from "@/lib/format";
 
-const UFC335_SOURCE = "https://www.ufc.com.br/news/ufc-335-card-completo-horario-e-onde-assistir-ao-vivo";
+const UFC335_SOURCE = "https://www.ufc.com.br/news/ufc-335-card-completo-horario-onde-assistir-ao-vivo";
 
 /** Editorial facts must match the confirmed event AND the announced fighters. */
 export function verifiedMainTitle(event: EventSummary): { label: string; source: string } | null {
