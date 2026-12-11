@@ -62,9 +62,9 @@ export function ComparePage() {
         <span className="h-px w-8 bg-line" aria-hidden="true" />
         <p className="text-xs font-semibold uppercase tracking-wide text-muted">Inteligência de confronto</p>
       </div>
-      <h1 className="corner-title mt-3 text-[clamp(2.2rem,5vw,4rem)] font-black leading-[1.05]">O confronto, por dentro.</h1>
+      <h1 className="corner-title mt-3 text-[clamp(2.2rem,5vw,4rem)] font-black leading-[1.05]">Comparar lutadores</h1>
       <p className="mt-3 max-w-2xl text-sm leading-relaxed text-muted">
-        Duas trajetórias, dados verificados e leitura objetiva. Explore só o que importa, sem números inventados.
+        Escolha os atletas para comparar histórico, médias e evolução com dados publicados.
       </p>
       {selectedPair ? (
         <details className="group mt-5 rounded-xl border border-line-soft bg-surface/50 px-4 transition-colors hover:border-accent/35 open:border-accent/40">
@@ -84,7 +84,7 @@ export function ComparePage() {
         <Comparison key={aId + "-" + bId} aId={aId!} bId={bId!} />
       ) : (
         <div className="mt-8">
-          <EmptyState icon="swap" title={aId && aId === bId ? "Escolha dois lutadores diferentes" : "O próximo duelo começa aqui"}>
+          <EmptyState icon="swap" title={aId && aId === bId ? "Escolha dois lutadores diferentes" : "Selecione dois lutadores"}>
             Também é possível acessar a análise completa diretamente do card de qualquer evento.
           </EmptyState>
         </div>
