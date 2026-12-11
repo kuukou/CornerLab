@@ -15,6 +15,7 @@ export type PremiumMetric = {
   aWidth: number;
   bWidth: number;
   available: boolean;
+  higherIsBetter: boolean | null;
 };
 
 const GROUPS: { key: MetricGroup; title: string; summary: string; keys: string[] }[] = [
@@ -49,6 +50,7 @@ export function buildPremiumMetrics(a: FighterProfile, b: FighterProfile, group:
       aWidth: width(av),
       bWidth: width(bv),
       available,
+      higherIsBetter: metric.higherIsBetter,
     }];
   });
 }
@@ -104,7 +106,7 @@ export function PremiumComparison({ a, b }: { a: FighterProfile; b: FighterProfi
               <div className="flex min-w-0 flex-wrap items-start justify-between gap-2 sm:flex-nowrap sm:gap-3">
                 <div className="min-w-0">
                   <h4 className="text-sm font-semibold leading-snug">{row.label}</h4>
-                  <p className="mt-1 text-2xs font-medium text-faint">{row.key === "sapm" ? "Menor valor é melhor" : "Maior valor é melhor"}</p>
+                  <p className="mt-1 text-2xs font-medium text-faint">{row.higherIsBetter === false ? "Menor valor é melhor" : row.higherIsBetter === true ? "Maior valor é melhor" : "Sem direção de vantagem"}</p>
                 </div>
                 <span className="min-w-0 break-words text-xs font-medium text-muted sm:text-right">
                   {!row.available ? "Comparação indisponível" : row.leader === "a" ? "Melhor média: " + a.name : row.leader === "b" ? "Melhor média: " + b.name : "Mesma média"}
