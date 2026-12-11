@@ -1,6 +1,8 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { cleanup, render, screen, within } from "@testing-library/react";
 import { MemoryRouter } from "react-router";
+import { readFileSync } from "node:fs";
+import { resolve } from "node:path";
 import type { EventSummary } from "@/data/schema";
 import { FeaturedPanel, QuickAccess, UpcomingList } from "./HomePage";
 import { EventRow } from "./EventsPage";
@@ -22,11 +24,19 @@ const featured = summary("1111111111111111", "UFC Demo", "2099-01-07");
 afterEach(cleanup);
 
 describe("visible home and event navigation redesign", () => {
+  it("starts with event information instead of an oversized promotional slogan", () => {
+    const source = readFileSync(resolve(process.cwd(), "src/pages/HomePage.tsx"), "utf8");
+    expect(source).not.toContain("A luta começa aqui.");
+    expect(source).not.toContain("Eventos, confrontos e estatísticas em uma experiência feita para explorar.");
+    expect(source).not.toContain("text-[clamp(2.4rem,5.5vw,4.8rem)]");
+    expect(source).toContain("<FeaturedPanel e={featured} />");
+  });
   it("makes the main bout and both decisions immediately visible in a side-by-side feature", () => {
     render(<MemoryRouter><FeaturedPanel e={featured} /></MemoryRouter>);
     const feature = screen.getByRole("article", { name: "Evento em destaque" });
     expect(feature.querySelector('[class*="lg:grid-cols-"]')).not.toBeNull();
-    expect(within(feature).getByRole("heading", { name: "UFC Demo" })).toBeInTheDocument();
+    expect(within(feature).getByRole("heading", { level: 1, name: "UFC Demo" })).toBeInTheDocument();
+    expect(feature).not.toHaveTextContent("A luta começa aqui.");
     expect(within(feature).getByRole("link", { name: /Explorar card/ }))
       .toHaveAttribute("href", "/eventos/1111111111111111");
     expect(within(feature).getByRole("link", { name: /Análise Fight IQ/ }))
