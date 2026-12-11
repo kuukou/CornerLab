@@ -17,7 +17,7 @@ describe("Identidade visual do lutador", () => {
   it("não inventa apelido quando a base não informa", () => {
     render(<FighterIdentity id={null} name="Atleta sem apelido" />);
     expect(screen.getByText("Atleta sem apelido")).toBeInTheDocument();
-    expect(screen.queryByText(/apelido indisponível|desconhecido|sem apelido/i)).not.toBeInTheDocument();
+    expect(screen.getByText("Atleta sem apelido").parentElement?.children).toHaveLength(1);
   });
   it("ignora apelidos vazios e respeita alternativas informadas", () => {
     render(<FighterNickname id={null} nickname="   " />);
