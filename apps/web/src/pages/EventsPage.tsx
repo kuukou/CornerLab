@@ -4,6 +4,7 @@ import { api } from "@/data/api";
 import type { Bout, EventSummary } from "@/data/schema";
 import { useData } from "@/data/useData";
 import { useLiveEvent } from "@/data/useLiveEvent";
+import { EventNightCenter } from "@/components/live/EventNightCenter";
 import { daysUntil, fmt } from "@/lib/format";
 import { BoutRow } from "@/components/fight/BoutRow";
 import { TitleBelt, beltKind } from "@/components/fight/TitleBelt";
@@ -347,22 +348,7 @@ function EventDetails({ id }: { id: string }) {
         </div>
       </section>
 
-      {e.status === "upcoming" && (
-        <div className="mt-5 flex items-start gap-3 rounded-xl border border-line-soft bg-surface/50 px-4 py-3 text-xs text-muted" role="status" aria-live="polite">
-          <Icon name="info" size={17} className="mt-0.5 shrink-0 text-accent" />
-          <p>
-            <strong className="font-semibold text-text">Estado do Live: </strong>
-            {live.status === "live" ? (live.bouts.size ? "Observações recentes e verificadas disponíveis nas lutas abaixo." : "Fonte conectada, aguardando observações.")
-              : live.status === "checking" ? "Verificando disponibilidade."
-              : live.status === "disabled" ? "Feed ainda não conectado. Cards e estatísticas históricas continuam disponíveis."
-              : live.status === "stale" ? "Fonte desatualizada; números ao vivo ocultos."
-              : live.status === "mismatch" ? "Divergência de identidade; números ao vivo bloqueados."
-              : live.status === "unofficial" ? "Fonte não verificada para dados ao vivo."
-              : "Feed indisponível."}
-            {" "}Horários e confrontos anunciados podem sofrer alterações.
-          </p>
-        </div>
-      )}
+      <EventNightCenter event={e} live={live} />
 
       {e.bouts.length === 0 ? (
         <div className="mt-10"><EmptyState title="Card ainda não anunciado">
