@@ -109,7 +109,7 @@ export function EventsPage() {
         {upcomingAll.length} eventos anunciados e {completedAll.length} já realizados, com resultados oficiais.
       </p></div>
 
-      <div className="sticky top-16 z-20 -mx-5 mt-8 border-b border-line bg-bg/95 px-5 pb-3 pt-3 backdrop-blur-xl md:-mx-8 md:px-8">
+      <div className="relative z-20 -mx-5 mt-7 border-b border-line bg-bg/95 px-5 pb-3 pt-3 lg:sticky lg:top-16 lg:backdrop-blur-xl md:-mx-8 md:px-8">
         <div className="flex flex-wrap items-center gap-3">
           <Segmented
             label="Mostrar"
