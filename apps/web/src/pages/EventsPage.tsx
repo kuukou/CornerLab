@@ -6,6 +6,7 @@ import { useData } from "@/data/useData";
 import { useLiveEvent } from "@/data/useLiveEvent";
 import { daysUntil, fmt, weightClass } from "@/lib/format";
 import { BoutRow } from "@/components/fight/BoutRow";
+import { TitleBelt, beltKind } from "@/components/fight/TitleBelt";
 import { FighterPhoto } from "@/components/fighter/FighterPhoto";
 import { ChipGroup, EmptyState, PageSkeleton, Segmented } from "@/components/ui/primitives";
 import { Icon } from "@/components/ui/Icon";
@@ -247,7 +248,7 @@ function EventDetails({ id }: { id: string }) {
   const selected = sections[selectedIndex];
   const main = e.bouts[0];
   const canCompareMain = !!main?.a_id && !!main?.b_id;
-  const titleBouts = e.bouts.filter((b) => b.title_fight).length;
+  const titleBouts = e.bouts.filter((b) => beltKind(e.name, b.a_name, b.b_name, b.title_fight, b.note) !== null).length;
   const finishedBouts = e.bouts.filter((b) => b.result !== null).length;
 
   return (
@@ -277,9 +278,10 @@ function EventDetails({ id }: { id: string }) {
 
           {main && (
             <div className="mt-7 rounded-2xl border border-line-soft bg-bg/50 p-4 sm:mt-9 sm:p-7">
-              <div className="mb-5 flex flex-wrap items-center justify-between gap-2">
+              <div className="mb-5 flex flex-wrap items-center justify-between gap-3">
                 <span className="text-xs font-extrabold uppercase tracking-[0.15em] text-accent">Luta principal</span>
-                <span className="text-xs font-medium text-muted">{weightClass(main.weight_class)}{main.title_fight ? " · Cinturão" : ""}</span>
+                <TitleBelt eventName={e.name} first={main.a_name} second={main.b_name}
+                  titleFight={main.title_fight} division={main.weight_class} note={main.note} />
               </div>
               <div className="grid min-w-0 grid-cols-[minmax(0,1fr)_auto_minmax(0,1fr)] items-center gap-2 sm:gap-6">
                 <div className="flex min-w-0 flex-col items-start gap-3">
