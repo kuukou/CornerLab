@@ -42,7 +42,7 @@ describe("visible home and event navigation redesign", () => {
     expect(within(feature).getByRole("link", { name: /Análise Fight IQ/ }))
       .toHaveAttribute("href", "/comparar?a=aaaaaaaaaaaaaaaa&b=bbbbbbbbbbbbbbbb");
     expect(within(feature).getAllByRole("img")).toHaveLength(2);
-    expect(within(feature).getByText("Confronto principal")).toBeInTheDocument();
+    expect(within(feature).getByText("Luta principal")).toBeInTheDocument();
   });
 
   it("keeps the empty matchup honest rather than inventing opponents", () => {
