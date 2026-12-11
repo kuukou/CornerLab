@@ -11,7 +11,7 @@ const UFC335_SOURCE = "https://www.ufc.com.br/news/ufc-335-card-completo-horario
 /** Editorial facts must match the confirmed event AND the announced fighters. */
 export function verifiedMainTitle(event: EventSummary): { label: string; source: string } | null {
   const main = event.main;
-  if (!main?.title_fight || !/\bUFC\s*335\b/i.test(event.name)) return null;
+  if (!main || !/\bUFC\s*335\b/i.test(event.name)) return null;
   const names = [main.a_name, main.b_name].map((n) => n.normalize("NFD").replace(/\p{Diacritic}/gu, "").toLowerCase());
   if (!names.some((n) => n.includes("oliveira")) || !names.some((n) => n.includes("lopes"))) return null;
   return { label: "Cinturão BMF", source: UFC335_SOURCE };
