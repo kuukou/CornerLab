@@ -1,5 +1,5 @@
-import { describe, expect, it } from "vitest";
-import { fireEvent, render, screen } from "@testing-library/react";
+import { afterEach, describe, expect, it } from "vitest";
+import { cleanup, fireEvent, render, screen } from "@testing-library/react";
 import type { FighterProfile } from "@/data/schema";
 import { buildPremiumMetrics, PremiumComparison } from "./PremiumComparison";
 
@@ -18,6 +18,8 @@ function fighter(id: string, name: string, scale: number): FighterProfile {
     },
   } as FighterProfile;
 }
+
+afterEach(cleanup);
 
 describe("premium head-to-head metrics", () => {
   const a = fighter("1111111111111111", "Charles", 1.25);
