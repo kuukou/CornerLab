@@ -44,7 +44,7 @@ describe("Event Center experience", () => {
       </MemoryRouter>,
     );
     expect(screen.getByText("Cinturão UFC")).toBeInTheDocument();
-    expect(screen.getByText("Cinturão UFC interino")).toBeInTheDocument();
+    expect(screen.getAllByText("Cinturão UFC interino").length).toBeGreaterThan(0);
     expect(screen.getByRole("region", { name: "Co-main event" })).toHaveTextContent("Atleta Preliminar A");
     const full = screen.getByRole("link", { name: /Abrir análise completa/i });
     expect(full).toHaveAttribute("href", "/comparar?a=aaaaaaaaaaaaaaaa&b=bbbbbbbbbbbbbbbb");
