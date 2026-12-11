@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useRef, useState } from "react";
-import { Link, useLocation, useNavigate } from "react-router";
+import { Link, useNavigate } from "react-router";
 import { Icon } from "@/components/ui/Icon";
 import { api } from "@/data/api";
 import { useData } from "@/data/useData";
@@ -91,7 +91,6 @@ function SearchResults({ query, onChoose, onFirstResult }: {
 
 /** Compact inline search: only the results list floats below the header, never a modal. */
 export function GlobalExplorer() {
-  const location = useLocation();
   const navigate = useNavigate();
   const [open, setOpen] = useState(false);
   const [query, setQuery] = useState("");
@@ -101,9 +100,6 @@ export function GlobalExplorer() {
   const trigger = useRef<HTMLButtonElement>(null);
   const close = () => { setOpen(false); setQuery(""); setFirstResult(null); };
 
-  useEffect(() => {
-    close();
-  }, [location.pathname, location.search]);
   useEffect(() => {
     function onKey(event: KeyboardEvent) {
       if (event.key === "Escape") { setOpen(false); setQuery(""); return; }
