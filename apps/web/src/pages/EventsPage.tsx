@@ -6,7 +6,8 @@ import { useData } from "@/data/useData";
 import { useLiveEvent } from "@/data/useLiveEvent";
 import { daysUntil, fmt } from "@/lib/format";
 import { BoutRow } from "@/components/fight/BoutRow";
-import { TitleBelt, beltKind } from "@/components/fight/TitleBelt";
+import { TitleBelt, beltKind, divisionWithKg } from "@/components/fight/TitleBelt";
+import { FighterIdentity, FighterNickname } from "@/components/fighter/FighterNickname";
 import { FighterPhoto } from "@/components/fighter/FighterPhoto";
 import { ChipGroup, EmptyState, PageSkeleton, Segmented } from "@/components/ui/primitives";
 import { Icon } from "@/components/ui/Icon";
@@ -33,9 +34,9 @@ export function EventRow({ e, highlight = false }: { e: EventSummary; highlight?
           {main ? (
             <span className="mt-2 flex flex-wrap items-center gap-x-2 gap-y-1 text-sm leading-snug text-muted">
               <span className="size-1.5 shrink-0 rounded-full bg-side-a" aria-hidden="true" />
-              <span className="font-semibold text-text">{main.a_name}</span>
+              <span className="min-w-0 font-semibold text-text"><FighterIdentity id={main.a_id} name={main.a_name} /></span>
               <span className="text-faint">×</span>
-              <span className="font-semibold text-text">{main.b_name}</span>
+              <span className="min-w-0 font-semibold text-text"><FighterIdentity id={main.b_id} name={main.b_name} /></span>
               <span className="size-1.5 shrink-0 rounded-full bg-side-b" aria-hidden="true" />
             </span>
           ) : <span className="mt-2 block text-sm text-muted">Card a definir</span>}
@@ -246,7 +247,9 @@ function EventDetails({ id }: { id: string }) {
   const sections = segments(e.bouts);
   const selectedIndex = Math.min(segmentIndex, Math.max(0, sections.length - 1));
   const selected = sections[selectedIndex];
-  const main = e.bouts[0];
+  const orderedBouts = [...e.bouts].sort((a, b) => a.order - b.order);
+  const main = orderedBouts[0];
+  const coMain = orderedBouts.length > 1 && orderedBouts[0]?.order !== orderedBouts[1]?.order ? orderedBouts[1] : null;
   const canCompareMain = !!main?.a_id && !!main?.b_id;
   const titleBouts = e.bouts.filter((b) => beltKind(e.name, b.a_name, b.b_name, b.title_fight, b.note) !== null).length;
   const finishedBouts = e.bouts.filter((b) => b.result !== null).length;
@@ -286,12 +289,12 @@ function EventDetails({ id }: { id: string }) {
               <div className="grid min-w-0 grid-cols-[minmax(0,1fr)_auto_minmax(0,1fr)] items-center gap-2 sm:gap-6">
                 <div className="flex min-w-0 flex-col items-start gap-3">
                   <FighterPhoto id={main.a_id} name={main.a_name} size="poster" eager />
-                  <p className="max-w-full break-words text-[clamp(1.05rem,3.3vw,2.25rem)] font-black leading-tight tracking-tight">{main.a_name}</p>
+                  <p className="max-w-full break-words text-[clamp(1.05rem,3.3vw,2.25rem)] font-black leading-tight tracking-tight">{main.a_name}<FighterNickname id={main.a_id} className="mt-1 text-xs tracking-normal sm:text-sm" /></p>
                 </div>
                 <span aria-hidden="true" className="self-center rounded-full border border-accent/30 bg-bg/90 px-2.5 py-2 text-xs font-black tracking-wider text-accent shadow-lg sm:px-4 sm:py-3 sm:text-base">VS</span>
                 <div className="flex min-w-0 flex-col items-end gap-3 text-right">
                   <FighterPhoto id={main.b_id} name={main.b_name} size="poster" eager />
-                  <p className="max-w-full break-words text-[clamp(1.05rem,3.3vw,2.25rem)] font-black leading-tight tracking-tight">{main.b_name}</p>
+                  <p className="max-w-full break-words text-[clamp(1.05rem,3.3vw,2.25rem)] font-black leading-tight tracking-tight">{main.b_name}<FighterNickname id={main.b_id} className="mt-1 text-xs tracking-normal sm:text-sm" /></p>
                 </div>
               </div>
               {main.result && <p className="mt-5 text-center text-sm font-semibold text-muted">
@@ -307,6 +310,33 @@ function EventDetails({ id }: { id: string }) {
                 <span className="text-xs text-muted">Estatísticas históricas verificadas · sem odds</span>
               </div>
             </div>
+          )}
+
+          {coMain && (
+            <section aria-label="Co-main event" className="mt-4 rounded-xl border border-line-soft bg-surface/40 px-4 py-4 sm:px-6">
+              <div className="flex flex-wrap items-center justify-between gap-3">
+                <span className="text-xs font-extrabold uppercase tracking-[.12em] text-faint">Co-main event</span>
+                <TitleBelt eventName={e.name} first={coMain.a_name} second={coMain.b_name}
+                  titleFight={coMain.title_fight} division={coMain.weight_class} note={coMain.note} />
+              </div>
+              <div className="mt-3 flex min-w-0 items-center justify-between gap-2">
+                <div className="flex min-w-0 flex-1 items-center gap-2">
+                  <FighterPhoto id={coMain.a_id} name={coMain.a_name} className="!size-10 !rounded-lg" />
+                  <span className="min-w-0 text-xs font-bold sm:text-sm"><FighterIdentity id={coMain.a_id} name={coMain.a_name} /></span>
+                </div>
+                <span className="shrink-0 text-xs font-black text-faint">VS</span>
+                <div className="flex min-w-0 flex-1 items-center justify-end gap-2 text-right">
+                  <span className="min-w-0 text-xs font-bold sm:text-sm"><FighterIdentity id={coMain.b_id} name={coMain.b_name} /></span>
+                  <FighterPhoto id={coMain.b_id} name={coMain.b_name} className="!size-10 !rounded-lg" />
+                </div>
+              </div>
+              {coMain.a_id && coMain.b_id && (
+                <Link to={`/comparar?a=${coMain.a_id}&b=${coMain.b_id}`}
+                  className="mt-3 inline-flex min-h-9 items-center gap-1 text-xs font-semibold text-accent hover:underline">
+                  Analisar co-main <Icon name="chevronRight" size={14} />
+                </Link>
+              )}
+            </section>
           )}
 
           <div className="mt-6 flex flex-wrap items-baseline gap-x-6 gap-y-2 border-t border-line-soft pt-5">
