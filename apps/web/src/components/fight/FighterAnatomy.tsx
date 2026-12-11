@@ -2,98 +2,67 @@ import { useId } from "react";
 import type { TechnicalDomain } from "@/lib/fightIQStudioModel";
 
 /**
- * Original vector figure for Fight IQ. The highlighted regions are a
- * navigational metaphor for skill groups, NOT a map of impact locations,
- * injuries, takedown targets or observed anatomical statistics.
+ * Flat human silhouette traced from the visual reference provided by the
+ * CornerLab owner. No facial features, muscle contours or cartoon gloves.
+ *
+ * The focus overlay is a navigation cue for skill groups, NOT anatomical
+ * hit-location, injury or vulnerability data.
  */
+const SILHOUETTE = "M36.0 31.0Q34.0 31.0 33.0 31.5Q32.0 32.0 31.0 34.5Q30.0 37.0 30.0 39.0Q30.0 41.0 31.0 42.0Q32.0 43.0 32.0 45.0Q32.0 47.0 29.5 49.0Q27.0 51.0 25.0 51.5Q23.0 52.0 21.5 54.0Q20.0 56.0 20.0 59.5Q20.0 63.0 19.5 63.5Q19.0 64.0 19.0 65.5Q19.0 67.0 17.5 71.5Q16.0 76.0 16.0 78.5Q16.0 81.0 15.5 81.5Q15.0 82.0 15.0 89.0Q15.0 96.0 14.5 97.0Q14.0 98.0 14.5 99.0Q15.0 100.0 16.5 101.0Q18.0 102.0 18.5 101.5Q19.0 101.0 18.5 95.5Q18.0 90.0 20.0 85.5Q22.0 81.0 22.5 76.5Q23.0 72.0 24.0 71.5Q25.0 71.0 25.5 71.5Q26.0 72.0 26.5 76.0Q27.0 80.0 26.5 80.5Q26.0 81.0 26.0 85.0Q26.0 89.0 25.5 89.5Q25.0 90.0 25.0 92.5Q25.0 95.0 24.0 98.5Q23.0 102.0 23.5 103.0Q24.0 104.0 24.0 110.5Q24.0 117.0 23.5 117.5Q23.0 118.0 23.0 120.0Q23.0 122.0 21.5 125.0Q20.0 128.0 20.5 138.0Q21.0 148.0 20.0 149.5Q19.0 151.0 19.0 152.0Q19.0 153.0 22.0 153.0Q25.0 153.0 25.0 151.5Q25.0 150.0 25.5 149.5Q26.0 149.0 25.5 145.5Q25.0 142.0 26.5 137.0Q28.0 132.0 28.0 129.0Q28.0 126.0 30.0 121.0Q32.0 116.0 32.5 111.5Q33.0 107.0 34.5 102.5Q36.0 98.0 37.0 99.5Q38.0 101.0 39.5 109.5Q41.0 118.0 43.0 123.0Q45.0 128.0 45.0 131.0Q45.0 134.0 46.0 136.5Q47.0 139.0 47.0 146.0Q47.0 153.0 50.0 153.0Q53.0 153.0 53.5 152.5Q54.0 152.0 53.0 150.5Q52.0 149.0 52.0 147.0Q52.0 145.0 51.5 144.5Q51.0 144.0 51.5 143.5Q52.0 143.0 52.0 134.5Q52.0 126.0 51.0 124.5Q50.0 123.0 50.0 121.0Q50.0 119.0 49.5 118.5Q49.0 118.0 49.0 108.0Q49.0 98.0 48.5 97.5Q48.0 97.0 47.5 91.0Q47.0 85.0 46.5 84.5Q46.0 84.0 46.5 77.5Q47.0 71.0 47.5 70.5Q48.0 70.0 49.0 71.5Q50.0 73.0 50.0 75.5Q50.0 78.0 52.0 83.5Q54.0 89.0 54.0 94.0Q54.0 99.0 53.5 99.5Q53.0 100.0 53.5 101.0Q54.0 102.0 55.0 102.0Q56.0 102.0 57.0 101.0Q58.0 100.0 57.5 89.0Q57.0 78.0 55.0 71.5Q53.0 65.0 52.5 60.0Q52.0 55.0 51.5 54.0Q51.0 53.0 47.5 51.5Q44.0 50.0 42.0 48.0Q40.0 46.0 41.5 43.0Q43.0 40.0 42.0 36.5Q41.0 33.0 39.5 32.0Q38.0 31.0 36.0 31.0Z";
+
+const TITLES: Record<TechnicalDomain, string> = {
+  striking: "trocação",
+  defense: "defesa",
+  takedowns: "quedas",
+  submissions: "finalizações",
+};
+
 export function FighterAnatomy({ focus }: { focus: TechnicalDomain }) {
   const uid = useId().replace(/:/g, "");
-  const body = uid + "body";
-  const sheen = uid + "sheen";
-  const glow = uid + "glow";
-  const grid = uid + "grid";
-  const on = (zone: TechnicalDomain) => focus === zone;
+  const gradient = uid + "-silhouette-gradient";
+  const clip = uid + "-silhouette-clip";
+
   return (
-    <svg viewBox="0 0 240 392" role="img" aria-label={"Ilustração técnica de um lutador. Área destacada: " +
-      ({ striking: "trocação", defense: "defesa", takedowns: "quedas", submissions: "finalizações" }[focus])}
-      className="h-[18rem] w-full max-w-[15rem] sm:h-[22rem]" xmlns="http://www.w3.org/2000/svg">
+    <svg viewBox="11 26 51 130" role="img"
+      aria-label={"Silhueta humana ilustrativa — área técnica selecionada: " + TITLES[focus]}
+      className="h-[17rem] w-auto max-w-full sm:h-[19rem]"
+      xmlns="http://www.w3.org/2000/svg">
       <defs>
-        <linearGradient id={body} x1="0" x2="1" y1="0" y2="1">
-          <stop offset="0%" stopColor="#626C7B" />
-          <stop offset="38%" stopColor="#333D4D" />
-          <stop offset="100%" stopColor="#141C29" />
+        <linearGradient id={gradient} x1="0" x2="0" y1="0" y2="1">
+          <stop offset="0%" stopColor="#D71424" />
+          <stop offset="14%" stopColor="#D71424" />
+          <stop offset="20%" stopColor="#E5828D" />
+          <stop offset="100%" stopColor="#F0B1BC" />
         </linearGradient>
-        <linearGradient id={sheen} x1="0" x2="1">
-          <stop offset="0%" stopColor="#9DA8B4" stopOpacity=".32" />
-          <stop offset="80%" stopColor="#111827" stopOpacity=".07" />
-        </linearGradient>
-        <radialGradient id={glow}>
-          <stop offset="0%" stopColor="#72BDE7" stopOpacity=".27" />
-          <stop offset="100%" stopColor="#72BDE7" stopOpacity="0" />
-        </radialGradient>
-        <pattern id={grid} width="18" height="18" patternUnits="userSpaceOnUse">
-          <path d="M18 0H0V18" fill="none" stroke="#64748b" strokeOpacity=".12" strokeWidth=".7" />
-        </pattern>
+        <clipPath id={clip}>
+          <path d={SILHOUETTE} />
+        </clipPath>
       </defs>
-      <rect x="4" y="4" width="232" height="384" rx="24" fill={"url(#" + grid + ")"} />
-      <ellipse cx="120" cy="199" rx="105" ry="160" fill={"url(#" + glow + ")"} />
-      <path d="M120 15V375 M20 199H220" stroke="#94A3B8" strokeOpacity=".12" strokeDasharray="3 9" />
-      <ellipse cx="120" cy="194" rx="96" ry="163" fill="none" stroke="#8A99AC" strokeOpacity=".18" strokeDasharray="3 7" />
-      {/* Legs, knee caps, ankles and bare feet */}
-      <g fill={"url(#" + body + ")"} stroke="#8A96A7" strokeWidth="1.3" strokeLinejoin="round">
-        <path d="M97 221C83 222 74 233 75 251L70 293Q68 303 76 315L75 357 67 375Q65 381 74 382L94 382Q102 378 99 371L95 350 101 315 111 274 119 232Z" />
-        <path d="M143 221C157 223 167 236 165 254L169 295Q171 307 165 316L166 359 176 375Q177 382 167 382L145 382Q138 380 142 372L145 351 139 317 127 273 121 231Z" />
+
+      <path d={SILHOUETTE} fill={"url(#" + gradient + ")"} data-testid="human-silhouette" />
+
+      <g clipPath={"url(#" + clip + ")"} fill="#B71F3D" fillOpacity=".35"
+        data-testid="technical-highlight" data-domain={focus}>
+        {focus === "striking" && <>
+          <ellipse cx="19" cy="79" rx="9" ry="29" />
+          <ellipse cx="54" cy="79" rx="9" ry="29" />
+        </>}
+        {focus === "defense" && <>
+          <ellipse cx="36" cy="73" rx="17" ry="22" />
+          <ellipse cx="19" cy="78" rx="8" ry="20" />
+          <ellipse cx="54" cy="78" rx="8" ry="20" />
+        </>}
+        {focus === "takedowns" && <>
+          <ellipse cx="36" cy="104" rx="15" ry="13" />
+          <ellipse cx="26" cy="122" rx="9" ry="17" />
+          <ellipse cx="48" cy="122" rx="9" ry="17" />
+        </>}
+        {focus === "submissions" && <>
+          <ellipse cx="36" cy="78" rx="15" ry="24" />
+          <ellipse cx="18" cy="88" rx="8" ry="17" />
+          <ellipse cx="55" cy="88" rx="8" ry="17" />
+        </>}
       </g>
-      <path d="M79 305 Q86 313 95 307 M145 308 Q157 314 164 306" stroke="#B6C0CE" strokeOpacity=".35" strokeWidth="2" fill="none" />
-      <path d="M76 344L92 345 M147 346L163 345" stroke="#7C8899" strokeWidth="1" strokeOpacity=".5" />
-      {/* Arms sculpted in separate pieces and wrapped gloves */}
-      <g fill={"url(#" + body + ")"} stroke="#909BAC" strokeWidth="1.3" strokeLinejoin="round">
-        <path d="M84 109Q68 100 56 111Q48 117 46 135L39 178Q36 188 40 197L49 213 62 203Q60 195 62 183L74 155 86 131Z" />
-        <path d="M157 110Q172 101 183 113Q190 121 193 138L202 178Q204 188 200 197L190 214 178 204Q180 194 177 185L167 154 155 131Z" />
-        <path d="M43 192Q35 191 29 199Q23 210 30 222L44 231Q57 231 62 219L56 204Z" />
-        <path d="M197 192Q207 190 212 200Q218 212 209 225L195 232Q183 228 178 215L184 204Z" />
-      </g>
-      <path d="M30 217L52 223 M188 225L210 217" stroke="#A7BACB" strokeOpacity=".5" strokeWidth="2"/>
-      {/* Rib cage, waist, hips and light anatomy details */}
-      <path d="M100 100Q90 103 79 111Q75 120 78 138L82 172 89 205 84 219Q85 233 96 242Q118 253 145 242Q154 235 155 219L150 201 157 170 162 138Q165 121 160 113Q152 105 138 101L120 112Z"
-        fill={"url(#" + body + ")"} stroke="#A6AFBB" strokeWidth="1.5" strokeLinejoin="round"/>
-      <path d="M84 123Q98 115 118 126Q113 144 102 149Q91 149 84 141M156 123Q142 115 122 126Q127 144 138 149Q149 149 156 141"
-        stroke="#B7C2D0" strokeOpacity=".46" strokeWidth="1.6" fill={"url(#" + sheen + ")"}/>
-      <path d="M119 131V214 M99 162Q107 168 116 167M123 167Q134 168 144 162M100 181Q108 186 116 185M123 185Q134 186 142 181M100 199Q112 204 119 201M121 201Q135 202 142 198"
-        fill="none" stroke="#BDC6D3" strokeOpacity=".28" strokeWidth="1.3"/>
-      <path d="M85 215Q120 230 156 215L151 233Q120 246 89 232Z"
-        fill="#202938" stroke="#8895A5" strokeOpacity=".9" strokeWidth="1.3"/>
-      {/* Neck, head, ear and facial structure */}
-      <path d="M104 90L102 106Q120 115 138 105L135 89Z" fill={"url(#" + body + ")"} stroke="#A3ADBA" strokeWidth="1.2"/>
-      <path d="M100 43Q109 35 124 38Q140 39 145 57L146 72Q142 92 128 101L115 102Q98 93 95 76L94 58Z"
-        fill={"url(#" + body + ")"} stroke="#B5C0CC" strokeWidth="1.4"/>
-      <path d="M94 60Q93 36 109 34Q133 24 147 44L145 64Q132 53 120 51L103 56Z" fill="#1A2432" stroke="#78879A" strokeWidth="1"/>
-      <path d="M99 72L109 73M131 73L141 72M120 72L118 83 125 85M112 91Q122 95 132 90"
-        fill="none" stroke="#CFD7E0" strokeOpacity=".45" strokeWidth="1.4" strokeLinecap="round"/>
-      {/* Active technical regions: intentionally conceptual, not measured body hit maps */}
-      {on("striking") && <g fill="#73BCE5" fillOpacity=".18" stroke="#79CAEF" strokeOpacity=".85" strokeWidth="1.8">
-        <path d="M47 120L39 178 51 213 62 199 66 151Z"/>
-        <path d="M173 121L198 181 190 214 178 200 174 156Z"/>
-        <ellipse cx="43" cy="212" rx="18" ry="17"/><ellipse cx="198" cy="212" rx="17" ry="17"/>
-      </g>}
-      {on("defense") && <g fill="#73BCE5" fillOpacity=".15" stroke="#79CAEF" strokeOpacity=".83" strokeWidth="1.8">
-        <path d="M86 117Q120 102 155 117L149 162 121 181 91 163Z"/>
-        <path d="M47 128L39 176 50 197 60 189 68 150Z"/>
-        <path d="M175 126L199 177 188 198 179 188 172 150Z"/>
-      </g>}
-      {on("takedowns") && <g fill="#73BCE5" fillOpacity=".19" stroke="#79CAEF" strokeOpacity=".82" strokeWidth="1.8">
-        <path d="M86 213Q119 230 155 213L162 258 140 291 121 242 101 291 76 261Z"/>
-        <path d="M75 266L100 276 96 311 74 311Z"/>
-        <path d="M141 276L165 267 168 310 145 311Z"/>
-      </g>}
-      {on("submissions") && <g fill="#73BCE5" fillOpacity=".17" stroke="#79CAEF" strokeOpacity=".88" strokeWidth="1.8">
-        <path d="M79 113L105 105Q120 119 136 105L162 114 154 142 122 157 90 141Z"/>
-        <path d="M38 175L53 181 62 204 45 229 28 218Z"/>
-        <path d="M202 175L188 181 177 205 195 232 211 217Z"/>
-      </g>}
-      <path d="M95 103L81 110M144 103L160 113" stroke="#B5C3D0" strokeOpacity=".35"/>
-      <path d="M70 367Q83 359 98 368M142 368Q158 358 173 367" stroke="#9AA9B8" strokeOpacity=".28" fill="none"/>
-      <text x="120" y="17" textAnchor="middle" fontSize="8.5" letterSpacing="2.3" fill="#A2AEBC">FIGHT IQ / 03</text>
     </svg>
   );
 }
