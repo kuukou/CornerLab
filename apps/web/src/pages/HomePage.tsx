@@ -225,8 +225,7 @@ export function QuickAccess() {
 
 function FeaturedCard({ summary, recent, upcoming }: { summary: EventSummary; recent: EventSummary[]; upcoming: EventSummary[] }) {
   const event = useData(() => api.event(summary.id), `event-${summary.id}`);
-  if (event.status === "loading") return <PageSkeleton />;
-  if (event.status === "error") return null;
+  if (event.status !== "ready") return <div className="container-page mt-10">{event.status === "loading" && <PageSkeleton />}<UpcomingList events={upcoming} /></div>;
   return (
     <div className="container-page mt-12 grid gap-12 lg:grid-cols-[minmax(0,1fr)_20rem] lg:gap-14">
       <div className="min-w-0">
