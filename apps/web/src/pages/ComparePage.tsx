@@ -125,8 +125,8 @@ function Comparison({ aId, bId, active, onChange }: { aId: string; bId: string; 
           <div className="mx-auto max-w-5xl">
             <PremiumComparison a={a} b={b} />
             <section aria-labelledby="medidas" className="mt-12">
-              <SectionHeader id="medidas" title="Médias lado a lado" description="Indicadores históricos do UFC com cobertura explícita." />
-              <MatchupTape a={a} b={b} />
+              <SectionHeader id="medidas" title="Medidas e experiência" description="Características físicas e quantidade de lutas registradas. As médias técnicas já aparecem no Raio-X acima." />
+              <MatchupTape a={a} b={b} variant="physical" />
             </section>
             <div className="mt-12"><Edges a={a} b={b} /></div>
             <Probabilities />
@@ -313,7 +313,7 @@ function VolumeChart({ a, b }: { a: FighterProfile; b: FighterProfile }) {
       <SectionHeader
         id="volume"
         title="Golpes significativos nas últimas lutas"
-        description="Conectados por luta, da mais antiga para a mais recente (até 8). Passe o mouse para ver adversário e data."
+        description="Golpes conectados por confronto, em sequência individual (até oito lutas). A mesma posição não significa a mesma data para os dois atletas; toque nos pontos ou passe o mouse para ver adversário e data."
       />
       <EChart
         label={`Golpes conectados por luta de ${a.name} e ${b.name}`}
@@ -338,7 +338,7 @@ function VolumeChart({ a, b }: { a: FighterProfile; b: FighterProfile }) {
                 .join("<br/>");
             },
           },
-          xAxis: { type: "category", data: Array.from({ length: n }, (_, i) => `${i - n + 1 === 0 ? "Última" : i - n + 1}`), ...baseAxis(t), splitLine: { show: false } },
+          xAxis: { type: "category", data: Array.from({ length: n }, (_, i) => i === n - 1 ? "Última" : String(i + 1)), ...baseAxis(t), splitLine: { show: false } },
           yAxis: { type: "value", ...baseAxis(t) },
           series: [
             { name: a.name, type: "line", data: pad(sa.map((x) => x.sig_strikes)), symbolSize: 6, lineStyle: { width: 2, color: t.a }, itemStyle: { color: t.a }, connectNulls: false, emphasis: { focus: "series" } },
@@ -346,6 +346,11 @@ function VolumeChart({ a, b }: { a: FighterProfile; b: FighterProfile }) {
           ],
         })}
       />
+      <p className="mt-3 text-xs leading-relaxed text-faint">
+        Cada linha representa somente as lutas do respectivo atleta, não confrontos simultâneos.
+        A primeira posição representa a luta mais antiga no recorte individual; a última, a mais recente.
+        {sa.length !== sb.length && " Os atletas têm amostras de tamanhos diferentes, então algumas posições ficam sem pontos."}
+      </p>
     </section>
   );
 }
