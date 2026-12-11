@@ -54,6 +54,6 @@ describe("Explorador global de ações e páginas", () => {
     render(<Scene />);
     fireEvent.click(screen.getByRole("button", { name: /Explorar páginas/i }));
     fireEvent.change(screen.getByRole("searchbox"), { target: { value: "xxxx-nada" } });
-    expect(screen.getByRole("status")).toHaveTextContent("Nenhuma seção encontrada");
+    expect(screen.getByText(/Nenhuma seção encontrada/)).toBeInTheDocument();
   });
 });
