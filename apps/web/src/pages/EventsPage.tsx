@@ -4,7 +4,7 @@ import { api } from "@/data/api";
 import type { Bout, EventSummary } from "@/data/schema";
 import { useData } from "@/data/useData";
 import { useLiveEvent } from "@/data/useLiveEvent";
-import { daysUntil, fmt, weightClass } from "@/lib/format";
+import { daysUntil, fmt } from "@/lib/format";
 import { BoutRow } from "@/components/fight/BoutRow";
 import { TitleBelt, beltKind } from "@/components/fight/TitleBelt";
 import { FighterPhoto } from "@/components/fighter/FighterPhoto";
