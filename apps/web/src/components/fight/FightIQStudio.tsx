@@ -1,7 +1,6 @@
 import { useId, useState } from "react";
 import { Link } from "react-router";
 import type { FighterProfile } from "@/data/schema";
-import { FighterNickname } from "@/components/fighter/FighterNickname";
 import { FighterAnatomy } from "./FighterAnatomy";
 import {
   TECHNICAL_DOMAINS, technicalReading, technicalVisualSignal,
@@ -25,10 +24,10 @@ function AthleteMap({ fighter, side, focus, strength, favorable, total, insuffic
   const description = insufficient
     ? "Comparação visual neutra"
     : metricSelected
-      ? strength === "strong" ? "Melhor média selecionada" : strength === "soft" ? "Outra média nesta métrica" : "Sem vantagem verificada"
+      ? strength === "strong" ? "Melhor média selecionada" : strength === "soft" ? "Média menos favorável" : "Sem vantagem verificada"
       : total < 2
         ? "Poucos dados comparáveis"
-        : favorable + " de " + total + " médias favoráveis";
+        : favorable + " de " + total + (total === 1 ? " média comparável" : " médias comparáveis") + (favorable === 1 ? " favorável" : " favoráveis");
 
   return (
     <div aria-label={"Mapa técnico de " + fighter.name}
@@ -41,9 +40,11 @@ function AthleteMap({ fighter, side, focus, strength, favorable, total, insuffic
       <Link to={"/lutadores/" + fighter.id} className="mt-2 max-w-full text-center text-xs font-extrabold leading-snug text-text underline-offset-4 hover:underline focus-visible:underline sm:text-sm">
         <span className="block break-words">{fighter.name}</span>
       </Link>
-      <div className="mt-1 min-h-4 max-w-full text-center text-xs text-muted">
-        <FighterNickname id={fighter.id} nickname={fighter.nickname} />
-      </div>
+      {fighter.nickname?.trim() && (
+        <p className="mt-1 max-w-full break-words text-center text-[11px] leading-snug text-muted">
+          “{fighter.nickname.trim()}”
+        </p>
+      )}
       <div className="flex min-h-[10rem] flex-1 items-center justify-center sm:min-h-[12rem] lg:min-h-[14rem]">
         <FighterAnatomy focus={focus} side={side} strength={strength} fighterName={fighter.name} />
       </div>
@@ -151,13 +152,13 @@ export function FightIQStudio({ a, b, compact = false }: {
             <div className="min-w-0 rounded-lg border border-side-a/30 bg-side-a/5 px-3 py-2">
               <p className="truncate font-semibold text-text" title={a.name}>{a.name}</p>
               <p className="mt-1 text-muted" data-testid="domain-count-a">
-                {sampleLimited ? "Amostra limitada" : reading.aLead + " médias favoráveis"}
+                {sampleLimited ? "Amostra limitada" : reading.aLead + (reading.aLead === 1 ? " média favorável" : " médias favoráveis")}
               </p>
             </div>
             <div className="min-w-0 rounded-lg border border-side-b/30 bg-side-b/5 px-3 py-2 text-right">
               <p className="truncate font-semibold text-text" title={b.name}>{b.name}</p>
               <p className="mt-1 text-muted" data-testid="domain-count-b">
-                {sampleLimited ? "Amostra limitada" : reading.bLead + " médias favoráveis"}
+                {sampleLimited ? "Amostra limitada" : reading.bLead + (reading.bLead === 1 ? " média favorável" : " médias favoráveis")}
               </p>
             </div>
           </div>
