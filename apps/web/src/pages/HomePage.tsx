@@ -188,7 +188,7 @@ export function UpcomingList({ events }: { events: EventSummary[] }) {
           })}
         </ol>
       )}
-      {events.length > 3 && <p className="mt-3 text-xs text-muted num">Mais {events.length - 3} eventos no calendário completo.</p>}
+      {events.length > 3 && <p className="mt-3 text-xs text-muted num">Mais {events.length - 3} {events.length - 3 === 1 ? "evento" : "eventos"} no calendário completo.</p>}
     </section>
   );
 }
