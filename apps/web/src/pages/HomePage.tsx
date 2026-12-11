@@ -12,15 +12,6 @@ import { FavoriteAlerts } from "@/components/fighter/FavoriteAlerts";
 import { LiveOverview } from "@/components/live/LiveOverview";
 import { EventCountdown } from "@/components/live/EventCountdown";
 
-function countdown(iso: string | null) {
-  const d = daysUntil(iso);
-  if (d == null) return null;
-  if (d === 0) return "Hoje";
-  if (d === 1) return "Amanhã";
-  if (d > 1) return `Em ${d} dias`;
-  return null;
-}
-
 const sortUpcoming = (a: EventSummary, b: EventSummary) =>
   (a.date ?? "9999").localeCompare(b.date ?? "9999");
 
@@ -38,12 +29,25 @@ export function HomePage() {
 
   return (
     <>
-      <section aria-label="Calendário" className="relative overflow-hidden border-b border-line-soft">
-        <div className="container-page grid gap-8 py-9 sm:py-12 lg:grid-cols-[minmax(0,1.65fr)_minmax(0,1fr)] lg:gap-10">
+      <section aria-label="Agenda de lutas" className="relative border-b border-line-soft">
+        <div className="container-page pb-9 pt-9 sm:pb-12 sm:pt-12">
+          <div className="corner-screen-intro mb-7 flex flex-wrap items-end justify-between gap-5 sm:mb-9">
+            <div className="min-w-0">
+              <p className="corner-eyebrow text-accent">CornerLab / Fight Intelligence</p>
+              <h1 className="corner-title mt-2 text-[clamp(2.4rem,5.5vw,4.8rem)] font-black leading-[.99]">
+                A luta começa aqui.
+              </h1>
+              <p className="mt-3 max-w-2xl text-sm leading-relaxed text-muted sm:text-base">
+                Eventos, confrontos e estatísticas em uma experiência feita para explorar.
+              </p>
+            </div>
+            <TextLink to="/eventos">Ver calendário completo</TextLink>
+          </div>
           <FeaturedPanel e={featured} />
           <UpcomingList events={upcoming.filter((e) => e.id !== featured.id)} />
         </div>
       </section>
+      <QuickAccess />
       <FavoriteAlerts />
       <FeaturedCard summary={featured} recent={recent} />
     </>
@@ -56,133 +60,135 @@ function lastName(name: string) {
 }
 
 /** Evento em destaque: o da semana (ou o próximo), com a luta principal em evidência. */
-function FeaturedPanel({ e }: { e: EventSummary }) {
+export function FeaturedPanel({ e }: { e: EventSummary }) {
   const upcoming = e.status === "upcoming";
   const days = upcoming ? daysUntil(e.date) : null;
   const thisWeek = days != null && days >= 0 && days <= 7;
   const tag = !upcoming ? "Último evento" : thisWeek ? "Esta semana" : "Próximo evento";
   const main = e.main;
   const schedule = upcoming ? eventSchedule(e.name, e.date) : null;
-  return (
-    <article className="interactive-panel corner-hero corner-reveal relative overflow-hidden rounded-3xl border border-line bg-surface p-6 shadow-[0_28px_70px_-45px_var(--c-accent)] sm:p-9">
-      <span className="corner-accent-line absolute inset-y-0 left-0 w-1" aria-hidden="true" />
-      <div className="relative flex flex-wrap items-center gap-x-4 gap-y-2 text-sm">
-        <span className="inline-flex items-center gap-2 rounded-full border border-accent/35 bg-side-a-soft px-3 py-1 text-xs font-bold uppercase tracking-wide text-text"><span className="corner-pulse size-1.5 rounded-full bg-accent" aria-hidden="true" />{tag}</span>
-        <span className="text-muted first-letter:uppercase">{e.date ? fmt.dateLong(e.date) : "Data a definir"}</span>
-        {upcoming && countdown(e.date) && <span className="num font-medium">{countdown(e.date)}</span>}
-      </div>
-      <p className="corner-eyebrow relative mt-7 text-accent">Em destaque</p>
-      <h1 className="corner-title relative mt-2 max-w-2xl text-[clamp(2rem,3.5vw,3.3rem)] font-extrabold leading-[1.08]">
-        <Link to={`/eventos/${e.id}`} className="hover:underline">
-          {e.name}
-        </Link>
-      </h1>
-      {e.location && <p className="relative mt-3 text-sm text-muted">{e.location}</p>}
-      {upcoming && (
-        <div className="relative mt-4 text-xs text-muted">
-          {schedule ? (
-            <p><span className="font-semibold text-text">Início: {brtTime(schedule.eventStartUtc)}</span> · Card principal: {brtTime(schedule.mainCardStartUtc)} (Brasília) <a className="underline underline-offset-2 hover:text-text" href={schedule.source} target="_blank" rel="noreferrer">Fonte: UFC</a></p>
-          ) : <p>Horário oficial ainda não disponível na base.</p>}
-          {schedule && <p className="mt-1"><EventCountdown schedule={schedule} /></p>}
-        </div>
-      )}
 
-      {main && (
-        <>
-          <p className="sr-only">
-            Luta principal: {main.a_name} contra {main.b_name}
-          </p>
-          <div className="relative mt-9 grid min-w-0 grid-cols-[minmax(0,1fr)_auto_minmax(0,1fr)] items-end gap-1.5 sm:gap-6">
-            <div className="flex min-w-0 flex-col items-start gap-3">
-              <FighterPhoto id={main.a_id} name={main.a_name} size="poster" eager className="corner-photo" />
-              <span className="min-w-0 max-w-full break-normal text-[clamp(1rem,3.7vw,2.75rem)] font-extrabold uppercase leading-[1.08] tracking-tight [overflow-wrap:normal] wdth-semi sm:text-[clamp(1.45rem,3.4vw,2.75rem)]">
-                {lastName(main.a_name)}
-                <span className="mt-2 block h-1 w-12 bg-side-a" />
-              </span>
-            </div>
-            <span aria-hidden="true" className="mb-10 self-center rounded-full border border-line bg-bg/60 px-3 py-2 text-xs font-black tracking-widest text-accent shadow-lg">VS</span>
-            <div className="flex min-w-0 flex-col items-end gap-3 text-right">
-              <FighterPhoto id={main.b_id} name={main.b_name} size="poster" eager />
-              <span className="min-w-0 break-words text-[clamp(1.45rem,3.4vw,2.75rem)] font-extrabold uppercase leading-[1.04] tracking-tight wdth-semi">
-                {lastName(main.b_name)}
-                <span className="ml-auto mt-2 block h-1 w-12 bg-side-b" />
-              </span>
-            </div>
+  return (
+    <article aria-label="Evento em destaque" className="corner-hero corner-screen-intro relative overflow-hidden rounded-3xl border border-line shadow-[0_24px_55px_-44px_rgb(0_0_0/.55)]">
+      <div className="absolute inset-x-0 top-0 flex h-1 overflow-hidden" aria-hidden="true">
+        <span className="w-1/2 bg-side-a" /><span className="w-1/2 bg-side-b" />
+      </div>
+      <div className="relative grid min-w-0 lg:grid-cols-[minmax(0,.95fr)_minmax(0,1.05fr)]">
+        <div className="flex min-w-0 flex-col p-6 sm:p-8 lg:p-10">
+          <div className="flex flex-wrap items-center gap-2 text-xs">
+            <span className="inline-flex min-h-7 items-center rounded-full border border-line bg-raised px-3 font-bold text-text">{tag}</span>
+            <span className="font-medium text-muted">{e.date ? fmt.dateLong(e.date) : "Data a definir"}</span>
           </div>
-          <p className="corner-reading mt-4 text-sm text-muted">
-            Luta principal, {weightClass(main.weight_class).toLowerCase()}
-            {main.title_fight && ", disputa de cinturão"}
-            {e.bout_count > 1 && <span className="num">. {e.bout_count} lutas no card</span>}
-          </p>
-          {schedule && e.bout_count > 0 && <p className="mt-2 text-xs text-muted">Previsão da luta principal: <span className="num font-semibold text-text">{estimatedFightWindow(schedule, 0, e.bout_count)}</span> (Brasília) · horário aproximado.</p>}
-          {main.result && (
-            <p className="mt-1 text-sm font-medium">
-              {main.result.winner_id === main.a_id ? main.a_name : main.result.winner_id === main.b_id ? main.b_name : "Sem vencedor"}
-              {main.result.winner_id && " venceu"}
-              {main.result.method && ` por ${method(main.result.method).toLowerCase()}`}
+          <p className="corner-eyebrow mt-9 text-accent">Evento em destaque</p>
+          <h2 className="corner-title mt-2 break-words text-[clamp(2rem,4vw,3.8rem)] font-black leading-[1.02]">
+            <Link to={`/eventos/${e.id}`} className="rounded-md hover:text-accent focus-visible:outline-offset-4">{e.name}</Link>
+          </h2>
+          {e.location && <p className="mt-3 text-sm text-muted">{e.location}</p>}
+          {main && (
+            <p className="mt-5 text-sm leading-relaxed text-muted">
+              <span className="font-bold text-text">{weightClass(main.weight_class)}</span>
+              {main.title_fight ? " · Disputa de cinturão" : " · Luta principal"}
+              {e.bout_count > 0 && <span className="num"> · {e.bout_count} lutas no card</span>}
             </p>
           )}
-        </>
-      )}
-      <div className="relative mt-9 flex flex-wrap items-start gap-3">
-        <Link
-          to={`/eventos/${e.id}`}
-          className="corner-action press inline-flex min-h-12 items-center gap-2 rounded-xl bg-accent px-6 text-sm font-bold text-on-accent shadow-lg shadow-accent/15 hover:bg-accent-strong"
-        >
-          {upcoming ? "Explorar card completo" : "Explorar resultados"}
-          <Icon name="chevronRight" size={18} />
-        </Link>
-        {main?.a_id && main.b_id && (
-          <Link
-            to={`/comparar?a=${main.a_id}&b=${main.b_id}`}
-            className="corner-action press inline-flex min-h-12 items-center gap-2 rounded-xl border border-accent/45 bg-accent/10 px-5 text-sm font-bold text-text hover:bg-accent/20"
-          >
-            Fight IQ da luta principal <Icon name="chevronRight" size={17} />
-          </Link>
-        )}
+          {schedule && (
+            <div className="mt-4 space-y-1 text-xs leading-relaxed text-muted">
+              <p>Início: <span className="font-semibold text-text">{brtTime(schedule.eventStartUtc)}</span> · Card principal: {brtTime(schedule.mainCardStartUtc)} (Brasília). <a className="underline underline-offset-2 hover:text-text" href={schedule.source} target="_blank" rel="noreferrer">Fonte: UFC</a></p>
+              <EventCountdown schedule={schedule} />
+              {e.bout_count > 0 && <p>Previsão da luta principal: <span className="num font-semibold text-text">{estimatedFightWindow(schedule, 0, e.bout_count)}</span> (Brasília) · horário aproximado.</p>}
+            </div>
+          )}
+          {upcoming && !schedule && <p className="mt-4 text-xs text-muted">Horário oficial ainda não disponível na base.</p>}
+          {main?.result && (
+            <p className="mt-3 text-sm font-semibold text-text">
+              {main.result.winner_id === main.a_id ? main.a_name : main.result.winner_id === main.b_id ? main.b_name : "Sem vencedor"}
+              {main.result.winner_id && " venceu"}{main.result.method && ` por ${method(main.result.method).toLowerCase()}`}
+            </p>
+          )}
+          <div className="mt-8 flex flex-wrap items-center gap-3 lg:mt-auto lg:pt-8">
+            <Link to={`/eventos/${e.id}`}
+              className="corner-action press inline-flex min-h-12 items-center justify-center gap-2 rounded-xl bg-accent px-5 text-sm font-bold text-on-accent hover:bg-accent-strong">
+              {upcoming ? "Explorar card" : "Ver resultados"}
+              <Icon name="chevronRight" size={17} />
+            </Link>
+            {main?.a_id && main.b_id && (
+              <Link to={`/comparar?a=${main.a_id}&b=${main.b_id}`}
+                className="corner-action press inline-flex min-h-12 items-center justify-center gap-2 rounded-xl border border-line bg-surface/60 px-5 text-sm font-bold text-text hover:border-accent/40 hover:bg-raised">
+                Análise Fight IQ <Icon name="chevronRight" size={17} />
+              </Link>
+            )}
+          </div>
+        </div>
+        <div className="relative flex min-w-0 flex-col justify-center border-t border-line-soft bg-raised/20 px-5 pb-8 pt-7 sm:px-8 sm:py-9 lg:border-l lg:border-t-0 lg:px-7">
+          {main ? (
+            <>
+              <p className="mb-6 text-center text-xs font-bold uppercase tracking-[.16em] text-faint">Confronto principal</p>
+              <div className="grid min-w-0 grid-cols-[minmax(0,1fr)_auto_minmax(0,1fr)] items-start gap-2 sm:gap-4">
+                <div className="min-w-0">
+                  <FighterPhoto id={main.a_id} name={main.a_name} size="poster" eager className="corner-photo mx-auto w-full" />
+                  <p className="mt-4 break-words text-center text-[clamp(1.05rem,2.5vw,2rem)] font-black uppercase leading-[1.08] tracking-tight wdth-condensed">{lastName(main.a_name)}</p>
+                  <span className="mx-auto mt-3 block h-0.5 w-12 rounded-full bg-side-a" />
+                </div>
+                <span aria-hidden="true" className="mt-10 flex size-10 shrink-0 items-center justify-center rounded-full border border-line bg-surface text-xs font-black tracking-wide text-faint sm:mt-14">VS</span>
+                <div className="min-w-0">
+                  <FighterPhoto id={main.b_id} name={main.b_name} size="poster" eager className="corner-photo mx-auto w-full" />
+                  <p className="mt-4 break-words text-center text-[clamp(1.05rem,2.5vw,2rem)] font-black uppercase leading-[1.08] tracking-tight wdth-condensed">{lastName(main.b_name)}</p>
+                  <span className="mx-auto mt-3 block h-0.5 w-12 rounded-full bg-side-b" />
+                </div>
+              </div>
+              <p className="mt-6 text-center text-xs text-muted">{main.a_name} × {main.b_name}</p>
+            </>
+          ) : (
+            <div className="flex min-h-52 flex-col items-center justify-center rounded-2xl border border-dashed border-line p-6 text-center">
+              <Icon name="calendar" size={25} className="text-faint" />
+              <p className="mt-3 text-sm font-semibold text-text">Confronto principal a confirmar</p>
+              <p className="mt-1 text-xs text-muted">O calendário será atualizado quando houver confirmação.</p>
+            </div>
+          )}
+        </div>
       </div>
     </article>
   );
 }
 
 /** Lista compacta dos demais eventos anunciados, em ordem de data. */
-function UpcomingList({ events }: { events: EventSummary[] }) {
+export function UpcomingList({ events }: { events: EventSummary[] }) {
   const month = new Intl.DateTimeFormat("pt-BR", { month: "short", timeZone: "UTC" });
   return (
-    <section aria-labelledby="proximos" className="flex flex-col corner-reveal corner-reveal-delay">
-      <div className="mb-3 flex items-baseline justify-between">
-        <h2 id="proximos" className="text-md font-semibold">
-          Próximos eventos
-        </h2>
-        <TextLink to="/eventos">Calendário completo</TextLink>
+    <section aria-labelledby="proximos" className="mt-9">
+      <div className="mb-4 flex flex-wrap items-end justify-between gap-3">
+        <div>
+          <p className="corner-eyebrow text-faint">Na sequência</p>
+          <h2 id="proximos" className="corner-title mt-1 text-xl font-extrabold sm:text-2xl">Próximos eventos</h2>
+        </div>
+        <TextLink to="/eventos">Agenda completa</TextLink>
       </div>
       {events.length === 0 ? (
-        <p className="text-sm text-muted">Nenhum outro evento anunciado por enquanto.</p>
+        <div className="rounded-xl border border-line bg-surface/50 px-5 py-4 text-sm text-muted">Nenhum outro evento anunciado por enquanto.</div>
       ) : (
-        <ol className="border-t border-line">
-          {events.slice(0, 6).map((e) => {
+        <ol className="grid gap-3 md:grid-cols-2 xl:grid-cols-3">
+          {events.slice(0, 3).map((e) => {
             const d = e.date ? new Date(`${e.date}T00:00:00Z`) : null;
             return (
-              <li key={e.id} className="corner-list-item border-b border-line-soft">
-                <Link to={`/eventos/${e.id}`} className="corner-interactive-surface group flex min-h-17 items-center gap-4 rounded-xl border border-transparent px-3 py-3 transition-colors hover:bg-hover">
-                  <span className="w-10 shrink-0 text-center">
-                    <span className="block text-xl font-bold leading-none num wdth-condensed">{d ? d.getUTCDate() : "—"}</span>
-                    <span className="mt-0.5 block text-2xs text-faint">{d ? month.format(d).replace(".", "") : "a definir"}</span>
+              <li key={e.id} className="min-w-0">
+                <Link to={`/eventos/${e.id}`}
+                  className="corner-interactive-surface group flex h-full min-h-24 items-center gap-4 rounded-2xl border border-line bg-surface px-4 py-4 hover:bg-raised/60 sm:px-5">
+                  <span className="flex w-12 shrink-0 flex-col items-center justify-center rounded-xl border border-line-soft bg-raised/60 py-2 text-center">
+                    <span className="num text-2xl font-black leading-none text-text">{d ? d.getUTCDate() : "—"}</span>
+                    <span className="mt-1 text-2xs font-semibold uppercase text-faint">{d ? month.format(d).replace(".", "") : "S/D"}</span>
                   </span>
                   <span className="min-w-0 flex-1">
-                    <span className="block truncate text-sm font-semibold tracking-tight">{e.name}</span>
+                    <span className="block break-words text-sm font-extrabold leading-snug text-text">{e.name}</span>
                     <UpcomingSecondary e={e} />
                   </span>
-                  <Icon name="chevronRight" size={16} className="shrink-0 text-faint transition-transform group-hover:translate-x-0.5" />
+                  <Icon name="chevronRight" size={18} className="shrink-0 text-faint transition-transform group-hover:translate-x-1 group-hover:text-accent" />
                 </Link>
               </li>
             );
           })}
         </ol>
       )}
-      {events.length > 6 && (
-        <p className="mt-3 text-xs text-faint num">E mais {events.length - 6} no calendário completo.</p>
-      )}
+      {events.length > 3 && <p className="mt-3 text-xs text-muted num">Mais {events.length - 3} {events.length - 3 === 1 ? "evento" : "eventos"} no calendário completo.</p>}
     </section>
   );
 }
@@ -192,6 +198,36 @@ function UpcomingSecondary({ e }: { e: EventSummary }) {
     <span className="block truncate text-xs text-muted">
       {e.main ? e.main.a_name + " vs " + e.main.b_name : "Card a confirmar"}
     </span>
+  );
+}
+
+/** A short, visible route into the product's three most useful journeys. */
+export function QuickAccess() {
+  const links = [
+    { to: "/eventos", eyebrow: "01 / Agenda", title: "Explorar eventos", detail: "Cards, horários e resultados", icon: "calendar" as const },
+    { to: "/comparar", eyebrow: "02 / Fight IQ", title: "Analisar confronto", detail: "Estatísticas lado a lado", icon: "swap" as const },
+    { to: "/laboratorio", eyebrow: "03 / Data Lab", title: "Descobrir atletas", detail: "Métricas e ranking UFC", icon: "chart" as const },
+  ];
+  return (
+    <nav aria-label="Explorar ferramentas do CornerLab" className="container-page py-8 sm:py-10">
+      <ul className="grid gap-3 sm:grid-cols-3">
+        {links.map((item) => (
+          <li key={item.to}>
+            <Link to={item.to} className="corner-interactive-surface group flex h-full min-h-24 items-center gap-4 rounded-2xl border border-line bg-surface p-4 sm:p-5 hover:bg-raised/70">
+              <span className="flex size-11 shrink-0 items-center justify-center rounded-xl border border-line-soft bg-raised text-accent">
+                <Icon name={item.icon} size={21} />
+              </span>
+              <span className="min-w-0 flex-1">
+                <span className="block text-2xs font-semibold uppercase tracking-[.13em] text-faint">{item.eyebrow}</span>
+                <span className="mt-1 block text-sm font-extrabold text-text">{item.title}</span>
+                <span className="mt-0.5 block text-xs text-muted">{item.detail}</span>
+              </span>
+              <Icon name="chevronRight" size={17} className="shrink-0 text-faint group-hover:text-accent" />
+            </Link>
+          </li>
+        ))}
+      </ul>
+    </nav>
   );
 }
 
@@ -246,18 +282,26 @@ function EventCard({ event }: { event: FightEvent }) {
               : "/eventos/" + event.id;
             return (
               <Link key={bout.id} to={destination}
-                className="corner-interactive-surface corner-surface group flex min-w-0 flex-col justify-between rounded-2xl border border-line px-5 py-5 hover:bg-raised/70">
+                className="corner-interactive-surface corner-surface group flex min-w-0 flex-col justify-between rounded-2xl border border-line p-5 hover:bg-raised/70">
                 <div>
                   <div className="flex flex-wrap items-center justify-between gap-2 text-2xs font-bold uppercase tracking-[0.12em] text-faint">
                     <span>{index === 0 ? "Luta principal" : index === 1 ? "Co-main event" : "Luta " + (index + 1)}</span>
                     {bout.title_fight && <span className="text-accent">Cinturão</span>}
                   </div>
-                  <div className="mt-7 space-y-1.5 text-[clamp(1.15rem,2.2vw,1.75rem)] font-black uppercase leading-[1.05] tracking-tight wdth-condensed">
-                    <p className="break-words text-text">{bout.a_name}</p>
-                    <span className="block text-xs font-black tracking-widest text-accent">VS</span>
-                    <p className="break-words text-text">{bout.b_name}</p>
+                  <div className="mt-6 space-y-3">
+                    <div className="flex min-w-0 items-center gap-3">
+                      <FighterPhoto id={bout.a_id} name={bout.a_name} />
+                      <span className="min-w-0 flex-1 break-words text-[clamp(1rem,1.7vw,1.3rem)] font-black leading-[1.15] text-text wdth-condensed">{bout.a_name}</span>
+                      <span aria-hidden="true" className="h-6 w-0.5 shrink-0 rounded-full bg-side-a" />
+                    </div>
+                    <p className="pl-12 text-2xs font-bold uppercase tracking-[.15em] text-faint">contra</p>
+                    <div className="flex min-w-0 items-center gap-3">
+                      <FighterPhoto id={bout.b_id} name={bout.b_name} />
+                      <span className="min-w-0 flex-1 break-words text-[clamp(1rem,1.7vw,1.3rem)] font-black leading-[1.15] text-text wdth-condensed">{bout.b_name}</span>
+                      <span aria-hidden="true" className="h-6 w-0.5 shrink-0 rounded-full bg-side-b" />
+                    </div>
                   </div>
-                  <p className="mt-4 text-xs text-muted">{weightClass(bout.weight_class)}</p>
+                  <p className="mt-5 text-xs font-medium text-muted">{weightClass(bout.weight_class)}</p>
                 </div>
                 <div className="mt-7 flex items-center justify-between gap-3 border-t border-line-soft pt-4 text-sm font-bold">
                   <span>{canAnalyze ? "Abrir análise completa" : "Ver card do evento"}</span>

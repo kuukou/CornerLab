@@ -13,36 +13,40 @@ import { NoData } from "./HomePage";
 
 const lutas = (n: number) => `${n} ${n === 1 ? "luta" : "lutas"}`;
 
-function EventRow({ e, highlight = false }: { e: EventSummary; highlight?: boolean }) {
+export function EventRow({ e, highlight = false }: { e: EventSummary; highlight?: boolean }) {
   const main = e.main;
   const d = e.status === "upcoming" ? daysUntil(e.date) : null;
+  const when = d != null && d >= 0 ? d === 0 ? "Hoje" : d === 1 ? "Amanhã" : `Em ${d} dias` : null;
   return (
-    <li className={`corner-enter corner-interactive-surface relative overflow-hidden rounded-2xl border border-line ${highlight ? "corner-surface" : "bg-surface/55"}`}>
+    <li className={`corner-interactive-surface relative min-w-0 overflow-hidden rounded-2xl border border-line ${highlight ? "corner-surface" : "bg-surface/70"}`}>
       {highlight && <span className="absolute inset-y-0 left-0 w-1 bg-accent" aria-hidden="true" />}
-      <Link
-        to={`/eventos/${e.id}`}
-        className="corner-link-arrow group grid gap-2 rounded-2xl px-4 py-5 transition-colors sm:grid-cols-[8rem_minmax(0,1fr)_auto] sm:items-center sm:gap-5 sm:px-6"
-      >
-        <span className="text-sm text-muted num">{e.date ? fmt.date(e.date) : "Data a definir"}</span>
-        <span className="min-w-0">
-          <span className="flex flex-wrap items-center gap-2">
-            <span className="break-words text-md font-bold tracking-tight">{e.name}</span>
-            {highlight && (
-              <span className="rounded-full bg-accent px-2 py-0.5 text-2xs font-semibold text-on-accent">Esta semana</span>
-            )}
-          </span>
-          <span className="mt-0.5 block text-sm text-muted">
-            {main ? `${main.a_name} vs ${main.b_name}` : <span className="text-faint">Card a definir</span>}
-            {e.location && <span className="text-faint">, {e.location}</span>}
-          </span>
+      <Link to={`/eventos/${e.id}`}
+        className="corner-link-arrow group grid min-w-0 gap-3 p-4 transition-colors hover:bg-hover/60 sm:grid-cols-[7rem_minmax(0,1fr)_auto] sm:items-center sm:gap-5 sm:p-5">
+        <span className="flex flex-wrap items-center gap-2 sm:flex-col sm:items-start sm:gap-1">
+          <span className="num text-sm font-bold text-text sm:text-base">{fmt.date(e.date)}</span>
+          {highlight && <span className="rounded-full border border-accent/25 bg-accent/10 px-2 py-0.5 text-2xs font-bold text-accent">Esta semana</span>}
+          {!highlight && when && <span className="text-xs font-semibold text-muted">{when}</span>}
         </span>
-        <span className="flex items-center gap-2 text-sm text-faint num">
-          {d != null && d >= 0
-            ? `${d === 0 ? "Hoje" : d === 1 ? "Amanhã" : `Em ${d} dias`}${e.bout_count ? `, ${lutas(e.bout_count)}` : ""}`
-            : e.bout_count
-              ? lutas(e.bout_count)
-              : ""}
-          <span className="corner-link-arrow-icon hidden shrink-0 text-accent sm:inline-flex"><Icon name="chevronRight" size={17} /></span>
+        <span className="min-w-0">
+          <span className="block break-words text-base font-extrabold leading-snug text-text">{e.name}</span>
+          {main ? (
+            <span className="mt-2 flex flex-wrap items-center gap-x-2 gap-y-1 text-sm leading-snug text-muted">
+              <span className="size-1.5 shrink-0 rounded-full bg-side-a" aria-hidden="true" />
+              <span className="font-semibold text-text">{main.a_name}</span>
+              <span className="text-faint">×</span>
+              <span className="font-semibold text-text">{main.b_name}</span>
+              <span className="size-1.5 shrink-0 rounded-full bg-side-b" aria-hidden="true" />
+            </span>
+          ) : <span className="mt-2 block text-sm text-muted">Card a definir</span>}
+          {e.location && <span className="mt-1 block truncate text-xs text-faint" title={e.location}>{e.location}</span>}
+        </span>
+        <span className="flex items-center justify-between gap-3 border-t border-line-soft pt-3 sm:justify-end sm:border-t-0 sm:pt-0">
+          <span className="whitespace-nowrap text-xs font-semibold text-muted num">
+            {e.bout_count ? lutas(e.bout_count) : "Detalhes"}
+          </span>
+          <span className="corner-link-arrow-icon flex size-9 shrink-0 items-center justify-center rounded-lg border border-line-soft bg-raised text-accent">
+            <Icon name="chevronRight" size={17} />
+          </span>
         </span>
       </Link>
     </li>

@@ -8,7 +8,6 @@ import { useData } from "@/data/useData";
 import { method, weightClass } from "@/lib/format";
 import { FighterLink } from "@/components/fighter/FighterLink";
 import { FighterPhoto } from "@/components/fighter/FighterPhoto";
-import { getFighterPhoto } from "@/data/fighterPhotos";
 import { MatchupTape } from "@/components/tape/MatchupTape";
 import { FightIntelligence } from "./FightIntelligence";
 import { ChanceButton } from "./ChanceButton";
@@ -58,7 +57,7 @@ export function BoutRow({ bout, label, defaultOpen = false, liveBout, timing }: 
   const missing = [bout.a_id ? null : bout.a_name, bout.b_id ? null : bout.b_name].filter(Boolean);
 
   return (
-    <li className="corner-fight-card group relative mb-3 overflow-hidden rounded-2xl border border-line bg-surface/70 transition-colors hover:border-accent/35 hover:bg-surface">
+    <li className="corner-fight-card group relative mb-3 overflow-hidden rounded-2xl border border-line bg-surface transition-colors hover:border-accent/35 hover:bg-raised/35">
       <div className="grid grid-cols-1 items-center gap-4 p-4 sm:grid-cols-[7rem_minmax(0,1fr)_auto] sm:gap-5 sm:p-5">
         <span className="hidden text-xs font-semibold uppercase tracking-wide text-muted sm:block">
           {label ?? weightClass(bout.weight_class)}
@@ -75,9 +74,9 @@ export function BoutRow({ bout, label, defaultOpen = false, liveBout, timing }: 
             {label && <span>{weightClass(bout.weight_class)}</span>}
             {bout.title_fight && <span className="inline-flex items-center gap-1 text-accent"><Icon name="belt" size={14} /> Cinturão</span>}
           </span>
-          <span className="grid min-w-0 grid-cols-1 items-center gap-2 text-sm font-semibold leading-snug sm:grid-cols-[minmax(0,1fr)_auto_minmax(0,1fr)] sm:gap-x-3 sm:text-base">
+          <span className="grid min-w-0 grid-cols-1 items-center gap-2 text-sm font-bold leading-snug sm:grid-cols-[minmax(0,1fr)_auto_minmax(0,1fr)] sm:gap-x-3 sm:text-base">
             <span className="flex min-w-0 items-center gap-2">
-              {getFighterPhoto(bout.a_id) && <FighterPhoto id={bout.a_id} name={bout.a_name} />}
+              <FighterPhoto id={bout.a_id} name={bout.a_name} />
               <FighterLink id={bout.a_id} className={`min-w-0 break-normal [overflow-wrap:normal] ${loser(bout.a_id)}`}>
                 {bout.a_name}
               </FighterLink>
@@ -87,7 +86,7 @@ export function BoutRow({ bout, label, defaultOpen = false, liveBout, timing }: 
               <FighterLink id={bout.b_id} className={`order-2 min-w-0 break-normal [overflow-wrap:normal] sm:order-1 ${loser(bout.b_id)}`}>
                 {bout.b_name}
               </FighterLink>
-              {getFighterPhoto(bout.b_id) && <FighterPhoto id={bout.b_id} name={bout.b_name} className="order-1 sm:order-2" />}
+              <FighterPhoto id={bout.b_id} name={bout.b_name} className="order-1 sm:order-2" />
             </span>
           </span>
           {bout.result && <span className="mt-2 block text-xs font-medium text-muted">{resultLine(bout)}</span>}
