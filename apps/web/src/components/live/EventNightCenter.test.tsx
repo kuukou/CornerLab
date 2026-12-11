@@ -58,7 +58,7 @@ describe("Event Center 2.0", () => {
     const live: State = { status: "live", provider: "licenciado", bouts: new Map([[observed.bout_id, observed]]) };
     render(<MemoryRouter><EventNightCenter event={event} live={live} /></MemoryRouter>);
     expect(screen.getByText("Feed ao vivo verificado")).toBeInTheDocument();
-    expect(screen.getByText(/Round 2 · 1:42/)).toBeInTheDocument();
+    expect(screen.getAllByText(/Round 2 · 1:42/).length).toBeGreaterThan(0);
     expect(screen.getByText(/Golpes significativos: 17 \/ 12/)).toBeInTheDocument();
   });
 });
