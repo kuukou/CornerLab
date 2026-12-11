@@ -48,7 +48,7 @@ export function GlobalExplorer() {
   const navigate = useNavigate();
   const [open, setOpen] = useState(false);
   const [query, setQuery] = useState("");
-  const [recent, setRecent] = useState<Visited[]>(readRecent);
+  const recent = readRecent();
   const field = useRef<HTMLInputElement>(null);
   const dialog = useRef<HTMLDivElement>(null);
   const trigger = useRef<HTMLButtonElement>(null);
@@ -56,17 +56,15 @@ export function GlobalExplorer() {
   useEffect(() => {
     const to = location.pathname + location.search;
     if (!safePath(to)) return;
-    setRecent((previous) => {
-      const updated = [{ to, label: titleFor(location.pathname) }, ...previous.filter((v) => v.to !== to)].slice(0, MAX_RECENT);
-      try { sessionStorage.setItem(KEY, JSON.stringify(updated)); } catch { /* storage optional */ }
-      return updated;
-    });
+    const updated = [{ to, label: titleFor(location.pathname) }, ...readRecent().filter((v) => v.to !== to)].slice(0, MAX_RECENT);
+    try { sessionStorage.setItem(KEY, JSON.stringify(updated)); } catch { /* storage optional */ }
   }, [location.pathname, location.search]);
 
   useEffect(() => {
     const onKeys = (event: KeyboardEvent) => {
       if (event.key === "Escape") {
         setOpen(false);
+        setQuery("");
         return;
       }
       const isTyping = event.target instanceof HTMLElement &&
@@ -74,6 +72,7 @@ export function GlobalExplorer() {
       if ((event.ctrlKey || event.metaKey) && event.key.toLowerCase() === "k") {
         event.preventDefault();
         setOpen((value) => !value);
+        setQuery("");
       } else if (event.key === "/" && !isTyping && !event.ctrlKey && !event.metaKey && !event.altKey) {
         event.preventDefault();
         setOpen(true);
@@ -84,12 +83,10 @@ export function GlobalExplorer() {
   }, []);
 
   useEffect(() => {
-    if (open) {
-      field.current?.focus();
-    } else {
-      setQuery("");
-    }
+    if (open) field.current?.focus();
   }, [open]);
+
+  const close = () => { setOpen(false); setQuery(""); };
 
   const results = useMemo(() => {
     const q = query.trim().toLocaleLowerCase("pt-BR");
@@ -110,7 +107,7 @@ export function GlobalExplorer() {
       </button>
       {open && createPortal(
         <div className="fixed inset-0 z-[80] flex items-start justify-center bg-black/65 px-3 pt-[min(14vh,7rem)] backdrop-blur-sm"
-          onMouseDown={(event) => { if (event.target === event.currentTarget) setOpen(false); }}>
+          onMouseDown={(event) => { if (event.target === event.currentTarget) close(); }}>
           <div ref={dialog} id="corner-explorer" role="dialog" aria-modal="true" aria-label="Explorar CornerLab"
             onKeyDown={(event) => {
               if (event.key !== "Tab") return;
@@ -143,7 +140,7 @@ export function GlobalExplorer() {
               <p className="px-3 py-2 text-2xs font-bold uppercase tracking-widest text-faint">Ir para</p>
               {results.map((route, index) => (
                 <Link key={route.to} to={route.to} data-result={index === 0 ? "primary" : undefined}
-                  onClick={() => setOpen(false)}
+                  onClick={() => close()}
                   className="flex min-h-12 items-center justify-between gap-3 rounded-lg px-3 py-2 hover:bg-hover focus-visible:bg-hover">
                   <span className="min-w-0">
                     <span className="block text-sm font-semibold text-text">{route.label}</span>
