@@ -51,16 +51,15 @@ describe("visible home and event navigation redesign", () => {
     expect(screen.queryByRole("link", { name: /Análise Fight IQ/ })).not.toBeInTheDocument();
   });
 
-  it("offers three meaningful and direct product journeys without additional data collection", () => {
+  it("keeps only two compact analysis shortcuts, avoiding duplicate calendar navigation", () => {
     render(<MemoryRouter><QuickAccess /></MemoryRouter>);
-    const nav = screen.getByRole("navigation", { name: "Explorar ferramentas do CornerLab" });
-    expect(within(nav).getAllByRole("link")).toHaveLength(3);
-    expect(within(nav).getByRole("link", { name: /Explorar eventos/ }))
-      .toHaveAttribute("href", "/eventos");
-    expect(within(nav).getByRole("link", { name: /Analisar confronto/ }))
+    const nav = screen.getByRole("navigation", { name: "Ferramentas de análise" });
+    expect(within(nav).getAllByRole("link")).toHaveLength(2);
+    expect(within(nav).getByRole("link", { name: /Comparar lutadores/ }))
       .toHaveAttribute("href", "/comparar");
-    expect(within(nav).getByRole("link", { name: /Descobrir atletas/ }))
+    expect(within(nav).getByRole("link", { name: /Explorar estatísticas/ }))
       .toHaveAttribute("href", "/laboratorio");
+    expect(within(nav).queryByRole("link", { name: /Explorar eventos/ })).not.toBeInTheDocument();
   });
 
   it("shows upcoming events in three clear tiles and links to the full calendar", () => {
