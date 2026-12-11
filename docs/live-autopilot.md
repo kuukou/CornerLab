@@ -2,10 +2,18 @@
 
 ## O que funciona sem clicar
 
-1. `.github/workflows/live-auto-readiness.yml` inicia sozinho de sexta a segunda (07 e 37 minutos de cada hora UTC). Confere o calendário público do CornerLab. Fora de uma janela de 1 dia de evento, NÃO consulta ESPN. Dentro da janela faz **uma requisição diagnóstica por execução** e publica apenas contagens agregadas no GitHub Actions Job Summary. Não publica os dados da ESPN nem ativa uma transmissão.
+1. `.github/workflows/live-auto-readiness.yml` inicia sozinho de sexta a segunda (07 e 37 minutos de cada hora UTC). Confere o calendário público do CornerLab. Fora de uma janela de 1 dia de evento, NÃO consulta ESPN. Mesmo dentro da janela consulta somente o próprio calendário público e a matriz local de permissões; **não faz requisições à ESPN ou à API-Sports**. Publica o estado no GitHub Actions Job Summary. Não publica os dados da ESPN nem ativa uma transmissão.
 2. A página aberta de um card futuro consulta `/api/live/status` imediatamente e a cada **60 segundos** mesmo que o serviço esteja inicialmente desativado, e reconsulta ao voltar para a aba ou recuperar a conexão. Quando a fonte licenciada ficar ativa, o navegador passa automaticamente a consultar `/api/live/events/<id>` a cada **15 segundos**, sem recarregar o site.
 3. Os dados recebidos passam pelas validações de esquema, identidade do confronto/corners, sequência crescente, provider esperado, idade máxima de **90 segundos** e exigência de oficialidade. Qualquer incompatibilidade/atraso desliga a apresentação desses números. Estatísticas históricas nunca são sobrescritas.
 4. O calendário geral continua com o `data-refresh.yml` (atualizações às 09:17 e 21:17 UTC) e o deploy Git/Cloudflare. **Essas cargas não são em tempo real.** O novo monitor de fontes também não publica resultados.
+
+## Faixa global automática nos dias de evento
+
+O `LiveEventSpotlight` é montado pelo `AppShell` em todas as páginas, logo abaixo do cabeçalho. A janela do card relevante abre automaticamente 36 horas antes do início anunciado e termina 18 horas depois (para eventos sem horário cadastrado, o cálculo usa uma referência temporal apenas para exibição, jamais divulgada como horário oficial). O componente atualiza a janela a cada 30 segundos, inclusive ao voltar à aba, sem recarregar o site.
+
+A faixa informa **PRÓXIMO UFC**, **DIA DE UFC** ou **RESULTADOS** conforme a situação. O título **AO VIVO** só aparece quando `useLiveEvent` confirmar observação oficial, fresca, com IDs de evento, luta e corners corretos e status de round/intervalo. O usuário tem acesso direto a `/eventos/<id>#noite-de-luta`, abre um painel contextual ao passar o mouse no desktop ou tocar no botão no celular, e vê apenas estatísticas que realmente vierem do feed.
+
+**Destaque automático do card não equivale a dados de luta ao vivo.** Se `/api/live/status` estiver desativado, o site mantém o destaque da programação, mas não inventa cronômetro, status em andamento ou placar. A UI já faz descoberta e atualização automática caso uma fonte autorizada seja ativada no servidor.
 
 ## Ativação automática em produção requer fonte autorizada — ainda não ativada
 

@@ -115,6 +115,33 @@ def main() -> int:
                             if label == "home" and "A luta começa aqui" in page.locator("main").inner_text():
                                 problems.append(f"{key}: removed slogan has returned")
 
+                            # Fight-night highlight is auto-shown when a qualifying
+                            # event is in its guarded date window. Exercise desktop
+                            # hover and mobile click without fabricating a live round.
+                            if label == "home":
+                                spotlight = page.get_by_role("region", name="Destaque da noite de luta")
+                                if spotlight.count() == 1:
+                                    trigger = spotlight.get_by_role("button", name="Detalhes do acompanhamento")
+                                    trigger.click()
+                                    if spotlight.get_by_role("button", name="Fechar detalhes do acompanhamento").get_attribute("aria-expanded") != "true":
+                                        problems.append(f"{key}: live spotlight disclosure failed to open")
+                                    link = spotlight.get_by_role("link", name="Abrir noite de luta")
+                                    if link.count() != 1 or "#noite-de-luta" not in (link.get_attribute("href") or ""):
+                                        problems.append(f"{key}: spotlight is not linked to the Event Center")
+                                    if page.evaluate("document.documentElement.scrollWidth > window.innerWidth + 2"):
+                                        problems.append(f"{key}: spotlight detail causes mobile overflow")
+                                    if width in (320, 768, 1440):
+                                        filename = f"fight-night-spotlight-{width}-{theme}.png"
+                                        page.screenshot(path=str(OUT / filename), full_page=False, animations="disabled")
+                                        screenshots.append(filename)
+                                    spotlight.get_by_role("button", name="Fechar detalhes do acompanhamento").click()
+                                    if spotlight.get_by_role("button", name="Detalhes do acompanhamento").get_attribute("aria-expanded") != "false":
+                                        problems.append(f"{key}: spotlight disclosure failed to close")
+                                    if spotlight.get_by_text("AO VIVO", exact=True).count() > 0:
+                                        # Never render fake live labels while source is disabled.
+                                        if spotlight.get_by_text("Round", exact=False).count() == 0:
+                                            problems.append(f"{key}: live badge without round or verified state")
+
                             if label == "compare" and page.get_by_text("Selecione dois lutadores", exact=True).count() != 0:
                                 problems.append(f"{key}: duplicated empty comparison panel has returned")
                             if label == "compare-selected":

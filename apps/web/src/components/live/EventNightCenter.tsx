@@ -63,7 +63,7 @@ export function EventNightCenter({ event, live }: { event: FightEvent; live: Liv
   if (!bouts.length) return null;
 
   return (
-    <section aria-label="Event Center 2.0 — modo noite de luta" className="mt-7 overflow-hidden rounded-2xl border border-line bg-surface/85">
+    <section id="noite-de-luta" aria-label="Event Center 2.0 — modo noite de luta" className="mt-7 scroll-mt-36 overflow-hidden rounded-2xl border border-line bg-surface/85">
       <div className="border-b border-line-soft px-4 py-5 sm:px-6 sm:py-6">
         <div className="flex flex-wrap items-start justify-between gap-3">
           <div>
