@@ -60,7 +60,7 @@ function lastName(name: string) {
 }
 
 /** Evento em destaque: o da semana (ou o próximo), com a luta principal em evidência. */
-function FeaturedPanel({ e }: { e: EventSummary }) {
+export function FeaturedPanel({ e }: { e: EventSummary }) {
   const upcoming = e.status === "upcoming";
   const days = upcoming ? daysUntil(e.date) : null;
   const thisWeek = days != null && days >= 0 && days <= 7;
@@ -152,7 +152,7 @@ function FeaturedPanel({ e }: { e: EventSummary }) {
 }
 
 /** Lista compacta dos demais eventos anunciados, em ordem de data. */
-function UpcomingList({ events }: { events: EventSummary[] }) {
+export function UpcomingList({ events }: { events: EventSummary[] }) {
   const month = new Intl.DateTimeFormat("pt-BR", { month: "short", timeZone: "UTC" });
   return (
     <section aria-labelledby="proximos" className="mt-9">
@@ -202,7 +202,7 @@ function UpcomingSecondary({ e }: { e: EventSummary }) {
 }
 
 /** A short, visible route into the product's three most useful journeys. */
-function QuickAccess() {
+export function QuickAccess() {
   const links = [
     { to: "/eventos", eyebrow: "01 / Agenda", title: "Explorar eventos", detail: "Cards, horários e resultados", icon: "calendar" as const },
     { to: "/comparar", eyebrow: "02 / Fight IQ", title: "Analisar confronto", detail: "Estatísticas lado a lado", icon: "swap" as const },
