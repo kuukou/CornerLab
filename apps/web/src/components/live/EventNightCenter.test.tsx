@@ -1,0 +1,64 @@
+import { afterEach, describe, expect, it } from "vitest";
+import { cleanup, fireEvent, render, screen, within } from "@testing-library/react";
+import { MemoryRouter } from "react-router";
+import type { FightEvent } from "@/data/schema";
+import type { useLiveEvent } from "@/data/useLiveEvent";
+import { EventNightCenter, eventNightStatus, nightCardOrder } from "./EventNightCenter";
+
+const event = {
+  id: "1111111111111111",
+  name: "UFC 999",
+  date: "2027-01-30",
+  location: "Cidade",
+  status: "upcoming",
+  provenance: { source_id: "wikipedia", source_url: null, collected_at: "2026-12-11T10:00:00Z", content_sha256: null },
+  bouts: [
+    { id: "2222222222222222", order: 0, weight_class: "Flyweight", title_fight: false,
+      a_id: "aaaaaaaaaaaaaaaa", a_name: "Atleta Principal A", b_id: "bbbbbbbbbbbbbbbb", b_name: "Atleta Principal B",
+      segment: "Main Card", note: null, sources: [], result: null },
+    { id: "3333333333333333", order: 1, weight_class: "Lightweight", title_fight: false,
+      a_id: "cccccccccccccccc", a_name: "Atleta Preliminar A", b_id: "dddddddddddddddd", b_name: "Atleta Preliminar B",
+      segment: "Preliminaries", note: null, sources: [], result: null },
+  ],
+} satisfies FightEvent;
+type State = ReturnType<typeof useLiveEvent>;
+const offline: State = { status: "disabled", bouts: new Map(), provider: null };
+afterEach(cleanup);
+
+describe("Event Center 2.0", () => {
+  it("mantém ordenação imutável da navegação sem alegar horário exato", () => {
+    expect(nightCardOrder(event.bouts).map((b) => b.order)).toEqual([1, 0]);
+    expect(event.bouts[0]!.order).toBe(0);
+  });
+  it("não declara live sem fonte verificada", () => {
+    expect(eventNightStatus(event, offline)).toBe("Fonte ao vivo ainda não conectada");
+    expect(eventNightStatus(event, { ...offline, status: "stale" })).toContain("desatualizados");
+    expect(eventNightStatus(event, { ...offline, status: "live", provider: "licensed" })).toBe("Feed ao vivo verificado");
+  });
+  it("navega pelo card e filtra sem página extra ou modal", () => {
+    render(<MemoryRouter><EventNightCenter event={event} live={offline}/></MemoryRouter>);
+    const panel = screen.getByRole("region", { name: "Event Center 2.0 — modo noite de luta" });
+    expect(within(panel).getByText(/Sem telemetria verificada/)).toBeInTheDocument();
+    expect(within(panel).getByText(/Ordem aproximada/)).toBeInTheDocument();
+    fireEvent.click(within(panel).getByRole("button", { name: /Principal/ }));
+    expect(within(panel).getByRole("button", { name: "Principal" })).toHaveAttribute("aria-pressed", "true");
+    expect(within(panel).getByText(/Atleta Principal A × Atleta Principal B/)).toBeInTheDocument();
+    expect(within(panel).queryByText(/Atleta Preliminar A × Atleta Preliminar B/)).not.toBeInTheDocument();
+    fireEvent.click(within(panel).getByRole("button", { name: /Todas/ }));
+    expect(within(panel).getByRole("button", { name: "Todas" })).toHaveAttribute("aria-pressed", "true");
+  });
+  it("só mostra estatísticas ao vivo quando o status é fresh", () => {
+    const observed = {
+      bout_id: event.bouts[1]!.id,
+      status: "round" as const, round: 2, clock: "1:42",
+      result: null,
+      a: { fighter_id: "cccccccccccccccc", significant_strikes: 17, takedowns: 1, knockdowns: 0, submission_attempts: 0 },
+      b: { fighter_id: "dddddddddddddddd", significant_strikes: 12, takedowns: 0, knockdowns: 0, submission_attempts: 1 },
+    };
+    const live: State = { status: "live", provider: "licenciado", bouts: new Map([[observed.bout_id, observed]]) };
+    render(<MemoryRouter><EventNightCenter event={event} live={live} /></MemoryRouter>);
+    expect(screen.getByText("Feed ao vivo verificado")).toBeInTheDocument();
+    expect(screen.getByText(/Round 2 · 1:42/)).toBeInTheDocument();
+    expect(screen.getByText(/Golpes significativos: 17 \/ 12/)).toBeInTheDocument();
+  });
+});
