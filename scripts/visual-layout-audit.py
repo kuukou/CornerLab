@@ -165,10 +165,14 @@ def main() -> int:
                                     problems.append(f"{key}: missing Fight IQ 3.0 studio")
                                 else:
                                     human = studio.locator('[data-testid="human-silhouette"]')
-                                    if human.count() != 1:
-                                        problems.append(f"{key}: missing minimalist human silhouette")
-                                    elif studio.locator('svg[role="img"] path').count() != 2:
-                                        problems.append(f"{key}: obsolete anatomy line art has returned")
+                                    if human.count() != 2:
+                                        problems.append(f"{key}: Fight IQ must display one silhouette for EACH athlete")
+                                    elif studio.locator('svg[role="img"] path').count() != 4:
+                                        problems.append(f"{key}: both silhouettes must remain minimalist")
+                                    elif studio.locator('[data-side="a"]').count() != 1 or studio.locator('[data-side="b"]').count() != 1:
+                                        problems.append(f"{key}: corner identities are missing or duplicated")
+                                    elif studio.get_by_label("Mapa técnico de", exact=False).count() != 2:
+                                        problems.append(f"{key}: each silhouette must identify its athlete")
                                     tabs = studio.locator('[role="tab"]')
                                     if tabs.count() != 4:
                                         problems.append(f"{key}: Fight IQ studio should offer four interactive areas")
@@ -176,6 +180,19 @@ def main() -> int:
                                         tabs.nth(2).click()
                                         if tabs.nth(2).get_attribute("aria-selected") != "true":
                                             problems.append(f"{key}: selecting takedowns did not update Fight IQ")
+                                        metric_buttons = studio.locator('button[aria-label^="Explorar métrica:"]')
+                                        if metric_buttons.count() != 3:
+                                            problems.append(f"{key}: Fight IQ metrics must be individually explorable")
+                                        else:
+                                            metric_buttons.first.click()
+                                            if metric_buttons.first.get_attribute("aria-pressed") != "true":
+                                                problems.append(f"{key}: metric selection was not applied")
+                                            if studio.get_by_role("button", name="Visão geral").count() != 1:
+                                                problems.append(f"{key}: no way back to domain overview")
+                                            else:
+                                                studio.get_by_role("button", name="Visão geral").click()
+                                                if metric_buttons.first.get_attribute("aria-pressed") != "false":
+                                                    problems.append(f"{key}: metric overview did not reset")
                                         if width in (320, 768, 1440):
                                             studio.scroll_into_view_if_needed()
                                             page.wait_for_timeout(100)
