@@ -185,11 +185,12 @@ export function UpcomingList({ events }: { events: EventSummary[] }) {
 }
 
 function UpcomingSecondary({ e }: { e: EventSummary }) {
-  return (
-    <span className="block text-xs leading-snug text-muted line-clamp-2">
-      {e.main ? e.main.a_name + " vs " + e.main.b_name : "Card a confirmar"}
-    </span>
-  );
+  if (!e.main) return <span className="block text-xs text-muted">Card a confirmar</span>;
+  return <span className="mt-1 flex min-w-0 flex-wrap items-center gap-x-2 gap-y-1 text-xs leading-snug text-muted">
+    <FighterIdentity id={e.main.a_id} name={e.main.a_name} />
+    <span className="shrink-0 text-faint">×</span>
+    <FighterIdentity id={e.main.b_id} name={e.main.b_name} />
+  </span>;
 }
 
 /** A compact utility rail, without repeating the calendar destination above. */
