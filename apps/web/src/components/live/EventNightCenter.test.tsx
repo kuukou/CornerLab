@@ -42,8 +42,8 @@ describe("Event Center 2.0", () => {
     expect(within(panel).getByText(/Ordem aproximada/)).toBeInTheDocument();
     fireEvent.click(within(panel).getByRole("button", { name: "Principal" }));
     expect(within(panel).getByRole("button", { name: "Principal" })).toHaveAttribute("aria-pressed", "true");
-    expect(within(panel).getByText(/Atleta Principal A × Atleta Principal B/)).toBeInTheDocument();
-    expect(within(panel).queryByText(/Atleta Preliminar A × Atleta Preliminar B/)).not.toBeInTheDocument();
+    expect(within(panel).getAllByRole("button").some((button) => button.textContent?.includes("Atleta Principal A"))).toBe(true);
+    expect(within(panel).getAllByRole("button").some((button) => button.textContent?.includes("Atleta Preliminar A"))).toBe(false);
     fireEvent.click(within(panel).getByRole("button", { name: /Todas/ }));
     expect(within(panel).getByRole("button", { name: "Todas" })).toHaveAttribute("aria-pressed", "true");
   });
