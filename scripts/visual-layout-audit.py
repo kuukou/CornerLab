@@ -57,8 +57,8 @@ def main() -> int:
                     )
                     # The site reads the theme from local storage during startup.
                     context.add_init_script(
-                        "(theme) => { localStorage.setItem('cornerlab:theme', theme); "
-                        "document.documentElement.dataset.theme = theme; }", theme
+                        "localStorage.setItem('cornerlab:theme', '" + theme + "'); "
+                        "document.documentElement.dataset.theme = '" + theme + "';"
                     )
                     page = context.new_page()
                     runtime_errors: list[str] = []
