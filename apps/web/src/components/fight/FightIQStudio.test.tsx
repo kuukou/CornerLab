@@ -4,10 +4,6 @@ import { MemoryRouter } from "react-router";
 import { testFight, testProfile } from "@/test/fightIntelligenceFixture";
 import { FightIQStudio } from "./FightIQStudio";
 
-vi.mock("@/components/fighter/FighterNickname", () => ({
-  FighterNickname: ({ nickname }: { nickname?: string | null }) =>
-    nickname ? <span>{nickname}</span> : null,
-}));
 afterEach(cleanup);
 
 const fights = Array.from({ length: 7 }, (_, i) => testFight(i + 1));
@@ -52,8 +48,8 @@ describe("Fight IQ — dois mapas por confronto", () => {
     expect(maps[1]).toHaveAccessibleName(/Atleta B, corner azul/);
     expect(maps[0]).toHaveAttribute("data-side", "a");
     expect(maps[1]).toHaveAttribute("data-side", "b");
-    expect(screen.getByText("Alpha")).toBeInTheDocument();
-    expect(screen.getByText("Beta")).toBeInTheDocument();
+    expect(screen.getByText("“Alpha”")).toBeInTheDocument();
+    expect(screen.getByText("“Beta”")).toBeInTheDocument();
     expect(screen.getAllByRole("link", { name: "Atleta A" })[0]).toHaveAttribute("href", "/lutadores/aaaaaaaaaaaaaaaa");
     expect(screen.getAllByRole("link", { name: "Atleta B" })[0]).toHaveAttribute("href", "/lutadores/bbbbbbbbbbbbbbbb");
   });
@@ -65,7 +61,7 @@ describe("Fight IQ — dois mapas por confronto", () => {
     expect(a).toHaveAttribute("data-strength", "strong");
     expect(b).toHaveAttribute("data-strength", "soft");
     expect(screen.getByTestId("domain-count-a")).toHaveTextContent("2 médias favoráveis");
-    expect(screen.getByTestId("domain-count-b")).toHaveTextContent("1 médias favoráveis");
+    expect(screen.getByTestId("domain-count-b")).toHaveTextContent("1 média favorável");
 
     fireEvent.click(screen.getByRole("button", { name: /Explorar métrica: Golpes conectados/ }));
     expect(a).toHaveAttribute("data-strength", "soft");
