@@ -12,6 +12,7 @@ import { FavoriteAlerts } from "@/components/fighter/FavoriteAlerts";
 import { LiveOverview } from "@/components/live/LiveOverview";
 import { EventCountdown } from "@/components/live/EventCountdown";
 import { FeaturedEventContext, verifiedMainTitle } from "./home/FeaturedEventContext";
+import { TitleBelt } from "@/components/fight/TitleBelt";
 
 const sortUpcoming = (a: EventSummary, b: EventSummary) =>
   (a.date ?? "9999").localeCompare(b.date ?? "9999");
@@ -74,18 +75,12 @@ export function FeaturedPanel({ e }: { e: EventSummary }) {
             <Link to={`/eventos/${e.id}`} className="rounded-md hover:text-accent focus-visible:outline-offset-4">{e.name}</Link>
           </h1>
           {e.location && <p className="mt-3 text-sm text-muted">{e.location}</p>}
-          {verifiedTitle && (
-            <a href={verifiedTitle.source} target="_blank" rel="noopener noreferrer"
-              className="mt-4 inline-flex w-fit min-h-9 items-center gap-2 rounded-full border border-accent/50 bg-accent/10 px-3 text-xs font-extrabold text-text hover:bg-accent/20">
-              <Icon name="belt" size={16} /> {verifiedTitle.label} <span className="text-faint">· UFC</span>
-            </a>
-          )}
           {main && (
-            <p className="mt-5 text-sm leading-relaxed text-muted">
-              <span className="font-bold text-text">{weightClass(main.weight_class)}</span>
-              {verifiedTitle ? " · BMF em disputa" : main.title_fight ? " · Disputa de cinturão" : " · Luta principal"}
-              {e.bout_count > 0 && <span className="num"> · {e.bout_count} lutas no card</span>}
-            </p>
+            <div className="mt-5 flex flex-wrap items-center gap-x-4 gap-y-2">
+              <TitleBelt eventName={e.name} first={main.a_name} second={main.b_name}
+                titleFight={main.title_fight} division={main.weight_class} />
+              {e.bout_count > 0 && <span className="num text-xs text-faint">{e.bout_count} lutas no card</span>}
+            </div>
           )}
           {schedule && (
             <div className="mt-4 space-y-1 text-xs leading-relaxed text-muted">
