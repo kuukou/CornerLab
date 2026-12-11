@@ -74,8 +74,73 @@ export function technicalReading(a: FighterProfile, b: FighterProfile, domain: T
     rows,
     compared: compared.length,
     leading,
+    aLead,
+    bLead,
     reading,
     sample,
     comparableSample,
+  };
+}
+
+
+export type VisualStrength = "neutral" | "soft" | "strong";
+
+/**
+ * The silhouettes encode a COUNT of favorable historical averages, not a
+ * win probability, measured body-part outcome, or severity of difference.
+ * With only one comparable domain metric, or a small career sample, we
+ * intentionally leave the overall visual neutral.
+ */
+export function technicalVisualSignal(
+  reading: ReturnType<typeof technicalReading>,
+  metricKey: string | null = null,
+): {
+  a: VisualStrength;
+  b: VisualStrength;
+  aFavorable: number;
+  bFavorable: number;
+  scope: "domain" | "metric";
+  message: string;
+} {
+  const neutral = (message: string, scope: "domain" | "metric" = "domain") => ({
+    a: "neutral" as const,
+    b: "neutral" as const,
+    aFavorable: 0,
+    bFavorable: 0,
+    scope,
+    message,
+  });
+  if (!reading.comparableSample) {
+    return neutral("Amostra limitada: a comparação visual fica neutra.", metricKey ? "metric" : "domain");
+  }
+  if (metricKey) {
+    const row = reading.rows.find((r) => r.key === metricKey);
+    if (!row || !row.available) return neutral("Métrica não disponível para os dois atletas.", "metric");
+    if (!row.leader) return neutral("Médias equivalentes nesta métrica.", "metric");
+    return {
+      a: row.leader === "a" ? "strong" : "soft",
+      b: row.leader === "b" ? "strong" : "soft",
+      aFavorable: row.leader === "a" ? 1 : 0,
+      bFavorable: row.leader === "b" ? 1 : 0,
+      scope: "metric",
+      message: "Destaque da métrica selecionada, não da área inteira.",
+    };
+  }
+  if (reading.compared < 2) {
+    return neutral("Poucas métricas comparáveis para uma leitura visual da área.");
+  }
+  const { aLead, bLead } = reading;
+  if (!aLead && !bLead) return neutral("Sem diferença observada nas médias comparáveis.");
+  if (aLead === bLead) return {
+    a: "soft", b: "soft", aFavorable: aLead, bFavorable: bLead,
+    scope: "domain", message: "Indicadores divididos; nenhum lado lidera o conjunto.",
+  };
+  return {
+    a: aLead > bLead ? "strong" : aLead ? "soft" : "neutral",
+    b: bLead > aLead ? "strong" : bLead ? "soft" : "neutral",
+    aFavorable: aLead,
+    bFavorable: bLead,
+    scope: "domain",
+    message: "O destaque acompanha a contagem de médias favoráveis, não a intensidade de uma vantagem real.",
   };
 }
