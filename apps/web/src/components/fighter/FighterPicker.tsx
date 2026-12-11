@@ -3,6 +3,7 @@ import type { FighterSummary } from "@/data/schema";
 import { fmt, weightClass } from "@/lib/format";
 import { Icon } from "@/components/ui/Icon";
 import { FighterPhoto } from "./FighterPhoto";
+import { FighterIdentity } from "./FighterNickname";
 import { createFighterSearchIndex, searchFighterIndex } from "@/lib/fighterSearch";
 
 /** Combobox acessível (padrão WAI-ARIA) para escolher um lutador. */
@@ -112,7 +113,7 @@ export function FighterPicker({
             >
               <span className="flex min-w-0 items-center gap-2">
                 <FighterPhoto id={f.id} name={f.name} />
-                <span className="truncate text-sm font-medium">{f.name}</span>
+                <span className="min-w-0 text-sm font-medium"><FighterIdentity id={f.id} name={f.name} nickname={f.nickname} /></span>
               </span>
               <span className="flex shrink-0 gap-3 text-xs text-faint num">
                 <span>{weightClass(f.weight_class)}</span>
