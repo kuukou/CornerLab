@@ -1,4 +1,5 @@
 import { z } from "zod";
+import { withVerifiedNickname } from "./verifiedNicknames";
 import {
   EventSchema,
   EventSummarySchema,
@@ -50,9 +51,9 @@ export const api = {
     if (!/^[0-9a-f]{16}$/.test(id)) return Promise.reject(new DataUnavailableError(id, 404));
     return load(`events/${id}.json`, EventSchema);
   },
-  fighters: (): Promise<FighterSummary[]> => load("fighters/index.json", z.array(FighterSummarySchema)),
+  fighters: (): Promise<FighterSummary[]> => load("fighters/index.json", z.array(FighterSummarySchema)).then((fighters) => fighters.map(withVerifiedNickname)),
   fighter: (id: string): Promise<FighterProfile> => {
     if (!/^[0-9a-f]{16}$/.test(id)) return Promise.reject(new DataUnavailableError(id, 404));
-    return load(`fighters/${id}.json`, FighterProfileSchema);
+    return load(`fighters/${id}.json`, FighterProfileSchema).then(withVerifiedNickname);
   },
 };

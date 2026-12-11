@@ -38,10 +38,10 @@ describe("Cinturões e categorias", () => {
     expect(divisionWithKg("Women's Strawweight")).toBe("Palha feminino · até 52,2 kg");
     expect(divisionWithKg("Catch Weight")).toBe("Peso combinado");
   });
-  it("mantém a foto BMF pequena e com crédito", () => {
+  it("mostra a miniatura BMF fornecida pelo usuário", () => {
     render(<TitleBelt eventName="UFC 335" first="Charles Oliveira" second="Diego Lopes" titleFight={false} division="Lightweight" />);
     expect(screen.getByAltText("Cinturão BMF")).toHaveAttribute("width", "84");
     expect(screen.getByText("Leve · até 70,3 kg")).toBeInTheDocument();
-    expect(screen.getByText(/MMAnytt.se/)).toBeInTheDocument();
+    expect(screen.getByAltText("Cinturão BMF").getAttribute("src")).toMatch(/^data:image\/jpeg;base64,/);
   });
 });
