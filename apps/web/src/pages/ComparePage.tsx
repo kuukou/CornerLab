@@ -351,6 +351,32 @@ function VolumeChart({ a, b }: { a: FighterProfile; b: FighterProfile }) {
         A primeira posição representa a luta mais antiga no recorte individual; a última, a mais recente.
         {sa.length !== sb.length && " Os atletas têm amostras de tamanhos diferentes, então algumas posições ficam sem pontos."}
       </p>
+      <details className="mt-4 rounded-xl border border-line-soft bg-surface/50 px-4 py-3">
+        <summary className="flex min-h-9 cursor-pointer items-center justify-between gap-2 text-sm font-semibold text-text">
+          Ver os valores e datas em tabela
+          <Icon name="chevronDown" size={16} className="text-faint" />
+        </summary>
+        <div className="mt-3 overflow-x-auto border-t border-line-soft pt-3">
+          <table className="w-full min-w-[24rem] text-left text-xs">
+            <caption className="sr-only">Golpes significativos conectados por luta, para cada atleta separadamente</caption>
+            <thead className="border-b border-line-soft text-faint">
+              <tr><th scope="col" className="py-2 pr-3 font-semibold">Atleta</th><th scope="col" className="py-2 pr-3 font-semibold">Data</th><th scope="col" className="py-2 pr-3 font-semibold">Adversário</th><th scope="col" className="py-2 text-right font-semibold">Golpes</th></tr>
+            </thead>
+            <tbody>
+              {([{ f: a, fights: sa, side: "a" }, { f: b, fights: sb, side: "b" }] as const).flatMap(({ f, fights, side }) =>
+                fights.map((fight) => (
+                  <tr key={side + fight.fight_id} className="border-b border-line-soft last:border-0">
+                    <td className="py-2 pr-3 font-semibold text-text"><span aria-hidden="true" className={"mr-2 inline-block size-1.5 rounded-sm " + (side === "a" ? "bg-side-a" : "bg-side-b")} />{f.name}</td>
+                    <td className="py-2 pr-3 whitespace-nowrap text-muted num">{fmt.date(fight.date)}</td>
+                    <td className="py-2 pr-3 text-muted">{fight.opponent_name}</td>
+                    <td className="py-2 text-right font-bold text-text num">{fight.sig_strikes}</td>
+                  </tr>
+                )),
+              )}
+            </tbody>
+          </table>
+        </div>
+      </details>
     </section>
   );
 }
