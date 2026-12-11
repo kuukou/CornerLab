@@ -8,12 +8,15 @@ export function FighterDossier({ fighter }: { fighter: FighterProfile }) {
   const report = fighterDossier(fighter);
   return (
     <section aria-label="Dossiê do atleta" className="corner-screen-intro">
-      <div className="mb-5 flex flex-wrap items-end justify-between gap-4">
-        <SectionHeader title="Dossiê do atleta" description="Leitura objetiva dos últimos cinco confrontos UFC datados, sem projeção de vitória." />
-        <span className="rounded-full border border-line bg-surface px-3 py-1.5 text-xs font-semibold text-muted num">
-          {report.careerSample} registros datados
-        </span>
-      </div>
+      <SectionHeader
+        title="Dossiê do atleta"
+        description="Leitura objetiva dos últimos cinco confrontos UFC datados, sem projeção de vitória."
+        action={
+          <span className="inline-flex min-h-9 items-center rounded-full border border-line bg-surface px-3 text-xs font-semibold text-muted num">
+            {report.careerSample} registros datados
+          </span>
+        }
+      />
       {report.sample === 0 ? (
         <div className="rounded-2xl border border-line bg-surface p-5 text-sm text-muted">
           Ainda não há combates concluídos com data para produzir um recorte recente confiável.
