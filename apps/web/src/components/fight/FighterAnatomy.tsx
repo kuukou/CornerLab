@@ -1,5 +1,5 @@
 import { useId } from "react";
-import type { TechnicalDomain } from "@/lib/fightIQStudioModel";
+import type { TechnicalDomain, VisualStrength } from "@/lib/fightIQStudioModel";
 
 /**
  * Flat human silhouette traced from the visual reference provided by the
@@ -17,22 +17,32 @@ const TITLES: Record<TechnicalDomain, string> = {
   submissions: "finalizações",
 };
 
-export function FighterAnatomy({ focus }: { focus: TechnicalDomain }) {
+export function FighterAnatomy({ focus, side = "a", strength = "soft", fighterName }: {
+  focus: TechnicalDomain;
+  side?: "a" | "b";
+  strength?: VisualStrength;
+  fighterName?: string;
+}) {
   const uid = useId().replace(/:/g, "");
   const gradient = uid + "-silhouette-gradient";
   const clip = uid + "-silhouette-clip";
+  const colored = side === "a";
+  const highlightColor = strength === "neutral" ? "#7E8794" : colored ? "#E43E55" : "#488DE7";
+  const intensity = strength === "strong" ? 0.76 : strength === "soft" ? 0.32 : 0.16;
+  const headColor = strength === "neutral" ? "#818B99" : colored ? "#AB5665" : "#527FAF";
+  const bodyColor = strength === "neutral" ? "#A7AEB8" : colored ? "#E7A5B0" : "#9DC2E7";
 
   return (
     <svg viewBox="11 26 51 130" role="img"
-      aria-label={"Silhueta humana ilustrativa — área técnica selecionada: " + TITLES[focus]}
-      className="h-[17rem] w-auto max-w-full sm:h-[19rem]"
+      aria-label={"Silhueta humana ilustrativa de " + (fighterName ?? "lutador") + ", corner " + (colored ? "vermelho" : "azul") + ". Área selecionada: " + TITLES[focus] + ". Intensidade visual: " + strength}
+      className="h-36 w-auto max-w-full sm:h-44 lg:h-52" data-side={side} data-strength={strength}
       xmlns="http://www.w3.org/2000/svg">
       <defs>
         <linearGradient id={gradient} x1="0" x2="0" y1="0" y2="1">
-          <stop offset="0%" stopColor="#D71424" />
-          <stop offset="14%" stopColor="#D71424" />
-          <stop offset="20%" stopColor="#E5828D" />
-          <stop offset="100%" stopColor="#F0B1BC" />
+          <stop offset="0%" stopColor={headColor} />
+          <stop offset="14%" stopColor={headColor} />
+          <stop offset="20%" stopColor={bodyColor} />
+          <stop offset="100%" stopColor={bodyColor} />
         </linearGradient>
         <clipPath id={clip}>
           <path d={SILHOUETTE} />
@@ -41,7 +51,7 @@ export function FighterAnatomy({ focus }: { focus: TechnicalDomain }) {
 
       <path d={SILHOUETTE} fill={"url(#" + gradient + ")"} data-testid="human-silhouette" />
 
-      <g clipPath={"url(#" + clip + ")"} fill="#B71F3D" fillOpacity=".35"
+      <g clipPath={"url(#" + clip + ")"} fill={highlightColor} fillOpacity={intensity}
         data-testid="technical-highlight" data-domain={focus}>
         {focus === "striking" && <>
           <ellipse cx="19" cy="79" rx="9" ry="29" />
