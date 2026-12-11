@@ -1,3 +1,5 @@
+import { supplementaryNicknames } from "./supplementaryNicknames";
+
 /** Manual secondary-source confirmations, keyed by stable UFCStats ID AND
  * full roster name. Only used when the primary snapshot has no nickname.
  * Do not add unverified suggestions or historical labels no longer in use.
@@ -23,7 +25,7 @@ export const verifiedNicknames: Readonly<Record<string, { name: string; nickname
 
 export function withVerifiedNickname<T extends { id: string; name: string; nickname?: string | null }>(fighter: T): T {
   if (fighter.nickname?.trim()) return fighter;
-  const verified = verifiedNicknames[fighter.id];
+  const verified = verifiedNicknames[fighter.id] ?? supplementaryNicknames[fighter.id];
   if (!verified || verified.name !== fighter.name) return fighter;
   return { ...fighter, nickname: verified.nickname };
 }
