@@ -23,7 +23,7 @@ export function isVerifiedBmf(eventName: string, first: string, second: string):
 
 export type BeltKind = "bmf" | "ufc" | null;
 export function beltKind(eventName: string, first: string, second: string, titleFight: boolean, note?: string | null): BeltKind {
-  if (isVerifiedBmf(eventName, first, second) || (titleFight && /\bBMF\b/i.test(note ?? ""))) return "bmf";
+  if (isVerifiedBmf(eventName, first, second) || /\bBMF\b/i.test(note ?? "")) return "bmf";
   return titleFight ? "ufc" : null;
 }
 export function divisionWithKg(raw: string | null | undefined): string {
