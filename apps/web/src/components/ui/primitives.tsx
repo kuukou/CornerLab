@@ -50,13 +50,15 @@ export function Button({
 }: {
   to: string;
   children: ReactNode;
-  variant?: "primary" | "quiet";
+  variant?: "primary" | "quiet" | "ghost";
 }) {
-  const base = "corner-action press inline-flex min-h-11 items-center justify-center gap-2 rounded-xl px-5 text-sm font-bold";
+  const base = "corner-action press inline-flex min-h-11 items-center justify-center gap-2 rounded-xl px-5 text-sm font-bold focus-visible:outline-2 focus-visible:outline-offset-2";
   const styles =
     variant === "primary"
       ? "bg-accent text-on-accent hover:bg-accent-strong"
-      : "border border-line text-text hover:bg-hover";
+      : variant === "quiet"
+        ? "border border-line bg-surface/60 text-text hover:border-accent/35 hover:bg-raised"
+        : "text-muted hover:bg-hover hover:text-text";
   return (
     <Link to={to} className={`${base} ${styles}`}>
       {children}
@@ -102,7 +104,7 @@ export function EmptyState({
 }) {
   return (
     <div className="corner-surface corner-screen-intro flex flex-col items-start gap-3 rounded-2xl border border-line px-6 py-9 sm:px-10 sm:py-11">
-      <span className="inline-flex size-11 items-center justify-center rounded-xl border border-accent/25 bg-accent/10 text-accent">
+      <span className="inline-flex size-11 items-center justify-center rounded-xl border border-line-soft bg-raised text-muted">
         <Icon name={icon} size={22} />
       </span>
       <h3 className="corner-title mt-1 text-lg font-bold">{title}</h3>
@@ -170,10 +172,10 @@ export function ChipGroup<T extends string>({
             role="radio"
             aria-checked={active}
             onClick={() => onChange(o.value)}
-            className={`press inline-flex min-h-10 shrink-0 items-center gap-1.5 rounded-full border px-3.5 text-sm transition-colors ${
+            className={`press inline-flex min-h-11 shrink-0 items-center gap-1.5 rounded-full border px-3.5 text-sm font-medium transition-colors ${
               active
                 ? "corner-filter-active border-text bg-text font-semibold text-bg"
-                : "border-line text-muted hover:border-faint hover:text-text"
+                : "border-line text-muted hover:border-accent/40 hover:bg-hover hover:text-text"
             }`}
           >
             {o.label}
@@ -200,7 +202,7 @@ export function Segmented<T extends string>({
   onChange: (v: T) => void;
 }) {
   return (
-    <div role="radiogroup" aria-label={label} className="inline-flex max-w-full shrink-0 whitespace-nowrap rounded-xl border border-line bg-surface/70 p-1">
+    <div role="radiogroup" aria-label={label} className="no-scrollbar inline-flex max-w-full shrink-0 overflow-x-auto overscroll-x-contain whitespace-nowrap rounded-xl border border-line bg-surface/70 p-1">
       {options.map((o) => {
         const active = o.value === value;
         return (
@@ -210,8 +212,8 @@ export function Segmented<T extends string>({
             role="radio"
             aria-checked={active}
             onClick={() => onChange(o.value)}
-            className={`press min-h-10 shrink-0 rounded-lg px-3 text-sm transition-colors ${
-              active ? "bg-raised font-medium text-text shadow-[0_0_0_1px_var(--c-line)]" : "text-muted hover:text-text"
+            className={`press min-h-11 shrink-0 rounded-lg px-3 text-sm font-medium transition-colors ${
+              active ? "bg-raised font-semibold text-text shadow-[0_0_0_1px_var(--c-line)]" : "text-muted hover:bg-hover hover:text-text"
             }`}
           >
             {o.label}

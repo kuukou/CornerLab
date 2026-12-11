@@ -122,3 +122,11 @@ Medida de leitura: `measure` (68ch).
 - `InfoTip` abre por toque e fecha ao tocar fora ou com Esc.
 - Tabelas largas rolam horizontalmente dentro do próprio contêiner.
 - Nomes da luta principal empilham verticalmente abaixo de 640 px.
+
+## Correções de harmonia e contraste — 2026-12-11
+
+- A cor de marca `accent` permanece luminosa para textos, identidade e semântica dos lutadores; **superfícies com `bg-accent text-on-accent`** usam `--c-action-bg` e `--c-action-hover`, mais escuros, para garantir contraste WCAG AA de texto comum em ambos os temas e preferências cromáticas.
+- `Button` tem `primary`, `quiet` e `ghost`; chips e controle segmentado compartilham alvo de toque de 44 px, foco visível, estados ativos e hover com menor contraste decorativo.
+- Cards reutilizam `corner-surface` mais neutro, sem predominância azul automática. Destaques ainda usam vermelho e azul para reconhecer os corners, mas fundos, sombras e gradientes são mais discretos.
+- O efeito ambiente infinito do hero foi removido; microinterações breves e respeito a `prefers-reduced-motion`/`data-motion=reduced` permanecem.
+- A referência de código atual é `apps/web/src/design-system/tokens.css`; esta documentação pode ter exemplos legados de valores que não substituem os tokens reais. Auditoria detalhada: `docs/visual-audit-roadmap-2026-12-11.md`.

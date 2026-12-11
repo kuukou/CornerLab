@@ -57,6 +57,10 @@
   --c-accent: var(--red-500);
   --c-accent-strong: var(--red-400);
   --c-on-accent: #ffffff;
+  /* Action surfaces must meet 4.5:1 with white; keep bright brand/accent
+     colors for labels and fight-side visualizations. */
+  --c-action-bg: #b82f42;
+  --c-action-hover: #a8262d;
   --c-side-a: var(--red-500);
   --c-side-a-soft: color-mix(in oklab, var(--red-500) 22%, transparent);
   --c-side-b: var(--blue-500);
@@ -85,6 +89,8 @@
   --c-accent: var(--red-600);
   --c-accent-strong: var(--red-500);
   --c-on-accent: #ffffff;
+  --c-action-bg: #a8262d;
+  --c-action-hover: #92212f;
   --c-side-a: var(--red-600);
   --c-side-a-soft: color-mix(in oklab, var(--red-600) 14%, transparent);
   --c-side-b: var(--blue-600);
@@ -103,10 +109,14 @@
 [data-accent="blue"]:root {
   --c-accent: #5994ec;
   --c-accent-strong: #85b4ff;
+  --c-action-bg: #2f5e9e;
+  --c-action-hover: #244d85;
   --c-side-a-soft: color-mix(in oklab, var(--c-accent) 19%, transparent);
 }
 [data-accent="blue"][data-theme="light"] {
   --c-accent: #2f5e9e;
   --c-accent-strong: #477dcc;
+  --c-action-bg: #2f5e9e;
+  --c-action-hover: #244d85;
   --c-side-a-soft: color-mix(in oklab, var(--c-accent) 13%, transparent);
 }
