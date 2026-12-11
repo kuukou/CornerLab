@@ -61,8 +61,8 @@ export function FeaturedPanel({ e }: { e: EventSummary }) {
 
   return (
     <article aria-label="Evento em destaque" className="corner-hero corner-screen-intro relative overflow-hidden rounded-3xl border border-line shadow-[0_24px_55px_-44px_rgb(0_0_0/.55)]">
-      <div className="absolute inset-x-0 top-0 flex h-1 overflow-hidden" aria-hidden="true">
-        <span className="w-1/2 bg-side-a" /><span className="w-1/2 bg-side-b" />
+      <div className="absolute inset-x-0 top-0 grid h-1 grid-cols-2 overflow-hidden lg:grid-cols-[minmax(0,.95fr)_minmax(0,1.05fr)]" aria-hidden="true">
+        <span className="bg-side-a" /><span className="bg-side-b" />
       </div>
       <div className="relative grid min-w-0 lg:grid-cols-[minmax(0,.95fr)_minmax(0,1.05fr)]">
         <div className="flex min-w-0 flex-col p-6 sm:p-8 lg:p-10">

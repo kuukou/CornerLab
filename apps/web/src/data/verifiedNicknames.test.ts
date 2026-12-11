@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { verifiedNicknames, withVerifiedNickname } from "./verifiedNicknames";
+import { supplementaryNicknames } from "./supplementaryNicknames";
 import { ufcBeltImage, bmfBeltImage } from "./beltImages";
 
 describe("Apelidos suplementares com identidade verificada", () => {
@@ -8,6 +9,17 @@ describe("Apelidos suplementares com identidade verificada", () => {
     expect(withVerifiedNickname(raw).nickname).toBe("BJP");
     expect(withVerifiedNickname({ ...raw, name: "Outro Lutador" }).nickname).toBeNull();
     expect(withVerifiedNickname({ ...raw, id: "ffffffffffffffff" }).nickname).toBeNull();
+  });
+  it("audita o lote de cruzamento de toda a base, sem nomes ambíguos", () => {
+    expect(Object.keys(supplementaryNicknames)).toHaveLength(95);
+    for (const [id, entry] of Object.entries(supplementaryNicknames)) {
+      expect(id).toMatch(/^[0-9a-f]{16}$/);
+      expect(entry.name.trim().length).toBeGreaterThan(3);
+      expect(entry.nickname.trim().length).toBeGreaterThan(1);
+      expect(entry.source).toMatch(/^https:\/\/www\.ufc\.com\/athlete\/[a-z0-9-]+$/);
+      expect(withVerifiedNickname({ id, name: entry.name, nickname: null }).nickname).toBe(entry.nickname);
+      expect(withVerifiedNickname({ id, name: "Outro atleta", nickname: null }).nickname).toBeNull();
+    }
   });
   it("nunca substitui um apelido da fonte principal", () => {
     const fighter = { id: "009341ed974bad72", name: "Jiri Prochazka", nickname: "Principal" };

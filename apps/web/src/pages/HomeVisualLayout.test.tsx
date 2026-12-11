@@ -31,6 +31,13 @@ describe("visible home and event navigation redesign", () => {
     expect(source).not.toContain("text-[clamp(2.4rem,5.5vw,4.8rem)]");
     expect(source).toContain("<FeaturedPanel e={featured} />");
   });
+  it("alinha o encontro vermelho/azul ao mesmo grid do hero no desktop", () => {
+    const source = readFileSync(resolve(process.cwd(), "src/pages/HomePage.tsx"), "utf8");
+    expect(source).toContain("lg:grid-cols-[minmax(0,.95fr)_minmax(0,1.05fr)]");
+    expect(source).toContain('top-0 grid h-1 grid-cols-2 overflow-hidden lg:grid-cols-[minmax(0,.95fr)_minmax(0,1.05fr)]');
+    expect(source).not.toContain('className="w-1/2 bg-side-a"');
+  });
+
   it("makes the main bout and both decisions immediately visible in a side-by-side feature", () => {
     render(<MemoryRouter><FeaturedPanel e={featured} /></MemoryRouter>);
     const feature = screen.getByRole("article", { name: "Evento em destaque" });
