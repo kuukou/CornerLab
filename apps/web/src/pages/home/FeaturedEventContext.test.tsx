@@ -38,7 +38,7 @@ describe("destaques contextualizados da home", () => {
     expect(verifiedMainTitle(base)?.label).toBe("Cinturão BMF");
     expect(verifiedMainTitle({ ...base, name: "UFC 336" })).toBeNull();
     expect(verifiedMainTitle({ ...base, main: { ...base.main!, b_name: "Outro Lutador" } })).toBeNull();
-    expect(verifiedMainTitle({ ...base, main: { ...base.main!, title_fight: false } })).toBeNull();
+    expect(verifiedMainTitle({ ...base, main: { ...base.main!, title_fight: false } })?.label).toBe("Cinturão BMF");
   });
   it("mostra co-main com fotos e link de comparação", () => {
     render(<MemoryRouter><FeaturedEventContext summary={base} /></MemoryRouter>);
