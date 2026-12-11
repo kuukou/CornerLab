@@ -22,9 +22,20 @@ export function isVerifiedBmf(eventName: string, first: string, second: string):
 }
 
 export type BeltKind = "bmf" | "ufc" | null;
+
+/** Sourced event notes can contain championship metadata even when the
+ * upstream title_fight flag is false (e.g. UFC 336). */
+export function championshipFromNote(note: string | null | undefined): boolean {
+  if (!note) return false;
+  return /\\b(?:for|contested for)\\s+the\\s+(?:(?:interim|vacant|undisputed)\\s+)?(?:ufc\\s+)?[a-z -]*?\\bchampionship\\b/i.test(note)
+    || /\\b(?:ufc\\s+)?(?:interim\\s+)?[a-z -]*?\\btitle\\s+(?:fight|bout)\\b/i.test(note);
+}
+export function isInterimTitle(note: string | null | undefined): boolean {
+  return /\\binterim\\b/i.test(note ?? "") && championshipFromNote(note);
+}
 export function beltKind(eventName: string, first: string, second: string, titleFight: boolean, note?: string | null): BeltKind {
-  if (isVerifiedBmf(eventName, first, second) || /\bBMF\b/i.test(note ?? "")) return "bmf";
-  return titleFight ? "ufc" : null;
+  if (isVerifiedBmf(eventName, first, second) || /\\bBMF\\b/i.test(note ?? "")) return "bmf";
+  return titleFight || championshipFromNote(note) ? "ufc" : null;
 }
 export function divisionWithKg(raw: string | null | undefined): string {
   const name = weightClass(raw);
@@ -63,6 +74,7 @@ export function TitleBelt({ eventName, first, second, titleFight, division, note
 }) {
   const kind = beltKind(eventName, first, second, titleFight, note);
   const belt = kind ? BELTS[kind] : null;
+  const interim = kind === "ufc" && isInterimTitle(note);
   return (
     <div className="flex min-w-0 items-center gap-3">
       {belt && (
@@ -74,7 +86,7 @@ export function TitleBelt({ eventName, first, second, titleFight, division, note
         </a>
       )}
       <span className="min-w-0 text-sm leading-snug">
-        {belt && <span className="block font-extrabold text-text">{belt.title}</span>}
+        {belt && <span className="block font-extrabold text-text">{belt.title}{interim ? " interino" : ""}</span>}
         <span className={belt ? "block text-xs text-muted" : "font-semibold text-text"}>{divisionWithKg(division)}</span>
         {belt && <a href={belt.source} target="_blank" rel="noopener noreferrer"
           className="mt-0.5 block text-[10px] text-faint underline-offset-2 hover:underline" title={belt.credit}>
