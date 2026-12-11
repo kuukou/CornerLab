@@ -4,16 +4,14 @@ import { api } from "@/data/api";
 import { useData } from "@/data/useData";
 import { FighterPhoto } from "@/components/fighter/FighterPhoto";
 import { Icon } from "@/components/ui/Icon";
-import { weightClass } from "@/lib/format";
+import { divisionWithKg, isVerifiedBmf } from "@/components/fight/TitleBelt";
 
 const UFC335_SOURCE = "https://www.ufc.com.br/news/ufc-335-card-completo-horario-onde-assistir-ao-vivo";
 
 /** Editorial facts must match the confirmed event AND the announced fighters. */
 export function verifiedMainTitle(event: EventSummary): { label: string; source: string } | null {
   const main = event.main;
-  if (!main || !/\bUFC\s*335\b/i.test(event.name)) return null;
-  const names = [main.a_name, main.b_name].map((n) => n.normalize("NFD").replace(/\p{Diacritic}/gu, "").toLowerCase());
-  if (!names.some((n) => n.includes("oliveira")) || !names.some((n) => n.includes("lopes"))) return null;
+  if (!main || !isVerifiedBmf(event.name, main.a_name, main.b_name)) return null;
   return { label: "Cinturão BMF", source: UFC335_SOURCE };
 }
 
@@ -37,7 +35,7 @@ export function FeaturedEventContext({ summary }: { summary: EventSummary }) {
     <section aria-label="Co-main event" className="mt-5 border-t border-line-soft pt-4">
       <div className="mb-2 flex flex-wrap items-center justify-between gap-2">
         <h2 className="text-xs font-extrabold uppercase tracking-[.14em] text-faint">Co-main event</h2>
-        <span className="text-xs text-muted">{weightClass(bout.weight_class)}</span>
+        <span className="text-xs text-muted">{divisionWithKg(bout.weight_class)}</span>
       </div>
       <Link to={link} className="corner-interactive-surface group flex min-w-0 items-center justify-between gap-3 rounded-lg px-2 py-2 transition-colors hover:bg-hover">
         <span className="flex min-w-0 flex-1 items-center gap-2 text-left">
@@ -45,9 +43,9 @@ export function FeaturedEventContext({ summary }: { summary: EventSummary }) {
           <span className="min-w-0 break-words text-xs font-semibold leading-tight text-text">{bout.a_name}</span>
         </span>
         <span className="shrink-0 text-xs font-black tracking-wide text-faint" aria-hidden="true">VS</span>
-        <span className="flex min-w-0 flex-1 flex-col items-center gap-2 text-center">
-          <FighterPhoto id={bout.b_id} name={bout.b_name} className="!size-14 !rounded-lg" />
-          <span className="max-w-full break-words text-xs font-bold leading-tight text-text sm:text-sm">{bout.b_name}</span>
+        <span className="flex min-w-0 flex-1 items-center gap-2 text-left">
+          <FighterPhoto id={bout.b_id} name={bout.b_name} className="!size-10 !rounded-lg" />
+          <span className="min-w-0 break-words text-xs font-semibold leading-tight text-text">{bout.b_name}</span>
         </span>
         <Icon name="chevronRight" size={17} className="shrink-0 text-faint transition-colors group-hover:text-accent" />
       </Link>
