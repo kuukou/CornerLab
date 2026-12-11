@@ -1,5 +1,6 @@
 import { useEffect, useMemo, useRef, useState } from "react";
-import { Link, useLocation } from "react-router";
+import { Link, useLocation, useNavigate } from "react-router";
+import { createPortal } from "react-dom";
 import { Icon } from "@/components/ui/Icon";
 
 const ROUTES = [
@@ -44,6 +45,7 @@ function readRecent(): Visited[] {
 /** Searchable site-wide action menu, with session-only recent pages. */
 export function GlobalExplorer() {
   const location = useLocation();
+  const navigate = useNavigate();
   const [open, setOpen] = useState(false);
   const [query, setQuery] = useState("");
   const [recent, setRecent] = useState<Visited[]>(readRecent);
@@ -106,7 +108,7 @@ export function GlobalExplorer() {
         <Icon name="search" size={17} />
         <span className="hidden text-xs font-semibold sm:inline">Explorar</span>
       </button>
-      {open && (
+      {open && createPortal(
         <div className="fixed inset-0 z-[80] flex items-start justify-center bg-black/65 px-3 pt-[min(14vh,7rem)] backdrop-blur-sm"
           onMouseDown={(event) => { if (event.target === event.currentTarget) setOpen(false); }}>
           <div ref={dialog} id="corner-explorer" role="dialog" aria-modal="true" aria-label="Explorar CornerLab"
@@ -127,8 +129,7 @@ export function GlobalExplorer() {
                     event.preventDefault();
                     trigger.current?.focus();
                     setOpen(false);
-                    // Actual navigation is handled by the first matching link.
-                    dialog.current?.querySelector<HTMLAnchorElement>('a[data-result="primary"]')?.click();
+                    navigate(results[0].to);
                   }
                 }}
                 className="min-h-11 min-w-0 flex-1 bg-transparent text-sm text-text outline-none placeholder:text-faint"
@@ -170,7 +171,7 @@ export function GlobalExplorer() {
             <p className="border-t border-line-soft px-4 py-2.5 text-xs text-faint">Ctrl+K ou / para abrir · Esc para fechar · Enter para acessar</p>
           </div>
         </div>
-      )}
+      , document.body)}
     </>
   );
 }
