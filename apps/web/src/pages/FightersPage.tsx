@@ -139,11 +139,11 @@ export function FightersPage() {
               <div className="flex items-start gap-3">
                 <FighterPhoto id={f.id} name={f.name} />
                 <div className="min-w-0 flex-1">
-                  <Link to={`/lutadores/${f.id}`} className="corner-link-arrow group flex min-w-0 items-start justify-between gap-2 text-sm font-bold leading-snug text-text hover:text-accent">
+                  <Link to={`/lutadores/${f.id}`} className="corner-link-arrow group flex min-w-0 items-start justify-between gap-2 text-sm font-bold leading-snug text-text hover:underline">
                     <span className="min-w-0 break-words">{f.name}</span>
                     <span className="corner-link-arrow-icon shrink-0 text-accent"><Icon name="chevronRight" size={18} /></span>
                   </Link>
-                  {f.nickname && <p className="mt-1 truncate text-xs font-semibold text-accent/85" title={f.nickname}>“{f.nickname}”</p>}
+                  {f.nickname && <p className="mt-1 truncate text-xs font-medium text-muted" title={f.nickname}>“{f.nickname}”</p>}
                   <p className="mt-1 text-xs font-semibold text-faint">{weightClass(f.weight_class)}</p>
                 </div>
                 <WatchButton id={f.id} name={f.name} compact />
@@ -183,7 +183,7 @@ export function FightersPage() {
                         <Link to={`/lutadores/${f.id}`} className="font-medium underline-offset-4 group-hover:underline">
                           {f.name}
                         </Link>
-                        {f.nickname && <span className="ml-2 text-xs font-semibold text-accent/85">“{f.nickname}”</span>}
+                        {f.nickname && <span className="ml-2 text-xs font-medium text-muted">“{f.nickname}”</span>}
                       </span>
                     </div>
                   </td>

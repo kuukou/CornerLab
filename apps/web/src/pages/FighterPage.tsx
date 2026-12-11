@@ -64,7 +64,7 @@ export function FighterIdentity({ f }: { f: FighterProfile }) {
         <h1 className="max-w-full break-normal text-[clamp(1.55rem,6.4vw,2.4rem)] font-extrabold leading-[1.06] tracking-tight [overflow-wrap:normal] wdth-condensed sm:text-[clamp(2.4rem,5vw,4.5rem)] sm:leading-[0.98]">
           {f.name}
         </h1>
-        {f.nickname && <p className="mt-2 break-normal text-sm text-muted sm:text-lg" title={f.nickname}>“{f.nickname}”</p>}
+        {f.nickname && <p className="mt-2 break-normal text-sm font-medium text-muted sm:text-base" title={f.nickname}>“{f.nickname}”</p>}
       </div>
     </div>
   );

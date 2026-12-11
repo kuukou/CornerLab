@@ -73,7 +73,7 @@ function LinkedFighter({ id, children, className }: { id: string; children: Reac
     >
       <Link
         to={`/lutadores/${id}`}
-        className={`underline-offset-4 decoration-line transition-colors hover:underline ${className}`}
+        className={`text-text underline-offset-4 decoration-line transition-colors hover:underline ${className}`}
         onFocus={show}
         onBlur={hide}
       >
