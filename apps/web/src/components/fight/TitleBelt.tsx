@@ -30,14 +30,14 @@ export type BeltKind = "bmf" | "ufc" | null;
  * upstream title_fight flag is false (e.g. UFC 336). */
 export function championshipFromNote(note: string | null | undefined): boolean {
   if (!note) return false;
-  return /\\b(?:for|contested for)\\s+the\\s+(?:(?:interim|vacant|undisputed)\\s+)?(?:ufc\\s+)?[a-z -]*?\\bchampionship\\b/i.test(note)
-    || /\\b(?:ufc\\s+)?(?:interim\\s+)?[a-z -]*?\\btitle\\s+(?:fight|bout)\\b/i.test(note);
+  return /\b(?:for|contested for)\s+the\s+(?:(?:interim|vacant|undisputed)\s+)?(?:ufc\s+)?[a-z -]*?\bchampionship\b/i.test(note)
+    || /\b(?:ufc\s+)?(?:interim\s+)?[a-z -]*?\btitle\s+(?:fight|bout)\b/i.test(note);
 }
 export function isInterimTitle(note: string | null | undefined): boolean {
-  return /\\binterim\\b/i.test(note ?? "") && championshipFromNote(note);
+  return /\binterim\b/i.test(note ?? "") && championshipFromNote(note);
 }
 export function beltKind(eventName: string, first: string, second: string, titleFight: boolean, note?: string | null): BeltKind {
-  if (isVerifiedBmf(eventName, first, second) || /\\bBMF\\b/i.test(note ?? "")) return "bmf";
+  if (isVerifiedBmf(eventName, first, second) || /\bBMF\b/i.test(note ?? "")) return "bmf";
   return titleFight || championshipFromNote(note) ? "ufc" : null;
 }
 export function divisionWithKg(raw: string | null | undefined): string {
