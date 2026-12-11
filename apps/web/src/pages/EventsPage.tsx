@@ -13,7 +13,7 @@ import { NoData } from "./HomePage";
 
 const lutas = (n: number) => `${n} ${n === 1 ? "luta" : "lutas"}`;
 
-function EventRow({ e, highlight = false }: { e: EventSummary; highlight?: boolean }) {
+export function EventRow({ e, highlight = false }: { e: EventSummary; highlight?: boolean }) {
   const main = e.main;
   const d = e.status === "upcoming" ? daysUntil(e.date) : null;
   const when = d != null && d >= 0 ? d === 0 ? "Hoje" : d === 1 ? "Amanhã" : `Em ${d} dias` : null;
