@@ -6,7 +6,7 @@ import { useData } from "@/data/useData";
 import { useLiveEvent } from "@/data/useLiveEvent";
 import { daysUntil, fmt } from "@/lib/format";
 import { BoutRow } from "@/components/fight/BoutRow";
-import { TitleBelt, beltKind, divisionWithKg } from "@/components/fight/TitleBelt";
+import { TitleBelt, beltKind } from "@/components/fight/TitleBelt";
 import { FighterIdentity, FighterNickname } from "@/components/fighter/FighterNickname";
 import { FighterPhoto } from "@/components/fighter/FighterPhoto";
 import { ChipGroup, EmptyState, PageSkeleton, Segmented } from "@/components/ui/primitives";
