@@ -61,6 +61,7 @@ export function NavigationBridge() {
   const navigate = useNavigate();
   const currentPath = useRef(location.pathname);
   const [hasInternalHistory, setHasInternalHistory] = useState(false);
+  const [copyStatus, setCopyStatus] = useState<"idle" | "success" | "error">("idle");
 
   useEffect(() => {
     if (currentPath.current !== location.pathname) {
@@ -72,6 +73,14 @@ export function NavigationBridge() {
   if (location.pathname === "/") return null;
 
   const { parent, related } = contextFor(location.pathname, location.search);
+  const copyLink = async () => {
+    try {
+      await navigator.clipboard.writeText(window.location.href);
+      setCopyStatus("success");
+    } catch {
+      setCopyStatus("error");
+    }
+  };
   const back = () => {
     if (hasInternalHistory) navigate(-1);
     else navigate(parent.to);
@@ -98,6 +107,11 @@ export function NavigationBridge() {
             </Link>
           ))}
         </div>
+        <button type="button" onClick={copyLink}
+          className="press inline-flex min-h-10 shrink-0 items-center rounded-lg border border-line px-3 text-xs font-semibold text-muted hover:border-accent/40 hover:bg-hover hover:text-text"
+          aria-label="Copiar link desta página">
+          {copyStatus === "success" ? "Link copiado" : copyStatus === "error" ? "Não foi possível copiar" : "Compartilhar"}
+        </button>
       </div>
     </nav>
   );
