@@ -61,11 +61,11 @@ export function MatchupTape({
 }: {
   a: FighterProfile;
   b: FighterProfile;
-  variant?: "full" | "compact";
+  variant?: "full" | "compact" | "physical";
 }) {
-  const defs = variant === "full" ? METRICS : HOME_KEYS.map((k) => metricByKey[k]!);
+  const defs = variant === "physical" ? [] : variant === "full" ? METRICS : HOME_KEYS.map((k) => metricByKey[k]!);
   const rows = [
-    ...physicalRows(a, b).filter((r) => variant === "full" || r.key !== "age"),
+    ...physicalRows(a, b).filter((r) => variant !== "compact" || r.key !== "age"),
     ...defs.map((d) => rowFromMetric(d, d.get(a), d.get(b))),
   ];
   return (

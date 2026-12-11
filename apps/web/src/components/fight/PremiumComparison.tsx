@@ -15,6 +15,7 @@ export type PremiumMetric = {
   aWidth: number;
   bWidth: number;
   available: boolean;
+  higherIsBetter: boolean | null;
 };
 
 const GROUPS: { key: MetricGroup; title: string; summary: string; keys: string[] }[] = [
@@ -32,21 +33,24 @@ export function buildPremiumMetrics(a: FighterProfile, b: FighterProfile, group:
     const metric = byKey.get(key);
     if (!metric) return [];
     const av = metric.get(a), bv = metric.get(b);
-    const available = av !== null && bv !== null && Number.isFinite(av) && Number.isFinite(bv) && av >= 0 && bv >= 0;
+    const validA = av !== null && Number.isFinite(av) && av >= 0;
+    const validB = bv !== null && Number.isFinite(bv) && bv >= 0;
+    const available = validA && validB;
     const max = available ? Math.max(av!, bv!) : 0;
     const width = (value: number | null): number => available && max > 0 ? 100 * value! / max : 0;
     return [{
       key,
       label: metric.short ?? metric.label,
       description: metric.description,
-      a: available ? av : null,
-      b: available ? bv : null,
-      aText: available ? metric.format(av) : "—",
-      bText: available ? metric.format(bv) : "—",
+      a: validA ? av : null,
+      b: validB ? bv : null,
+      aText: validA ? metric.format(av) : "—",
+      bText: validB ? metric.format(bv) : "—",
       leader: available ? edge(metric, av, bv) : null,
       aWidth: width(av),
       bWidth: width(bv),
       available,
+      higherIsBetter: metric.higherIsBetter,
     }];
   });
 }
@@ -68,6 +72,7 @@ export function PremiumComparison({ a, b }: { a: FighterProfile; b: FighterProfi
         <p className="mt-2 max-w-2xl text-sm leading-relaxed text-muted">
           Compare onde cada atleta se destaca. Os números são médias registradas no UFC, não chances de vitória.
         </p>
+        <p className="mt-3 text-xs text-faint num">Amostra histórica: {a.derived.ufc_fights} lutas de {a.name} · {b.derived.ufc_fights} de {b.name}. A cobertura de cada média pode ser menor.</p>
         <div className="mt-5 flex flex-wrap items-center gap-x-5 gap-y-2 text-xs font-semibold">
           <span className="inline-flex min-w-0 items-center gap-2 break-words"><span className="size-2.5 shrink-0 rounded-sm bg-side-a" />{a.name}</span>
           <span className="inline-flex min-w-0 items-center gap-2 break-words"><span className="size-2.5 shrink-0 rounded-sm bg-side-b" />{b.name}</span>
@@ -78,7 +83,7 @@ export function PremiumComparison({ a, b }: { a: FighterProfile; b: FighterProfi
           {GROUPS.map((item) => (
             <button key={item.key} type="button" aria-pressed={group === item.key}
               onClick={() => setGroup(item.key)}
-              className={`press min-h-11 rounded-lg border px-4 text-sm font-semibold transition-colors ${group === item.key ? "border-accent bg-accent text-on-accent" : "border-line bg-bg text-muted hover:border-accent/50 hover:text-text"}`}>
+              className={`press min-h-11 rounded-lg border px-4 text-sm font-semibold transition-colors ${group === item.key ? "border-accent/70 bg-raised text-text shadow-[inset_0_2px_0_var(--c-accent)]" : "border-line bg-bg text-muted hover:border-accent/50 hover:bg-hover hover:text-text"}`}>
               {item.title}
             </button>
           ))}
@@ -88,16 +93,23 @@ export function PremiumComparison({ a, b }: { a: FighterProfile; b: FighterProfi
             <h3 className="text-lg font-bold">{selected.title}</h3>
             <p className="text-xs text-muted">{selected.summary}</p>
           </div>
-          <p className="text-xs text-muted">Vantagens por indicador: <span className="font-semibold text-text">{advantageA} × {advantageB}</span></p>
+          <div className="flex flex-wrap items-center gap-x-3 gap-y-1 text-xs text-muted">
+            <span><strong className="font-semibold text-text num">{readable.length}/{rows.length}</strong> métricas comparáveis</span>
+            <span aria-hidden="true">·</span>
+            <span><span className="font-semibold text-side-a num">{advantageA}</span> A / <span className="font-semibold text-side-b num">{advantageB}</span> B com melhor média</span>
+          </div>
         </div>
 
         <div key={group} className="corner-premium-switch mt-4 grid gap-3">
           {rows.map((row) => (
-            <article key={row.key} className="rounded-xl border border-line-soft bg-bg/50 px-3 py-4 sm:px-5">
+            <article key={row.key} className="min-w-0 rounded-xl border border-line-soft bg-bg/45 px-3 py-4 sm:px-5">
               <div className="flex min-w-0 flex-wrap items-start justify-between gap-2 sm:flex-nowrap sm:gap-3">
-                <h4 className="text-sm font-semibold leading-snug">{row.label}</h4>
+                <div className="min-w-0">
+                  <h4 className="text-sm font-semibold leading-snug">{row.label}</h4>
+                  <p className="mt-1 text-2xs font-medium text-faint">{row.higherIsBetter === false ? "Menor valor é melhor" : row.higherIsBetter === true ? "Maior valor é melhor" : "Sem direção de vantagem"}</p>
+                </div>
                 <span className="min-w-0 break-words text-xs font-medium text-muted sm:text-right">
-                  {!row.available ? "Sem dados comparáveis" : row.leader === "a" ? "Vantagem: " + a.name : row.leader === "b" ? "Vantagem: " + b.name : "Equilíbrio"}
+                  {!row.available ? "Comparação indisponível" : row.leader === "a" ? "Melhor média: " + a.name : row.leader === "b" ? "Melhor média: " + b.name : "Mesma média"}
                 </span>
               </div>
               <div className="mt-4 grid grid-cols-[minmax(0,1fr)_auto_minmax(0,1fr)] items-center gap-3 sm:gap-5">
@@ -115,11 +127,19 @@ export function PremiumComparison({ a, b }: { a: FighterProfile; b: FighterProfi
                   </div>
                 </div>
               </div>
+              <details className="mt-3 border-t border-line-soft pt-2 text-xs leading-relaxed text-muted">
+                <summary className="inline-flex min-h-8 cursor-pointer items-center rounded-md font-semibold text-muted hover:text-text focus-visible:outline-offset-2">
+                  Como interpretar esta métrica
+                </summary>
+                <p className="mt-1 max-w-3xl pb-1">{row.description}</p>
+                {!row.available && <p className="pb-1">Um valor disponível é mostrado, mas nenhuma vantagem é atribuída sem dados válidos de ambos os atletas.</p>}
+              </details>
             </article>
           ))}
         </div>
         <p className="mt-5 text-xs leading-relaxed text-muted">
-          As barras comparam valores da mesma estatística. Uma barra maior não significa a mesma vantagem em métricas diferentes.
+          Barras relativas ao maior valor registrado em cada indicador, não a um valor máximo universal.
+          A cor identifica o corner, não o favorito. Uma barra maior nem sempre indica melhor desempenho.
           {smallSample && " Pelo menos um atleta tem menos de cinco lutas no UFC; médias podem variar bastante."}
         </p>
       </div>
