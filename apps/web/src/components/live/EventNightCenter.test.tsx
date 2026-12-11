@@ -40,7 +40,7 @@ describe("Event Center 2.0", () => {
     const panel = screen.getByRole("region", { name: "Event Center 2.0 — modo noite de luta" });
     expect(within(panel).getByText(/Sem telemetria verificada/)).toBeInTheDocument();
     expect(within(panel).getByText(/Ordem aproximada/)).toBeInTheDocument();
-    fireEvent.click(within(panel).getByRole("button", { name: /Principal/ }));
+    fireEvent.click(within(panel).getByRole("button", { name: "Principal" }));
     expect(within(panel).getByRole("button", { name: "Principal" })).toHaveAttribute("aria-pressed", "true");
     expect(within(panel).getByText(/Atleta Principal A × Atleta Principal B/)).toBeInTheDocument();
     expect(within(panel).queryByText(/Atleta Preliminar A × Atleta Preliminar B/)).not.toBeInTheDocument();
