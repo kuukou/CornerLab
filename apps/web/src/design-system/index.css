@@ -230,7 +230,7 @@
 }
 body {
   background: var(--c-bg);
-  background-image: radial-gradient(ellipse 62rem 44rem at 80% -12%, color-mix(in oklab, var(--c-side-b) 11%, transparent), transparent 72%);
+  background-image: radial-gradient(ellipse 62rem 44rem at 80% -12%, color-mix(in oklab, var(--c-side-b) 6%, transparent), transparent 72%);
   background-attachment: fixed;
 }
 .corner-topbar {
@@ -249,8 +249,8 @@ body {
 .corner-hero {
   isolation: isolate;
   background:
-    radial-gradient(ellipse at 92% 18%, color-mix(in oklab, var(--c-side-b) 19%, transparent), transparent 46%),
-    radial-gradient(ellipse at 0% 100%, color-mix(in oklab, var(--c-accent) 13%, transparent), transparent 55%),
+    radial-gradient(ellipse at 92% 18%, color-mix(in oklab, var(--c-side-b) 11%, transparent), transparent 46%),
+    radial-gradient(ellipse at 0% 100%, color-mix(in oklab, var(--c-accent) 7%, transparent), transparent 55%),
     var(--c-surface);
 }
 .corner-hero::before {
@@ -261,7 +261,7 @@ body {
   z-index: -1;
   border-radius: 50%;
   background: radial-gradient(ellipse, color-mix(in oklab, var(--c-accent) 14%, transparent), transparent 65%);
-  animation: corner-ambient 12s ease-in-out infinite;
+  opacity: .42; /* static ambience avoids competing with real data */
   pointer-events: none;
 }
 .corner-hero::after {
@@ -278,7 +278,7 @@ body {
 }
 .account-hero {
   isolation: isolate;
-  background: radial-gradient(circle at 90% 30%, color-mix(in oklab, var(--c-side-b) 23%, transparent), transparent 42%),
+  background: radial-gradient(circle at 90% 30%, color-mix(in oklab, var(--c-side-b) 13%, transparent), transparent 42%),
     linear-gradient(115deg, color-mix(in oklab, var(--c-accent) 12%, var(--c-surface)), var(--c-surface) 65%);
 }
 .account-hero::after {
@@ -302,7 +302,7 @@ body {
   top: 0;
   height: 2px;
   background: linear-gradient(90deg, var(--c-accent), var(--c-side-b), transparent);
-  opacity: .7;
+  opacity: .38;
 }
 .corner-pulse {
   animation: corner-breathe 2.4s ease-in-out infinite;
@@ -325,8 +325,8 @@ body {
   transition: transform .2s var(--ease-out), box-shadow .2s var(--ease-out), background-color .2s;
 }
 .corner-action:hover {
-  transform: translateY(-2px);
-  box-shadow: 0 10px 32px -16px color-mix(in oklab, var(--c-accent) 72%, transparent);
+  transform: translateY(-1px);
+  box-shadow: 0 9px 24px -19px color-mix(in oklab, var(--c-accent) 38%, transparent);
 }
 .corner-action:active { transform: translateY(0) scale(.98); }
 
@@ -451,7 +451,7 @@ body {
 .corner-surface {
   isolation: isolate;
   background: linear-gradient(155deg,
-    color-mix(in oklab, var(--c-surface) 94%, var(--c-side-b)),
+    color-mix(in oklab, var(--c-surface) 98%, var(--c-side-b)),
     var(--c-surface) 68%);
 }
 .corner-interactive-surface {
@@ -477,7 +477,7 @@ body {
   .corner-interactive-surface:hover {
     transform: translateY(-2px);
     border-color: color-mix(in oklab, var(--c-accent) 33%, var(--c-line));
-    box-shadow: 0 12px 32px -25px color-mix(in oklab, var(--c-accent) 42%, transparent);
+    box-shadow: 0 9px 26px -23px color-mix(in oklab, var(--c-accent) 24%, transparent);
   }
   .corner-link-arrow:hover .corner-link-arrow-icon {
     transform: translateX(3px);
@@ -529,3 +529,33 @@ body {
 @media (max-width: 319px) {
   .brand-mobile-wordmark { display: none; }
 }
+
+/* Accessible action surfaces: brand accent remains bright for labels,
+   while buttons/tabs with white ink use deeper colors in all themes. */
+.bg-accent.text-on-accent {
+  background-color: var(--c-action-bg);
+}
+.hover\:bg-accent-strong.text-on-accent:hover {
+  background-color: var(--c-action-hover);
+}
+.bg-accent.text-on-accent:hover:not(.hover\:bg-accent-strong) {
+  background-color: var(--c-action-hover);
+}
+/* Deliberately no default glow or lift on a touch interface. */
+@media (hover: none) {
+  .corner-interactive-surface:hover,
+  .corner-action:hover {
+    transform: none;
+    box-shadow: none;
+  }
+}
+/* Motion control applies equally to user settings and OS preferences. */
+@media (prefers-reduced-motion: reduce) {
+  .corner-hero::before,
+  .corner-pulse,
+  .corner-shimmer { animation: none !important; }
+  .corner-action:hover { box-shadow: none; }
+}
+[data-motion="reduced"] .corner-hero::before,
+[data-motion="reduced"] .corner-pulse,
+[data-motion="reduced"] .corner-shimmer { animation: none !important; }
