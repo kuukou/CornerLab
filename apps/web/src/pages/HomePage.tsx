@@ -30,19 +30,7 @@ export function HomePage() {
   return (
     <>
       <section aria-label="Agenda de lutas" className="relative border-b border-line-soft">
-        <div className="container-page pb-9 pt-9 sm:pb-12 sm:pt-12">
-          <div className="corner-screen-intro mb-7 flex flex-wrap items-end justify-between gap-5 sm:mb-9">
-            <div className="min-w-0">
-              <p className="corner-eyebrow text-accent">CornerLab / Fight Intelligence</p>
-              <h1 className="corner-title mt-2 text-[clamp(2.4rem,5.5vw,4.8rem)] font-black leading-[.99]">
-                A luta começa aqui.
-              </h1>
-              <p className="mt-3 max-w-2xl text-sm leading-relaxed text-muted sm:text-base">
-                Eventos, confrontos e estatísticas em uma experiência feita para explorar.
-              </p>
-            </div>
-            <TextLink to="/eventos">Ver calendário completo</TextLink>
-          </div>
+        <div className="container-page pb-9 pt-6 sm:pb-12 sm:pt-9">
           <FeaturedPanel e={featured} />
           <UpcomingList events={upcoming.filter((e) => e.id !== featured.id)} />
         </div>
@@ -80,9 +68,9 @@ export function FeaturedPanel({ e }: { e: EventSummary }) {
             <span className="font-medium text-muted">{e.date ? fmt.dateLong(e.date) : "Data a definir"}</span>
           </div>
           <p className="corner-eyebrow mt-9 text-accent">Evento em destaque</p>
-          <h2 className="corner-title mt-2 break-words text-[clamp(2rem,4vw,3.8rem)] font-black leading-[1.02]">
+          <h1 className="corner-title mt-2 break-words text-[clamp(2rem,4vw,3.8rem)] font-black leading-[1.02]">
             <Link to={`/eventos/${e.id}`} className="rounded-md hover:text-accent focus-visible:outline-offset-4">{e.name}</Link>
-          </h2>
+          </h1>
           {e.location && <p className="mt-3 text-sm text-muted">{e.location}</p>}
           {main && (
             <p className="mt-5 text-sm leading-relaxed text-muted">
