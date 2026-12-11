@@ -125,7 +125,7 @@ export function GlobalExplorer() {
   useEffect(() => { if (open) field.current?.focus(); }, [open]);
 
   return (
-    <div ref={container} className="relative flex items-center">
+    <div ref={container} className="relative flex size-11 shrink-0 items-center">
       {!open ? (
         <button ref={trigger} type="button" onClick={() => setOpen(true)}
           aria-label="Pesquisar no CornerLab" title="Pesquisar · Ctrl+K" aria-expanded={false}
@@ -133,7 +133,7 @@ export function GlobalExplorer() {
           <Icon name="search" size={19} />
         </button>
       ) : (
-        <div className="flex h-11 w-[min(47vw,17rem)] items-center gap-1 rounded-xl border border-accent/40 bg-surface px-2 sm:w-64">
+        <div className="absolute right-0 top-0 z-40 flex h-11 w-[min(74vw,20rem)] items-center gap-1 rounded-xl border border-accent/40 bg-surface px-2 shadow-lg">
           <Icon name="search" size={16} className="shrink-0 text-accent" />
           <input ref={field} type="search" value={query} maxLength={80}
             onChange={(event) => setQuery(event.target.value)}
