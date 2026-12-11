@@ -282,18 +282,26 @@ function EventCard({ event }: { event: FightEvent }) {
               : "/eventos/" + event.id;
             return (
               <Link key={bout.id} to={destination}
-                className="corner-interactive-surface corner-surface group flex min-w-0 flex-col justify-between rounded-2xl border border-line px-5 py-5 hover:bg-raised/70">
+                className="corner-interactive-surface corner-surface group flex min-w-0 flex-col justify-between rounded-2xl border border-line p-5 hover:bg-raised/70">
                 <div>
                   <div className="flex flex-wrap items-center justify-between gap-2 text-2xs font-bold uppercase tracking-[0.12em] text-faint">
                     <span>{index === 0 ? "Luta principal" : index === 1 ? "Co-main event" : "Luta " + (index + 1)}</span>
                     {bout.title_fight && <span className="text-accent">Cinturão</span>}
                   </div>
-                  <div className="mt-7 space-y-1.5 text-[clamp(1.15rem,2.2vw,1.75rem)] font-black uppercase leading-[1.05] tracking-tight wdth-condensed">
-                    <p className="break-words text-text">{bout.a_name}</p>
-                    <span className="block text-xs font-black tracking-widest text-accent">VS</span>
-                    <p className="break-words text-text">{bout.b_name}</p>
+                  <div className="mt-6 space-y-3">
+                    <div className="flex min-w-0 items-center gap-3">
+                      <FighterPhoto id={bout.a_id} name={bout.a_name} />
+                      <span className="min-w-0 flex-1 break-words text-[clamp(1rem,1.7vw,1.3rem)] font-black leading-[1.15] text-text wdth-condensed">{bout.a_name}</span>
+                      <span aria-hidden="true" className="h-6 w-0.5 shrink-0 rounded-full bg-side-a" />
+                    </div>
+                    <p className="pl-12 text-2xs font-bold uppercase tracking-[.15em] text-faint">contra</p>
+                    <div className="flex min-w-0 items-center gap-3">
+                      <FighterPhoto id={bout.b_id} name={bout.b_name} />
+                      <span className="min-w-0 flex-1 break-words text-[clamp(1rem,1.7vw,1.3rem)] font-black leading-[1.15] text-text wdth-condensed">{bout.b_name}</span>
+                      <span aria-hidden="true" className="h-6 w-0.5 shrink-0 rounded-full bg-side-b" />
+                    </div>
                   </div>
-                  <p className="mt-4 text-xs text-muted">{weightClass(bout.weight_class)}</p>
+                  <p className="mt-5 text-xs font-medium text-muted">{weightClass(bout.weight_class)}</p>
                 </div>
                 <div className="mt-7 flex items-center justify-between gap-3 border-t border-line-soft pt-4 text-sm font-bold">
                   <span>{canAnalyze ? "Abrir análise completa" : "Ver card do evento"}</span>
