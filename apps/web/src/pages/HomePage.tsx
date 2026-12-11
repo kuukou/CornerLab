@@ -12,7 +12,8 @@ import { FavoriteAlerts } from "@/components/fighter/FavoriteAlerts";
 import { LiveOverview } from "@/components/live/LiveOverview";
 import { EventCountdown } from "@/components/live/EventCountdown";
 import { FeaturedEventContext, verifiedMainTitle } from "./home/FeaturedEventContext";
-import { TitleBelt } from "@/components/fight/TitleBelt";
+import { SummaryTitleBelt } from "@/components/fight/TitleBelt";
+import { FighterIdentity, FighterNickname } from "@/components/fighter/FighterNickname";
 
 const sortUpcoming = (a: EventSummary, b: EventSummary) =>
   (a.date ?? "9999").localeCompare(b.date ?? "9999");
@@ -24,7 +25,7 @@ export function HomePage() {
   if (index.status === "error") return <NoData />;
 
   const upcoming = index.data.filter((e) => e.status === "upcoming").sort(sortUpcoming);
-  const completed = index.data.filter((e) => e.status === "completed");
+  const completed = index.data.filter((e) => e.status === "completed").sort((a, b) => (b.date ?? "").localeCompare(a.date ?? ""));
   const featured = upcoming[0] ?? completed[0];
   if (!featured) return <NoData />;
   const recent = completed.filter((e) => e.id !== featured.id).slice(0, 6);
@@ -34,12 +35,11 @@ export function HomePage() {
       <section aria-label="Agenda de lutas" className="relative border-b border-line-soft">
         <div className="container-page pb-9 pt-6 sm:pb-12 sm:pt-9">
           <FeaturedPanel e={featured} />
-          <UpcomingList events={upcoming.filter((e) => e.id !== featured.id)} />
         </div>
       </section>
       <QuickAccess />
       <FavoriteAlerts />
-      <FeaturedCard summary={featured} recent={recent} />
+      <FeaturedCard summary={featured} recent={recent} upcoming={upcoming.filter((e) => e.id !== featured.id)} />
     </>
   );
 }
@@ -77,8 +77,7 @@ export function FeaturedPanel({ e }: { e: EventSummary }) {
           {e.location && <p className="mt-3 text-sm text-muted">{e.location}</p>}
           {main && (
             <div className="mt-5 flex flex-wrap items-center gap-x-4 gap-y-2">
-              <TitleBelt eventName={e.name} first={main.a_name} second={main.b_name}
-                titleFight={main.title_fight} division={main.weight_class} />
+              <SummaryTitleBelt event={e} />
               {e.bout_count > 0 && <span className="num text-xs text-faint">{e.bout_count} lutas no card</span>}
             </div>
           )}
@@ -117,13 +116,13 @@ export function FeaturedPanel({ e }: { e: EventSummary }) {
               <div className="grid min-w-0 grid-cols-[minmax(0,1fr)_auto_minmax(0,1fr)] items-start gap-2 sm:gap-4">
                 <div className="min-w-0">
                   <FighterPhoto id={main.a_id} name={main.a_name} size="poster" eager className="corner-photo mx-auto w-full" />
-                  <p className="mt-4 break-words text-center text-[clamp(1.05rem,2.5vw,2rem)] font-black uppercase leading-[1.08] tracking-tight wdth-condensed">{lastName(main.a_name)}</p>
+                  <p className="mt-4 break-words text-center text-[clamp(1.05rem,2.5vw,2rem)] font-black uppercase leading-[1.08] tracking-tight wdth-condensed">{lastName(main.a_name)}<FighterNickname id={main.a_id} className="mt-1 text-xs normal-case tracking-normal" /></p>
                   <span className="mx-auto mt-3 block h-0.5 w-12 rounded-full bg-side-a" />
                 </div>
                 <span aria-hidden="true" className="mt-10 flex size-10 shrink-0 items-center justify-center rounded-full border border-line bg-surface text-xs font-black tracking-wide text-faint sm:mt-14">VS</span>
                 <div className="min-w-0">
                   <FighterPhoto id={main.b_id} name={main.b_name} size="poster" eager className="corner-photo mx-auto w-full" />
-                  <p className="mt-4 break-words text-center text-[clamp(1.05rem,2.5vw,2rem)] font-black uppercase leading-[1.08] tracking-tight wdth-condensed">{lastName(main.b_name)}</p>
+                  <p className="mt-4 break-words text-center text-[clamp(1.05rem,2.5vw,2rem)] font-black uppercase leading-[1.08] tracking-tight wdth-condensed">{lastName(main.b_name)}<FighterNickname id={main.b_id} className="mt-1 text-xs normal-case tracking-normal" /></p>
                   <span className="mx-auto mt-3 block h-0.5 w-12 rounded-full bg-side-b" />
                 </div>
               </div>
@@ -224,7 +223,7 @@ export function QuickAccess() {
   );
 }
 
-function FeaturedCard({ summary, recent }: { summary: EventSummary; recent: EventSummary[] }) {
+function FeaturedCard({ summary, recent, upcoming }: { summary: EventSummary; recent: EventSummary[]; upcoming: EventSummary[] }) {
   const event = useData(() => api.event(summary.id), `event-${summary.id}`);
   if (event.status === "loading") return <PageSkeleton />;
   if (event.status === "error") return null;
@@ -233,6 +232,7 @@ function FeaturedCard({ summary, recent }: { summary: EventSummary; recent: Even
       <div className="min-w-0">
         <LiveOverview event={event.data} />
         <EventCard event={event.data} />
+        <UpcomingList events={upcoming} />
         {recent.length > 0 && <RecentResults events={recent} />}
       </div>
       <aside className="min-w-0">
@@ -284,13 +284,13 @@ function EventCard({ event }: { event: FightEvent }) {
                   <div className="mt-6 space-y-3">
                     <div className="flex min-w-0 items-center gap-3">
                       <FighterPhoto id={bout.a_id} name={bout.a_name} />
-                      <span className="min-w-0 flex-1 break-words text-[clamp(1rem,1.7vw,1.3rem)] font-black leading-[1.15] text-text wdth-condensed">{bout.a_name}</span>
+                      <span className="min-w-0 flex-1 break-words text-[clamp(1rem,1.7vw,1.3rem)] font-black leading-[1.15] text-text wdth-condensed"><FighterIdentity id={bout.a_id} name={bout.a_name} /></span>
                       <span aria-hidden="true" className="h-6 w-0.5 shrink-0 rounded-full bg-side-a" />
                     </div>
                     <p className="pl-12 text-2xs font-bold uppercase tracking-[.15em] text-faint">contra</p>
                     <div className="flex min-w-0 items-center gap-3">
                       <FighterPhoto id={bout.b_id} name={bout.b_name} />
-                      <span className="min-w-0 flex-1 break-words text-[clamp(1rem,1.7vw,1.3rem)] font-black leading-[1.15] text-text wdth-condensed">{bout.b_name}</span>
+                      <span className="min-w-0 flex-1 break-words text-[clamp(1rem,1.7vw,1.3rem)] font-black leading-[1.15] text-text wdth-condensed"><FighterIdentity id={bout.b_id} name={bout.b_name} /></span>
                       <span aria-hidden="true" className="h-6 w-0.5 shrink-0 rounded-full bg-side-b" />
                     </div>
                   </div>
