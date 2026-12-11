@@ -70,7 +70,7 @@ export function PremiumComparison({ a, b }: { a: FighterProfile; b: FighterProfi
         <p className="mt-2 max-w-2xl text-sm leading-relaxed text-muted">
           Compare onde cada atleta se destaca. Os números são médias registradas no UFC, não chances de vitória.
         </p>
-        <p className="mt-3 text-xs text-faint num">Amostra histórica: ${a.derived.ufc_fights} lutas de ${a.name} · ${b.derived.ufc_fights} de ${b.name}. A cobertura de cada média pode ser menor.</p>
+        <p className="mt-3 text-xs text-faint num">Amostra histórica: {a.derived.ufc_fights} lutas de {a.name} · {b.derived.ufc_fights} de {b.name}. A cobertura de cada média pode ser menor.</p>
         <div className="mt-5 flex flex-wrap items-center gap-x-5 gap-y-2 text-xs font-semibold">
           <span className="inline-flex min-w-0 items-center gap-2 break-words"><span className="size-2.5 shrink-0 rounded-sm bg-side-a" />{a.name}</span>
           <span className="inline-flex min-w-0 items-center gap-2 break-words"><span className="size-2.5 shrink-0 rounded-sm bg-side-b" />{b.name}</span>
