@@ -37,6 +37,16 @@ function open(url = "/lutadores/aaaaaaaaaaaaaaaa") {
 }
 
 describe("focused athlete profile", () => {
+  it("exposes one-tap comparison from an athlete dossier without changing the followed state", () => {
+    open();
+    const compare = screen.getByRole("link", { name: "Comparar Charles Oliveira com outro lutador" });
+    expect(compare).toHaveAttribute("href", "/comparar?a=aaaaaaaaaaaaaaaa");
+    expect(compare).toHaveClass("min-h-11");
+    expect(screen.getByRole("button", { name: "Acompanhar" })).toBeInTheDocument();
+    const active = screen.getByRole("tab", { name: "Panorama" });
+    expect(active).toHaveClass("bg-raised");
+    expect(active).not.toHaveClass("text-on-accent");
+  });
   it("opens compact overview and switches views without scrolling to an anchor", () => {
     open();
     const panel = screen.getByRole("tabpanel");
