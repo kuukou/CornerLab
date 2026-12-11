@@ -5,6 +5,8 @@ import { supplementaryNicknames } from "./supplementaryNicknames";
  * Do not add unverified suggestions or historical labels no longer in use.
  */
 export const verifiedNicknames: Readonly<Record<string, { name: string; nickname: string; source: string }>> = {
+  // Popular Brazilian media nickname; not listed as an official UFC profile nickname.
+  "f166e93d04a8c274": { name: "Diego Lopes", nickname: "Franja", source: "https://www.uol.com.br/esporte/ultimas-noticias/ag-fight/2026/06/09/diego-lopes-aponta-trunfo-para-escalacoes-em-cards-historicos-do-ufc.htm" },
   "eae431e70064e046": {
     name: "Abdul Razak Alhassan", nickname: "Judo Thunder",
     source: "https://en.wikipedia.org/wiki/Abdul_Razak_Alhassan",
