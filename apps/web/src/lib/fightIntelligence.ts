@@ -131,7 +131,7 @@ export function verifiedRoundVolume(fighter: FighterProfile): RoundVolume[] {
     return numbers.size === fight.round &&
       Array.from({ length: fight.round }, (_, i) => i + 1).every((n) => numbers.has(n));
   });
-  return [1, 2, 3].flatMap((round) => {
+  return [1, 2, 3, 4, 5].flatMap((round) => {
     const values = complete
       .map((fight) => fight.rounds!.find((r) => r.round === round)?.sig_strikes)
       .filter((n): n is number => typeof n === "number" && Number.isFinite(n) && n >= 0);

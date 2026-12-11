@@ -187,4 +187,32 @@ describe("Fight Intelligence — leitura sem previsão", () => {
     const two = testProfile("Atleta A", [testFight(2, { round: 1, rounds: [row] }), testFight(5, { round: 1, rounds: [row] })]);
     expect(verifiedRoundVolume(two)).toEqual([{ round: 1, average: 0, sample: 2 }]);
   });
+  it("inclui rounds 4 e 5 somente quando existem duas sequências completas verificadas", () => {
+    const row = (round: number, sig: number) => ({
+      round, sig_strikes: sig, sig_strikes_against: 4,
+      sig_attempted: sig + 2, sig_attempted_against: 7,
+      takedowns: 0, takedowns_against: 0,
+      takedowns_attempted: 1, takedowns_attempted_against: 1,
+      knockdowns: null, knockdowns_against: null,
+      submissions: null, submissions_against: null,
+      control_seconds: null, control_seconds_against: null,
+    });
+    const rounds = (offset: number) =>
+      Array.from({ length: 5 }, (_, i) => row(i + 1, offset + i + 1));
+    const complete = testProfile("Atleta A", [
+      testFight(1, { round: 5, rounds: rounds(10) }),
+      testFight(2, { round: 5, rounds: rounds(20) }),
+      testFight(3, { round: 5, rounds: rounds(30).slice(0, 4) }),
+    ]);
+    const result = verifiedRoundVolume(complete);
+    expect(result.find((r) => r.round === 4)).toEqual({ round: 4, average: 19, sample: 2 });
+    expect(result.find((r) => r.round === 5)).toEqual({ round: 5, average: 20, sample: 2 });
+    expect(result).toHaveLength(5);
+    const insufficient = testProfile("Atleta A", [
+      testFight(1, { round: 5, rounds: rounds(10) }),
+      testFight(2, { round: 3, rounds: rounds(20).slice(0, 3) }),
+    ]);
+    expect(verifiedRoundVolume(insufficient).some((r) => r.round >= 4)).toBe(false);
+  });
+
 });
