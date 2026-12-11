@@ -11,6 +11,7 @@ import { FighterPhoto } from "@/components/fighter/FighterPhoto";
 import { FavoriteAlerts } from "@/components/fighter/FavoriteAlerts";
 import { LiveOverview } from "@/components/live/LiveOverview";
 import { EventCountdown } from "@/components/live/EventCountdown";
+import { FeaturedEventContext, verifiedMainTitle } from "./home/FeaturedEventContext";
 
 const sortUpcoming = (a: EventSummary, b: EventSummary) =>
   (a.date ?? "9999").localeCompare(b.date ?? "9999");
@@ -55,6 +56,7 @@ export function FeaturedPanel({ e }: { e: EventSummary }) {
   const tag = !upcoming ? "Último evento" : thisWeek ? "Esta semana" : "Próximo evento";
   const main = e.main;
   const schedule = upcoming ? eventSchedule(e.name, e.date) : null;
+  const verifiedTitle = verifiedMainTitle(e);
 
   return (
     <article aria-label="Evento em destaque" className="corner-hero corner-screen-intro relative overflow-hidden rounded-3xl border border-line shadow-[0_24px_55px_-44px_rgb(0_0_0/.55)]">
@@ -72,10 +74,16 @@ export function FeaturedPanel({ e }: { e: EventSummary }) {
             <Link to={`/eventos/${e.id}`} className="rounded-md hover:text-accent focus-visible:outline-offset-4">{e.name}</Link>
           </h1>
           {e.location && <p className="mt-3 text-sm text-muted">{e.location}</p>}
+          {verifiedTitle && (
+            <a href={verifiedTitle.source} target="_blank" rel="noopener noreferrer"
+              className="mt-4 inline-flex w-fit min-h-9 items-center gap-2 rounded-lg border border-accent/40 bg-accent/10 px-3 text-xs font-extrabold text-text hover:bg-accent/20">
+              <Icon name="belt" size={16} /> {verifiedTitle.label} <span className="text-faint">· UFC</span>
+            </a>
+          )}
           {main && (
             <p className="mt-5 text-sm leading-relaxed text-muted">
               <span className="font-bold text-text">{weightClass(main.weight_class)}</span>
-              {main.title_fight ? " · Disputa de cinturão" : " · Luta principal"}
+              {verifiedTitle ? " · Defesa do cinturão BMF" : main.title_fight ? " · Disputa de cinturão" : " · Luta principal"}
               {e.bout_count > 0 && <span className="num"> · {e.bout_count} lutas no card</span>}
             </p>
           )}
@@ -125,6 +133,7 @@ export function FeaturedPanel({ e }: { e: EventSummary }) {
                 </div>
               </div>
               <p className="mt-6 text-center text-xs text-muted">{main.a_name} × {main.b_name}</p>
+              <FeaturedEventContext summary={e} />
             </>
           ) : (
             <div className="flex min-h-52 flex-col items-center justify-center rounded-2xl border border-dashed border-line p-6 text-center">
