@@ -15,7 +15,7 @@ describe("Cinturões e categorias", () => {
     expect(screen.queryByAltText(/cinturão/i)).not.toBeInTheDocument();
   });
   it("reconhece BMF explicitamente identificado nas notas de futuras disputas", () => {
-    expect(beltKind("UFC 400", "Atleta A", "Atleta B", true, "BMF title fight")).toBe("bmf");
+    expect(beltKind("UFC 400", "Atleta A", "Atleta B", false, "BMF title fight")).toBe("bmf");
   });
   it("exibe os limites oficiais convertidos em kg e conserva divisões desconhecidas", () => {
     expect(divisionWithKg("Lightweight")).toBe("Leve · até 70,3 kg");
