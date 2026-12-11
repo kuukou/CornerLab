@@ -21,7 +21,8 @@ const server = () => nicknames;
 
 export function useFighterNickname(id: string | null | undefined, knownNickname?: string | null): string | null {
   const all = useSyncExternalStore(subscribe, current, server);
-  return knownNickname ?? (id ? all.get(id) ?? null : null);
+  const provided = knownNickname?.trim();
+  return provided || (id ? all.get(id) ?? null : null);
 }
 
 /** The nickname complements the name, never replaces it. */
@@ -32,7 +33,7 @@ export function FighterNickname({ id, nickname, className = "" }: {
 }) {
   const resolved = useFighterNickname(id, nickname);
   if (!resolved) return null;
-  return <span className={`block min-w-0 truncate text-[0.72em] font-semibold leading-snug text-accent/85 ${className}`} title={resolved}>“{resolved}”</span>;
+  return <span className={`block min-w-0 max-w-full truncate text-[0.72em] font-medium normal-case tracking-normal leading-relaxed text-muted ${className}`} title={resolved}>“{resolved}”</span>;
 }
 
 export function FighterIdentity({ id, name, nickname, className = "" }: {
@@ -42,7 +43,7 @@ export function FighterIdentity({ id, name, nickname, className = "" }: {
   className?: string;
 }) {
   return <span className={`block min-w-0 ${className}`}>
-    <span className="block break-words">{name}</span>
+    <span className="block break-words font-semibold text-text">{name}</span>
     <FighterNickname id={id} nickname={nickname} />
   </span>;
 }
