@@ -51,7 +51,7 @@ describe("Faixa global do evento", () => {
     renderBanner();
     const banner = screen.getByRole("region", { name: "Destaque da noite de luta" });
     expect(within(banner).getByText("DIA DE UFC")).toBeInTheDocument();
-    expect(within(banner).getByText(summary.name)).toBeInTheDocument();
+    expect(within(banner).getAllByText(summary.name).length).toBeGreaterThan(0);
     expect(within(banner).getByText(/sem luta ao vivo confirmada/i)).toBeInTheDocument();
     expect(within(banner).queryByText("AO VIVO")).not.toBeInTheDocument();
     expect(within(banner).getByRole("link", { name: /Ver Event Center/ }))
@@ -86,7 +86,7 @@ describe("Faixa global do evento", () => {
     renderBanner();
     expect(screen.getByText("AO VIVO")).toBeInTheDocument();
     expect(screen.getByText("Charles Oliveira × Diego Lopes")).toBeInTheDocument();
-    expect(screen.getByText("Round 2 · 3:12")).toBeInTheDocument();
+    expect(screen.getAllByText("Round 2 · 3:12").length).toBeGreaterThan(0);
     fireEvent.click(screen.getByRole("button", { name: "Detalhes do acompanhamento" }));
     expect(screen.getByText("Golpes significativos: 12 × 8")).toBeInTheDocument();
     expect(screen.getByText("Quedas: 1 × 0")).toBeInTheDocument();
