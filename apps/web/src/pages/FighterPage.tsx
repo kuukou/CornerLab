@@ -102,7 +102,17 @@ function Profile({ f }: { f: FighterProfile }) {
           <div className="corner-reveal flex min-w-0 flex-col gap-6 lg:flex-row lg:items-end lg:justify-between lg:gap-8">
             <FighterIdentity f={f} />
             <div className="flex w-full flex-wrap items-center justify-between gap-4 sm:justify-start lg:w-auto lg:flex-col lg:items-end lg:text-right">
-              <WatchButton id={f.id} name={f.name} />
+              <div className="flex flex-wrap items-center gap-2">
+                <WatchButton id={f.id} name={f.name} />
+                <Link
+                  to={`/comparar?a=${f.id}`}
+                  aria-label={`Comparar ${f.name} com outro lutador`}
+                  className="corner-action press inline-flex min-h-11 items-center gap-2 rounded-xl border border-line bg-surface/65 px-3.5 text-sm font-semibold text-text hover:border-accent/40 hover:bg-raised"
+                >
+                  <Icon name="swap" size={16} />
+                  Comparar
+                </Link>
+              </div>
               <div>
               <p className="text-3xl font-bold leading-none num wdth-condensed">{fmt.record(f.record)}</p>
               <p className="mt-1.5 flex items-center justify-end gap-1 text-xs text-faint">
@@ -191,7 +201,7 @@ function Profile({ f }: { f: FighterProfile }) {
                 }}
                 className={"corner-action press flex min-h-14 min-w-0 flex-col justify-center rounded-xl border px-3 py-2.5 text-left transition-colors sm:px-4 " +
                   (view === section.key
-                    ? "corner-filter-active border-accent bg-accent text-on-accent"
+                    ? "border-accent/60 bg-raised text-text shadow-[inset_0_2px_0_var(--c-accent)]"
                     : "border-line bg-bg/40 text-text hover:border-accent/45 hover:bg-hover")}
               >
                 <span className="block truncate text-sm font-extrabold">{section.label}</span>
