@@ -2,6 +2,7 @@ import { useState } from "react";
 import { Link, NavLink, useLocation } from "react-router";
 import { useTheme } from "@/app/theme";
 import { Icon, type IconName } from "@/components/ui/Icon";
+import { GlobalExplorer } from "./GlobalExplorer";
 
 const NAV = [
   { to: "/eventos", label: "Eventos", icon: "calendar" },
@@ -91,6 +92,7 @@ export function Header() {
           ))}
         </nav>
         <div className="flex items-center gap-1.5">
+          <GlobalExplorer />
           <Link
             to="/minha-conta"
             className="corner-interactive-surface group relative hidden min-h-11 items-center gap-2 rounded-xl border border-line px-3.5 text-sm font-semibold text-text hover:bg-hover sm:inline-flex"
