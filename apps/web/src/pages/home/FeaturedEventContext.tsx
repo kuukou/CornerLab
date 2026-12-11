@@ -3,6 +3,7 @@ import type { Bout, EventSummary, FightEvent } from "@/data/schema";
 import { api } from "@/data/api";
 import { useData } from "@/data/useData";
 import { FighterPhoto } from "@/components/fighter/FighterPhoto";
+import { FighterIdentity } from "@/components/fighter/FighterNickname";
 import { Icon } from "@/components/ui/Icon";
 import { divisionWithKg, isVerifiedBmf } from "@/components/fight/TitleBelt";
 
@@ -40,12 +41,12 @@ export function FeaturedEventContext({ summary }: { summary: EventSummary }) {
       <Link to={link} className="corner-interactive-surface group flex min-w-0 items-center justify-between gap-3 rounded-lg px-2 py-2 transition-colors hover:bg-hover">
         <span className="flex min-w-0 flex-1 items-center gap-2 text-left">
           <FighterPhoto id={bout.a_id} name={bout.a_name} className="!size-10 !rounded-lg" />
-          <span className="min-w-0 break-words text-xs font-semibold leading-tight text-text">{bout.a_name}</span>
+          <span className="min-w-0 break-words text-xs font-semibold leading-tight text-text"><FighterIdentity id={bout.a_id} name={bout.a_name} /></span>
         </span>
         <span className="shrink-0 text-xs font-black tracking-wide text-faint" aria-hidden="true">VS</span>
         <span className="flex min-w-0 flex-1 items-center gap-2 text-left">
           <FighterPhoto id={bout.b_id} name={bout.b_name} className="!size-10 !rounded-lg" />
-          <span className="min-w-0 break-words text-xs font-semibold leading-tight text-text">{bout.b_name}</span>
+          <span className="min-w-0 break-words text-xs font-semibold leading-tight text-text"><FighterIdentity id={bout.b_id} name={bout.b_name} /></span>
         </span>
         <Icon name="chevronRight" size={17} className="shrink-0 text-faint transition-colors group-hover:text-accent" />
       </Link>

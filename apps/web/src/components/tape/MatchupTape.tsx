@@ -2,6 +2,7 @@ import type { FighterProfile } from "@/data/schema";
 import { ageFrom, fmt } from "@/lib/format";
 import { METRICS, metricByKey } from "@/lib/metrics";
 import { TaleOfTheTape, rowFromMetric, type TapeRow } from "./TaleOfTheTape";
+import { FighterIdentity } from "@/components/fighter/FighterNickname";
 
 const signedInt = (unit: string) => (a: number, b: number) => {
   const d = Math.round(a - b);
@@ -70,8 +71,8 @@ export function MatchupTape({
   ];
   return (
     <TaleOfTheTape
-      aName={a.name}
-      bName={b.name}
+      aName={<FighterIdentity id={a.id} name={a.name} nickname={a.nickname} />}
+      bName={<FighterIdentity id={b.id} name={b.name} nickname={b.nickname} />}
       rows={rows}
       dense={variant === "compact"}
       caption={`Comparação entre ${a.name} e ${b.name}`}

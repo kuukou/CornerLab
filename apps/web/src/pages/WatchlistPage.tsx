@@ -5,6 +5,7 @@ import { api } from "@/data/api";
 import { useData } from "@/data/useData";
 import type { FightEvent } from "@/data/schema";
 import { FighterPhoto } from "@/components/fighter/FighterPhoto";
+import { FighterIdentity } from "@/components/fighter/FighterNickname";
 import { WatchButton } from "@/components/fighter/WatchButton";
 import { EmptyState, PageSkeleton, SectionHeader } from "@/components/ui/primitives";
 import { fmt, weightClass } from "@/lib/format";
@@ -72,7 +73,7 @@ function UpcomingWatched({ ids, names }: {
         {matches.map((match) => (
           <li key={match.eventId + ":" + match.fighterId} className="corner-interactive-surface flex flex-wrap items-center justify-between gap-3 rounded-xl border border-transparent px-3 py-4 hover:bg-hover">
             <div>
-              <p className="text-sm font-semibold">{names.get(match.fighterId) ?? "Lutador acompanhado"} × {match.opponentName}</p>
+              <div className="flex flex-wrap items-center gap-2 text-sm font-semibold"><FighterIdentity id={match.fighterId} name={names.get(match.fighterId) ?? "Lutador acompanhado"} /><span className="text-faint">×</span><FighterIdentity id={match.opponentId} name={match.opponentName} /></div>
               <p className="mt-1 text-xs text-muted">
                 {match.eventName} · {match.date ? fmt.date(match.date) : "Data a definir"}
                 {match.titleFight ? " · Disputa de título" : ""}
@@ -147,7 +148,7 @@ export function WatchlistPage() {
                   <FighterPhoto id={fighter.id} name={fighter.name} />
                   <div className="min-w-0 flex-1">
                     <Link to={"/lutadores/" + fighter.id} className="block truncate text-sm font-semibold underline-offset-4 hover:underline">
-                      {fighter.name}
+                      <FighterIdentity id={fighter.id} name={fighter.name} nickname={fighter.nickname} />
                     </Link>
                     <p className="mt-1 truncate text-xs text-muted">{weightClass(fighter.weight_class)}</p>
                   </div>

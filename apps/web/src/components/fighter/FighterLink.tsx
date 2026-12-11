@@ -2,6 +2,7 @@ import { useEffect, useRef, useState, type ReactNode } from "react";
 import { Link } from "react-router";
 import { api } from "@/data/api";
 import { FighterPhoto } from "./FighterPhoto";
+import { FighterNickname } from "./FighterNickname";
 import type { FighterSummary } from "@/data/schema";
 import { fmt, stance, weightClass } from "@/lib/format";
 
@@ -77,6 +78,7 @@ function LinkedFighter({ id, children, className }: { id: string; children: Reac
         onBlur={hide}
       >
         {children}
+        <FighterNickname id={id} />
       </Link>
       {open && summary && (
         <span
