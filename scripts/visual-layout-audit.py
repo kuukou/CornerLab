@@ -56,9 +56,10 @@ def main() -> int:
                         locale="pt-BR",
                     )
                     # The site reads the theme from local storage during startup.
+                    # theme-init.js reads localStorage after the HTML root exists.
+                    # Never access documentElement during Playwright's earlier init phase.
                     context.add_init_script(
-                        "localStorage.setItem('cornerlab:theme', '" + theme + "'); "
-                        "document.documentElement.dataset.theme = '" + theme + "';"
+                        "try { localStorage.setItem('cornerlab:theme', '" + theme + "'); } catch (_) {}"
                     )
                     page = context.new_page()
                     runtime_errors: list[str] = []
