@@ -115,7 +115,11 @@ export function FightersPage() {
       {list.length === 0 ? (
         <div className="mt-10">
           <EmptyState icon="search" title="Nenhum lutador corresponde à busca">
-            Confira a grafia ou limpe o filtro de categoria.
+            <p>Confira a grafia ou remova os filtros ativos.</p>
+            <button type="button" onClick={() => setParams(new URLSearchParams(), { replace: true })}
+              className="press mt-4 min-h-11 rounded-xl border border-line bg-surface px-4 text-sm font-semibold text-text hover:border-accent/40 hover:bg-hover">
+              Limpar busca e filtros
+            </button>
           </EmptyState>
         </div>
       ) : (
