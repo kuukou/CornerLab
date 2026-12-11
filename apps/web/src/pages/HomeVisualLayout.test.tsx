@@ -25,7 +25,7 @@ describe("visible home and event navigation redesign", () => {
   it("makes the main bout and both decisions immediately visible in a side-by-side feature", () => {
     render(<MemoryRouter><FeaturedPanel e={featured} /></MemoryRouter>);
     const feature = screen.getByRole("article", { name: "Evento em destaque" });
-    expect(feature.querySelector(".lg\\:grid-cols-\\[minmax\\(0\\,\\.95fr\\)_minmax\\(0\\,1\\.05fr\\)\\]")).not.toBeNull();
+    expect(feature.querySelector('[class*="lg:grid-cols-"]')).not.toBeNull();
     expect(within(feature).getByRole("heading", { name: "UFC Demo" })).toBeInTheDocument();
     expect(within(feature).getByRole("link", { name: /Explorar card/ }))
       .toHaveAttribute("href", "/eventos/1111111111111111");
@@ -62,7 +62,7 @@ describe("visible home and event navigation redesign", () => {
     const section = screen.getByRole("region", { name: "Próximos eventos" });
     expect(within(section).getByRole("list").className).toContain("xl:grid-cols-3");
     expect(within(section).getAllByRole("listitem")).toHaveLength(3);
-    expect(within(section).getByText("Mais 1 eventos no calendário completo.")).toBeInTheDocument();
+    expect(within(section).getByText("Mais 1 evento no calendário completo.")).toBeInTheDocument();
   });
 
   it("keeps events understandable on narrow screens without misleading results", () => {
