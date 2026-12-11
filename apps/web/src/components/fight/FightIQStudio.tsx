@@ -13,7 +13,6 @@ export function FightIQStudio({ a, b, compact = false }: {
   const [focus, setFocus] = useState<TechnicalDomain>("striking");
   const prefix = useId();
   const reading = technicalReading(a, b, focus);
-  const currentIndex = TECHNICAL_DOMAINS.findIndex((d) => d.id === focus);
   const sampleLimited = !reading.comparableSample;
   return (
     <section aria-label="Fight IQ 3.0 — mapa técnico interativo"
