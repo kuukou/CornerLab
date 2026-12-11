@@ -72,7 +72,7 @@ export function FightersPage() {
         mais ativos recentemente aparecem primeiro.
       </p></header>
 
-      <div className="sticky top-16 z-20 -mx-5 mt-8 border-b border-line-soft bg-bg/95 px-5 pb-3 pt-3 backdrop-blur-xl md:-mx-8 md:px-8">
+      <div className="relative z-20 -mx-5 mt-8 border-b border-line-soft bg-bg/95 px-5 pb-3 pt-3 lg:sticky lg:top-16 lg:backdrop-blur-xl md:-mx-8 md:px-8">
         <div className="flex flex-wrap items-center gap-3">
           <label className="flex min-h-12 w-full min-w-0 flex-1 items-center gap-2 rounded-xl border border-line bg-surface px-3.5 transition-colors focus-within:border-accent sm:min-w-[16rem] sm:max-w-sm">
             <Icon name="search" size={16} className="text-faint" />
