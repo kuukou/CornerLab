@@ -76,14 +76,14 @@ export function FeaturedPanel({ e }: { e: EventSummary }) {
           {e.location && <p className="mt-3 text-sm text-muted">{e.location}</p>}
           {verifiedTitle && (
             <a href={verifiedTitle.source} target="_blank" rel="noopener noreferrer"
-              className="mt-4 inline-flex w-fit min-h-9 items-center gap-2 rounded-lg border border-accent/40 bg-accent/10 px-3 text-xs font-extrabold text-text hover:bg-accent/20">
+              className="mt-4 inline-flex w-fit min-h-9 items-center gap-2 rounded-full border border-accent/50 bg-accent/10 px-3 text-xs font-extrabold text-text hover:bg-accent/20">
               <Icon name="belt" size={16} /> {verifiedTitle.label} <span className="text-faint">· UFC</span>
             </a>
           )}
           {main && (
             <p className="mt-5 text-sm leading-relaxed text-muted">
               <span className="font-bold text-text">{weightClass(main.weight_class)}</span>
-              {verifiedTitle ? " · Defesa do cinturão BMF" : main.title_fight ? " · Disputa de cinturão" : " · Luta principal"}
+              {verifiedTitle ? " · BMF em disputa" : main.title_fight ? " · Disputa de cinturão" : " · Luta principal"}
               {e.bout_count > 0 && <span className="num"> · {e.bout_count} lutas no card</span>}
             </p>
           )}
@@ -118,7 +118,7 @@ export function FeaturedPanel({ e }: { e: EventSummary }) {
         <div className="relative flex min-w-0 flex-col justify-center border-t border-line-soft bg-raised/20 px-5 pb-8 pt-7 sm:px-8 sm:py-9 lg:border-l lg:border-t-0 lg:px-7">
           {main ? (
             <>
-              <p className="mb-6 text-center text-xs font-bold uppercase tracking-[.16em] text-faint">Confronto principal</p>
+              <p className="mb-5 text-center text-xs font-bold uppercase tracking-[.16em] text-faint">Luta principal{verifiedTitle ? " · BMF" : ""}</p>
               <div className="grid min-w-0 grid-cols-[minmax(0,1fr)_auto_minmax(0,1fr)] items-start gap-2 sm:gap-4">
                 <div className="min-w-0">
                   <FighterPhoto id={main.a_id} name={main.a_name} size="poster" eager className="corner-photo mx-auto w-full" />
@@ -132,7 +132,7 @@ export function FeaturedPanel({ e }: { e: EventSummary }) {
                   <span className="mx-auto mt-3 block h-0.5 w-12 rounded-full bg-side-b" />
                 </div>
               </div>
-              <p className="mt-6 text-center text-xs text-muted">{main.a_name} × {main.b_name}</p>
+              
               <FeaturedEventContext summary={e} />
             </>
           ) : (
