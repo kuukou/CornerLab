@@ -6,6 +6,7 @@ import { useData } from "@/data/useData";
 import { fmt } from "@/lib/format";
 import { Header, Logo } from "./Header";
 import { NavigationBridge } from "./NavigationBridge";
+import { LiveEventSpotlight } from "@/components/live/LiveEventSpotlight";
 
 export function AppShell() {
   const manifest = useData(api.manifest, "manifest");
@@ -37,6 +38,7 @@ export function AppShell() {
   return (
     <div className="flex min-h-dvh flex-col">
       <Header />
+      <LiveEventSpotlight />
       <NavigationBridge />
       {isFixture && (
         <div role="note" className="border-b border-line-soft bg-surface">
