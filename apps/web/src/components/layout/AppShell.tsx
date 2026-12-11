@@ -5,6 +5,7 @@ import { api } from "@/data/api";
 import { useData } from "@/data/useData";
 import { fmt } from "@/lib/format";
 import { Header, Logo } from "./Header";
+import { NavigationBridge } from "./NavigationBridge";
 
 export function AppShell() {
   const manifest = useData(api.manifest, "manifest");
@@ -36,6 +37,7 @@ export function AppShell() {
   return (
     <div className="flex min-h-dvh flex-col">
       <Header />
+      <NavigationBridge />
       {isFixture && (
         <div role="note" className="border-b border-line-soft bg-surface">
           <p className="container-page flex items-center gap-2.5 py-2 text-xs text-muted">

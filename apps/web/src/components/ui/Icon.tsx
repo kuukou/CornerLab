@@ -43,6 +43,7 @@ const paths = {
       <path d="M13 13l3.5 3.5" />
     </>
   ),
+  arrowLeft: <path d="M9 4L3 10l6 6M3 10h14" />,
   chevronRight: <path d="M8 5l5 5-5 5" />,
   chevronDown: <path d="M5 8l5 5 5-5" />,
   swap: <path d="M6 4L3 7l3 3M3 7h11M14 10l3 3-3 3M17 13H6" />,
