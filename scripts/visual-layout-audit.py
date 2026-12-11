@@ -159,6 +159,8 @@ def main() -> int:
                                     screenshots.append(filename)
                             if label == "compare-selected":
                                 studio = page.get_by_role("region", name="Fight IQ 3.0 — mapa técnico interativo")
+                                # Wait for the asynchronous profile/panorama to finish rendering.
+                                studio.wait_for(state="visible", timeout=15000)
                                 if studio.count() != 1:
                                     problems.append(f"{key}: missing Fight IQ 3.0 studio")
                                 else:
