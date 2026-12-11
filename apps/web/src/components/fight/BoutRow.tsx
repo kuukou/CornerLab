@@ -11,6 +11,7 @@ import { FighterLink } from "@/components/fighter/FighterLink";
 import { FighterPhoto } from "@/components/fighter/FighterPhoto";
 import { MatchupTape } from "@/components/tape/MatchupTape";
 import { FightIntelligence } from "./FightIntelligence";
+import { FightIQStudio } from "./FightIQStudio";
 import { ChanceButton } from "./ChanceButton";
 import { Icon } from "@/components/ui/Icon";
 
@@ -33,6 +34,7 @@ function Analysis({ a, b, upcoming }: { a: string; b: string; upcoming: boolean 
   if (pair.status === "error") return <p className="text-sm text-muted">Perfis indisponíveis no momento.</p>;
   return (
     <>
+      {upcoming && <FightIQStudio a={pair.data[0]} b={pair.data[1]} compact />}
       <MatchupTape a={pair.data[0]} b={pair.data[1]} variant="compact" />
       {upcoming && <FightIntelligence a={pair.data[0]} b={pair.data[1]} variant="compact" />}
       {upcoming && <ChanceButton key={`${a}-${b}`} a={pair.data[0]} b={pair.data[1]} />}

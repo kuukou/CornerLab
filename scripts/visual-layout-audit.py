@@ -144,6 +144,39 @@ def main() -> int:
                                 filename = f"{label}-{width}-{theme}.png"
                                 page.screenshot(path=str(OUT / filename), full_page=False, animations="disabled")
                                 screenshots.append(filename)
+
+                            # New immersive surfaces are captured beyond the first screen.
+                            # Verify both themes and narrow/wide breakpoints with real Chromium.
+                            if label == "event-detail":
+                                night = page.get_by_role("region", name="Event Center 2.0 — modo noite de luta")
+                                if night.count() != 1:
+                                    problems.append(f"{key}: missing night-of-fight center")
+                                elif width in (320, 768, 1440):
+                                    night.scroll_into_view_if_needed()
+                                    page.wait_for_timeout(100)
+                                    filename = f"event-night-{width}-{theme}.png"
+                                    page.screenshot(path=str(OUT / filename), full_page=False, animations="disabled")
+                                    screenshots.append(filename)
+                            if label == "compare-selected":
+                                studio = page.get_by_role("region", name="Fight IQ 3.0 — mapa técnico interativo")
+                                # Wait for the asynchronous profile/panorama to finish rendering.
+                                studio.wait_for(state="visible", timeout=15000)
+                                if studio.count() != 1:
+                                    problems.append(f"{key}: missing Fight IQ 3.0 studio")
+                                else:
+                                    tabs = studio.locator('[role="tab"]')
+                                    if tabs.count() != 4:
+                                        problems.append(f"{key}: Fight IQ studio should offer four interactive areas")
+                                    else:
+                                        tabs.nth(2).click()
+                                        if tabs.nth(2).get_attribute("aria-selected") != "true":
+                                            problems.append(f"{key}: selecting takedowns did not update Fight IQ")
+                                        if width in (320, 768, 1440):
+                                            studio.scroll_into_view_if_needed()
+                                            page.wait_for_timeout(100)
+                                            filename = f"fight-iq-studio-{width}-{theme}.png"
+                                            page.screenshot(path=str(OUT / filename), full_page=False, animations="disabled")
+                                            screenshots.append(filename)
                         except Exception as exc:
                             problems.append(f"{key}: browser navigation/layout failure: {exc}")
                     if runtime_errors:

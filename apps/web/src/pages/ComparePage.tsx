@@ -9,6 +9,7 @@ import { MatchupTape } from "@/components/tape/MatchupTape";
 import { FighterPicker } from "@/components/fighter/FighterPicker";
 import { FighterPhoto } from "@/components/fighter/FighterPhoto";
 import { FightIntelligence } from "@/components/fight/FightIntelligence";
+import { FightIQStudio } from "@/components/fight/FightIQStudio";
 import { PremiumComparison } from "@/components/fight/PremiumComparison";
 import { FighterEvolutionCompare } from "@/components/fighter/FighterEvolutionCompare";
 import { ChanceButton } from "@/components/fight/ChanceButton";
@@ -74,7 +75,7 @@ export function ComparePage() {
       </div>
       <h1 className="corner-title mt-3 text-[clamp(2.2rem,5vw,4rem)] font-black leading-[1.05]">Comparar lutadores</h1>
       <p className="mt-3 max-w-2xl text-sm leading-relaxed text-muted">
-        Escolha os atletas para comparar histórico, médias e evolução com dados publicados.
+        Explore o mapa técnico interativo, indicadores de carreira e evolução com dados verificados. Sem inferir lesões, alvos corporais ou chances reais de vitória.
       </p>
       {selectedPair ? (
         <details className="group mt-5 rounded-xl border border-line-soft bg-surface/50 px-4 transition-colors hover:border-accent/35 open:border-accent/40">
@@ -117,6 +118,7 @@ function Comparison({ aId, bId, active, onChange }: { aId: string; bId: string; 
               </div>
               <p className="max-w-sm text-xs text-muted">Leitura descritiva, sem previsão de resultado ou garantia de vitória.</p>
             </div>
+            <FightIQStudio a={a} b={b} />
             <ChanceButton a={a} b={b} />
             <FightIntelligence a={a} b={b} variant="compact" />
           </div>
