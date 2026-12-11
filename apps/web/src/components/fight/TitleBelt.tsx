@@ -1,4 +1,5 @@
 import { weightClass } from "@/lib/format";
+import { ufcBeltImage, bmfBeltImage } from "@/data/beltImages";
 import { api } from "@/data/api";
 import { useData } from "@/data/useData";
 import type { EventSummary } from "@/data/schema";
@@ -54,15 +55,15 @@ export function divisionWithKg(raw: string | null | undefined): string {
 const BELTS = {
   bmf: {
     title: "Cinturão BMF",
-    image: "https://upload.wikimedia.org/wikipedia/commons/6/60/20200224002704%21UFC_244_BMFBelt.png",
-    credit: "MMAnytt.se · CC BY 3.0",
-    source: "https://commons.wikimedia.org/wiki/File:20200224002704!UFC_244_BMFBelt.png",
+    image: bmfBeltImage,
+    credit: "Imagem fornecida pelo projeto",
+    
   },
   ufc: {
     title: "Cinturão UFC",
-    image: "https://upload.wikimedia.org/wikipedia/commons/thumb/9/9f/UFC_Championship_Belt.jpg/330px-UFC_Championship_Belt.jpg",
-    credit: "Andrius Petrucenia · CC BY-SA 2.0",
-    source: "https://commons.wikimedia.org/wiki/File:UFC_Championship_Belt.jpg",
+    image: ufcBeltImage,
+    credit: "Imagem fornecida pelo projeto",
+    
   },
 } as const;
 
@@ -81,20 +82,13 @@ export function TitleBelt({ eventName, first, second, titleFight, division, note
   return (
     <div className="flex min-w-0 items-center gap-3">
       {belt && (
-        <a href={belt.source} target="_blank" rel="noopener noreferrer" aria-label={`Crédito da foto: ${belt.credit}`}
-          className="shrink-0 rounded-md focus-visible:outline-offset-2" title={belt.credit}>
-          <img src={belt.image} alt={belt.title} width={84} height={52} loading="lazy"
-            className="h-12 w-[4.75rem] rounded-md border border-line-soft bg-raised object-contain sm:h-14 sm:w-[5.5rem]"
-            onError={(e) => { e.currentTarget.style.display = "none"; }} />
-        </a>
+        <img src={belt.image} alt={belt.title} width={84} height={52} decoding="async"
+          className="h-12 w-[4.75rem] shrink-0 rounded-md border border-line-soft bg-raised object-cover sm:h-14 sm:w-[5.5rem]"
+        />
       )}
       <span className="min-w-0 text-sm leading-snug">
         {belt && <span className="block font-extrabold text-text">{belt.title}{interim ? " interino" : ""}</span>}
         <span className={belt ? "block text-xs text-muted" : "font-semibold text-text"}>{divisionWithKg(division)}</span>
-        {belt && <a href={belt.source} target="_blank" rel="noopener noreferrer"
-          className="mt-0.5 block text-[10px] text-faint underline-offset-2 hover:underline" title={belt.credit}>
-          Foto: {belt.credit}
-        </a>}
       </span>
     </div>
   );
