@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from "react";
-import { Link, useLocation, useNavigate, useSearchParams } from "react-router";
+import { Link, useLocation, useNavigate } from "react-router";
 import { Icon } from "@/components/ui/Icon";
 
 interface Shortcut { to: string; label: string }
@@ -89,7 +89,7 @@ export function NavigationBridge() {
         <Link to="/" className="press inline-flex min-h-10 shrink-0 items-center rounded-lg px-2.5 text-xs font-semibold text-muted hover:bg-hover hover:text-text">
           Início
         </Link>
-        <span className="h-4 w-px shrink-0 bg-line-soft" aria-hidden="true" />
+        <span className="h-4 w-px shrink-0 bg-line" aria-hidden="true" />
         <div className="flex min-w-0 flex-1 items-center gap-1 overflow-x-auto [scrollbar-width:none]" aria-label="Páginas relacionadas">
           {related.map((link) => (
             <Link key={link.to} to={link.to}
