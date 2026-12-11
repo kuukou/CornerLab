@@ -164,6 +164,11 @@ def main() -> int:
                                 if studio.count() != 1:
                                     problems.append(f"{key}: missing Fight IQ 3.0 studio")
                                 else:
+                                    human = studio.locator('[data-testid="human-silhouette"]')
+                                    if human.count() != 1:
+                                        problems.append(f"{key}: missing minimalist human silhouette")
+                                    elif studio.locator('svg[role="img"] path').count() != 2:
+                                        problems.append(f"{key}: obsolete anatomy line art has returned")
                                     tabs = studio.locator('[role="tab"]')
                                     if tabs.count() != 4:
                                         problems.append(f"{key}: Fight IQ studio should offer four interactive areas")
