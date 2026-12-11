@@ -12,16 +12,16 @@ const fixture = {
   provenance: { collected_at: "2026-12-10T00:00:00Z" },
   bouts: [
     {
-      id: "2222222222222222", order: 0, weight_class: "Lightweight", title_fight: true,
+      id: "2222222222222222", order: 0, weight_class: "Lightweight", title_fight: false,
       a_id: "aaaaaaaaaaaaaaaa", a_name: "Atleta Principal A",
       b_id: "bbbbbbbbbbbbbbbb", b_name: "Atleta Principal B",
-      segment: "Main Card", result: null, note: null, sources: [],
+      segment: "Main Card", result: null, note: "For the UFC Lightweight Championship.", sources: [],
     },
     {
       id: "3333333333333333", order: 1, weight_class: "Welterweight", title_fight: false,
       a_id: null, a_name: "Atleta Preliminar A",
       b_id: null, b_name: "Atleta Preliminar B",
-      segment: "Preliminaries", result: null, note: null, sources: [],
+      segment: "Preliminaries", result: null, note: "For the interim UFC Welterweight Championship.", sources: [],
     },
   ],
 };
@@ -43,6 +43,9 @@ describe("Event Center experience", () => {
         <Routes><Route path="/eventos/:id" element={<EventPage />} /></Routes>
       </MemoryRouter>,
     );
+    expect(screen.getByText("Cinturão UFC")).toBeInTheDocument();
+    expect(screen.getByText("Cinturão UFC interino")).toBeInTheDocument();
+    expect(screen.getByRole("region", { name: "Co-main event" })).toHaveTextContent("Atleta Preliminar A");
     const full = screen.getByRole("link", { name: /Abrir análise completa/i });
     expect(full).toHaveAttribute("href", "/comparar?a=aaaaaaaaaaaaaaaa&b=bbbbbbbbbbbbbbbb");
     const tabs = screen.getAllByRole("tab");
