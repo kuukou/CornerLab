@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useId, useState } from "react";
 import type { FighterProfile } from "@/data/schema";
 import { FighterAnatomy } from "./FighterAnatomy";
 import { TECHNICAL_DOMAINS, technicalReading, type TechnicalDomain } from "@/lib/fightIQStudioModel";
@@ -11,6 +11,7 @@ export function FightIQStudio({ a, b, compact = false }: {
   compact?: boolean;
 }) {
   const [focus, setFocus] = useState<TechnicalDomain>("striking");
+  const prefix = useId();
   const reading = technicalReading(a, b, focus);
   const currentIndex = TECHNICAL_DOMAINS.findIndex((d) => d.id === focus);
   const sampleLimited = !reading.comparableSample;
@@ -32,8 +33,8 @@ export function FightIQStudio({ a, b, compact = false }: {
 
       <div role="tablist" aria-label="Áreas técnicas do confronto" className="grid grid-cols-2 gap-2 p-3 sm:grid-cols-4 sm:px-6 sm:pt-5">
         {TECHNICAL_DOMAINS.map((domain, i) => (
-          <button type="button" key={domain.id} role="tab" id={"technical-tab-" + domain.id}
-            aria-controls="technical-domain-panel" aria-selected={focus === domain.id}
+          <button type="button" key={domain.id} role="tab" id={prefix + "-technical-tab-" + domain.id}
+            aria-controls={prefix + "-technical-domain-panel"} aria-selected={focus === domain.id}
             tabIndex={focus === domain.id ? 0 : -1}
             onClick={() => setFocus(domain.id)}
             onKeyDown={(event) => {
@@ -56,7 +57,7 @@ export function FightIQStudio({ a, b, compact = false }: {
         ))}
       </div>
 
-      <div id="technical-domain-panel" role="tabpanel" aria-labelledby={"technical-tab-" + focus}
+      <div id={prefix + "-technical-domain-panel"} role="tabpanel" aria-labelledby={prefix + "-technical-tab-" + focus}
         className="grid gap-0 lg:grid-cols-[minmax(0,16rem)_minmax(0,1fr)]">
         <div className="flex min-w-0 flex-col items-center justify-center border-b border-line-soft bg-bg/45 px-4 pb-4 pt-0 lg:border-b-0 lg:border-r lg:pb-5">
           <FighterAnatomy focus={focus} />
