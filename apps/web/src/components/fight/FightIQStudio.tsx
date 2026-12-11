@@ -19,7 +19,7 @@ export function FightIQStudio({ a, b, compact = false }: {
       className={"overflow-hidden rounded-2xl border border-line bg-surface/80 shadow-[0_16px_56px_-49px_rgba(0,0,0,.7)] " + (compact ? "mt-5" : "mt-6")}>
       <div className="flex flex-wrap items-start justify-between gap-3 border-b border-line-soft px-4 py-5 sm:px-6">
         <div className="min-w-0">
-          <p className="text-xs font-extrabold uppercase tracking-[.16em] text-accent">Fight IQ 3.0 / Anatomy</p>
+          <p className="text-xs font-extrabold uppercase tracking-[.16em] text-accent">Fight IQ 3.0 / Visão técnica</p>
           <h3 className="corner-title mt-1 text-xl font-extrabold tracking-tight sm:text-2xl">Mapa técnico do confronto</h3>
           <p className="mt-1 max-w-2xl text-sm text-muted">
             Escolha uma área para explorar dados reais de trocação, defesa e grappling.
@@ -57,11 +57,11 @@ export function FightIQStudio({ a, b, compact = false }: {
       </div>
 
       <div id={prefix + "-technical-domain-panel"} role="tabpanel" aria-labelledby={prefix + "-technical-tab-" + focus}
-        className="grid gap-0 lg:grid-cols-[minmax(0,16rem)_minmax(0,1fr)]">
-        <div className="flex min-w-0 flex-col items-center justify-center border-b border-line-soft bg-bg/45 px-4 pb-4 pt-0 lg:border-b-0 lg:border-r lg:pb-5">
+        className="grid gap-0 lg:grid-cols-[minmax(0,14rem)_minmax(0,1fr)]">
+        <div className="flex min-w-0 flex-col items-center justify-center border-b border-line-soft px-4 py-4 lg:border-b-0 lg:border-r lg:py-5">
           <FighterAnatomy focus={focus} />
-          <span className="mt-0.5 text-center text-[11px] font-medium leading-relaxed text-faint">
-            Ilustração conceitual · não representa golpes recebidos ou lesões.
+          <span className="mt-1 text-center text-[10px] font-medium tracking-wide text-faint">
+            Silhueta ilustrativa
           </span>
         </div>
         <div className="min-w-0 px-4 py-5 sm:px-6 sm:py-6">
