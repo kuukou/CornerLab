@@ -34,6 +34,7 @@ def routes() -> list[tuple[str, str, str]]:
         ("fighters", "/lutadores", "Lutadores"),
         ("fighter-profile", "/lutadores/" + first_fighter["id"], first_fighter["name"]),
         ("compare", "/comparar", "Comparar lutadores"),
+        ("compare-selected", "/comparar?a=" + first_event["main"]["a_id"] + "&b=" + first_event["main"]["b_id"], "Comparar lutadores"),
     ]
 
 
@@ -114,7 +115,28 @@ def main() -> int:
                             if label == "home" and "A luta começa aqui" in page.locator("main").inner_text():
                                 problems.append(f"{key}: removed slogan has returned")
 
-                            if width in (320, 768, 1440) and label in ("home", "events", "event-detail", "fighter-profile", "compare"):
+                            if label == "compare" and page.get_by_text("Selecione dois lutadores", exact=True).count() != 0:
+                                problems.append(f"{key}: duplicated empty comparison panel has returned")
+                            if label == "compare-selected":
+                                if page.get_by_role("tab", name="Panorama").count() != 1:
+                                    problems.append(f"{key}: a selected pair must expose the analysis tablist")
+                                else:
+                                    for tab, slug in (("Raio-X completo", "numbers"), ("Evolução", "trajectory")):
+                                        page.get_by_role("tab", name=tab).click()
+                                        page.wait_for_function(
+                                            "(slug) => new URLSearchParams(location.search).get('visao') === slug",
+                                            arg=slug,
+                                        )
+                                        if width in (320, 1440):
+                                            filename = f"compare-{slug}-{width}-{theme}.png"
+                                            page.screenshot(path=str(OUT / filename), full_page=False, animations="disabled")
+                                            screenshots.append(filename)
+                                    page.get_by_role("tab", name="Panorama").click()
+                                    page.wait_for_function(
+                                        "() => !new URLSearchParams(location.search).has('visao')"
+                                    )
+
+                            if width in (320, 768, 1440) and label in ("home", "events", "event-detail", "fighter-profile", "compare", "compare-selected"):
                                 filename = f"{label}-{width}-{theme}.png"
                                 page.screenshot(path=str(OUT / filename), full_page=False, animations="disabled")
                                 screenshots.append(filename)
