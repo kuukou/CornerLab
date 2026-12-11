@@ -1,4 +1,4 @@
-import { useMemo, useState } from "react";
+import { useMemo } from "react";
 import { Link, useSearchParams } from "react-router";
 import { api } from "@/data/api";
 import type { FightLine, FighterProfile, FighterSummary } from "@/data/schema";
@@ -25,6 +25,8 @@ export function ComparePage() {
   const [params, setParams] = useSearchParams();
   const aId = ID.test(params.get("a") ?? "") ? params.get("a")! : null;
   const bId = ID.test(params.get("b") ?? "") ? params.get("b")! : null;
+  const requested = params.get("visao");
+  const active: ComparisonTab = requested === "numbers" || requested === "trajectory" ? requested : "overview";
 
   if (index.status === "loading") return <PageSkeleton />;
   if (index.status === "error") return <NoData />;
@@ -36,10 +38,18 @@ export function ComparePage() {
     setParams(next, { replace: true });
   };
   const swap = () => {
-    const next = new URLSearchParams();
+    const next = new URLSearchParams(params);
+    next.delete("a");
+    next.delete("b");
     if (bId) next.set("a", bId);
     if (aId) next.set("b", aId);
-    setParams(next, { replace: true });
+    setParams(next, { replace: true, preventScrollReset: true });
+  };
+  const selectView = (view: ComparisonTab) => {
+    const next = new URLSearchParams(params);
+    if (view === "overview") next.delete("visao");
+    else next.set("visao", view);
+    setParams(next, { replace: true, preventScrollReset: true });
   };
 
   const selectedPair = !!aId && !!bId && aId !== bId;
@@ -76,27 +86,19 @@ export function ComparePage() {
         </details>
       ) : (
         <div className="corner-surface mt-7 rounded-2xl border border-line px-4 sm:px-6">
-          <p className="pt-5 text-sm font-semibold">Escolha dois atletas para começar</p>
+          <p className="pt-5 text-sm font-semibold">{aId && bId && aId === bId ? "Escolha atletas diferentes" : aId || bId ? "Selecione o outro atleta" : "Escolha dois atletas para comparar"}</p>
+          <p className="mt-1 text-xs text-muted">A análise aparece quando os dois lutadores estiverem selecionados.</p>
           {picker}
         </div>
       )}
-      {selectedPair ? (
-        <Comparison key={aId + "-" + bId} aId={aId!} bId={bId!} />
-      ) : (
-        <div className="mt-8">
-          <EmptyState icon="swap" title={aId && aId === bId ? "Escolha dois lutadores diferentes" : "Selecione dois lutadores"}>
-            Também é possível acessar a análise completa diretamente do card de qualquer evento.
-          </EmptyState>
-        </div>
-      )}
+      {selectedPair && <Comparison key={aId + "-" + bId} aId={aId!} bId={bId!} active={active} onChange={selectView} />}
     </div>
   );
 }
 
 type ComparisonTab = "overview" | "numbers" | "trajectory";
 
-function Comparison({ aId, bId }: { aId: string; bId: string }) {
-  const [active, setActive] = useState<ComparisonTab>("overview");
+function Comparison({ aId, bId, active, onChange }: { aId: string; bId: string; active: ComparisonTab; onChange: (view: ComparisonTab) => void }) {
   const pair = useData(() => Promise.all([api.fighter(aId), api.fighter(bId)]), aId + "-" + bId);
   if (pair.status === "loading") return <div className="mt-8 h-96 skeleton rounded-2xl" />;
   if (pair.status === "error")
@@ -104,7 +106,7 @@ function Comparison({ aId, bId }: { aId: string; bId: string }) {
   const [a, b] = pair.data;
   return (
     <>
-      <Summary a={a} b={b} active={active} onChange={setActive} />
+      <Summary a={a} b={b} active={active} onChange={onChange} />
       <div key={active} id="fight-iq-panel" role="tabpanel" aria-labelledby={"fight-iq-tab-" + active} className="animate-expand pt-2">
         {active === "overview" && (
           <div className="mx-auto max-w-5xl">
@@ -203,11 +205,11 @@ function Summary({ a, b, active, onChange }: {
                   event.currentTarget.parentElement?.querySelectorAll<HTMLButtonElement>('[role="tab"]')[nextIndex]?.focus();
                 }}
                 className={"press corner-interactive-surface flex min-h-12 min-w-0 items-center justify-center gap-1 rounded-xl border px-2 py-2.5 text-center transition-colors sm:min-h-14 sm:justify-between sm:gap-3 sm:px-4 sm:py-3 sm:text-left " +
-                  (active === tab.key ? "corner-filter-active border-accent bg-accent text-on-accent" : "border-line bg-bg/60 text-text hover:border-accent/50 hover:bg-raised")}>
+                  (active === tab.key ? "border-accent/60 bg-raised text-text shadow-[inset_0_2px_0_var(--c-accent)]" : "border-line bg-bg/60 text-text hover:border-accent/50 hover:bg-raised")}>
                 <span className="min-w-0">
                   <span className="hidden text-sm font-extrabold sm:block">{tab.label}</span>
                   <span className="block text-xs font-extrabold sm:hidden">{tab.key === "numbers" ? "Raio-X" : tab.label}</span>
-                  <span className={"mt-0.5 hidden text-xs sm:block " + (active === tab.key ? "text-on-accent/80" : "text-muted")}>{tab.note}</span>
+                  <span className={"mt-0.5 hidden text-xs sm:block " + (active === tab.key ? "text-muted" : "text-faint")}>{tab.note}</span>
                 </span>
                 <span className="hidden text-xs font-black opacity-60 num sm:inline">0{index + 1}</span>
               </button>
