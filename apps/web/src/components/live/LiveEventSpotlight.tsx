@@ -35,10 +35,12 @@ function verifiedMetric(a: number | null, b: number | null, label: string) {
 export function LiveEventSpotlight() {
   const index = useData(api.events, "events");
   const [now, setNow] = useState(() => Date.now());
-  const [expanded, setExpanded] = useState(false);
+  const [openedOnRoute, setOpenedOnRoute] = useState<string | null>(null);
   const id = useId();
   const rootRef = useRef<HTMLDivElement>(null);
   const location = useLocation();
+  const currentRoute = location.pathname + location.hash;
+  const expanded = openedOnRoute === currentRoute;
 
   useEffect(() => {
     const update = () => setNow(Date.now());
@@ -52,15 +54,13 @@ export function LiveEventSpotlight() {
     };
   }, []);
 
-  useEffect(() => { setExpanded(false); }, [location.pathname, location.hash]);
-
   useEffect(() => {
     if (!expanded) return;
     const closeOnOutside = (event: PointerEvent) => {
-      if (!rootRef.current?.contains(event.target as Node)) setExpanded(false);
+      if (!rootRef.current?.contains(event.target as Node)) setOpenedOnRoute(null);
     };
     const closeOnEscape = (event: KeyboardEvent) => {
-      if (event.key === "Escape") setExpanded(false);
+      if (event.key === "Escape") setOpenedOnRoute(null);
     };
     document.addEventListener("pointerdown", closeOnOutside);
     document.addEventListener("keydown", closeOnEscape);
@@ -129,7 +129,7 @@ export function LiveEventSpotlight() {
         </Link>
         <button type="button" aria-expanded={expanded} aria-controls={id}
           aria-label={expanded ? "Fechar detalhes do acompanhamento" : "Detalhes do acompanhamento"}
-          onClick={() => setExpanded((value) => !value)}
+          onClick={() => setOpenedOnRoute(expanded ? null : currentRoute)}
           className="press inline-flex min-h-10 shrink-0 items-center gap-1 rounded-xl border border-line-soft px-3 text-xs font-semibold text-text hover:bg-hover">
           <span className="hidden sm:inline">Detalhes</span>
           <Icon name={expanded ? "close" : "chevronDown"} size={16}/>
@@ -171,7 +171,7 @@ export function LiveEventSpotlight() {
                 : "Sem telemetria ao vivo homologada neste momento. A programação não indica que uma luta começou. Atualização automática ao conectar uma fonte autorizada."}
             </p>
           </div>
-          <Link to={destination} onClick={() => setExpanded(false)}
+          <Link to={destination} onClick={() => setOpenedOnRoute(null)}
             className="corner-action inline-flex min-h-11 shrink-0 items-center justify-center gap-2 rounded-xl bg-accent px-4 text-xs font-bold text-on-accent hover:bg-accent-strong">
             Abrir noite de luta <Icon name="chevronRight" size={15}/>
           </Link>
