@@ -64,7 +64,7 @@ export function normalizeEspnScoreboard(input, receivedAt = new Date()) {
       id: String(event.id),
       name: clean(event.name, 130) || "UFC",
       short_name: clean(event.shortName, 50),
-      date: event.date,
+      date: new Date(event.date).toISOString(),
       bouts,
     });
   }
