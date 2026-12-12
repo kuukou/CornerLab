@@ -58,8 +58,9 @@ function validBout(b) {
   return keysEqual(b, ["bout_id", "a", "b", "status", "round", "clock", "result"]) &&
     ID.test(b.bout_id) && validCorner(b.a) && validCorner(b.b) &&
     b.a.fighter_id !== b.b.fighter_id &&
-    ["scheduled", "round", "break", "final"].includes(b.status) &&
+    ["scheduled", "in_progress", "round", "break", "final"].includes(b.status) &&
     (b.round === null || (Number.isInteger(b.round) && b.round >= 1 && b.round <= 5)) &&
+    (b.status !== "in_progress" || (b.round === null && b.clock === null)) &&
     (b.status !== "round" || b.round !== null) &&
     (b.clock === null || (typeof b.clock === "string" && /^[0-5]?:[0-5][0-9]$/.test(b.clock))) &&
     (b.status === "round" || b.clock === null) &&
@@ -79,7 +80,8 @@ export function validEvent(data, id, cfg) {
     Date.parse(data.observed_at) <= Date.parse(data.received_at) &&
     Array.isArray(data.bouts) && data.bouts.length <= 40 &&
     data.bouts.every(validBout) &&
-    new Set(data.bouts.map((b) => b.bout_id)).size === data.bouts.length;
+    new Set(data.bouts.map((b) => b.bout_id)).size === data.bouts.length &&
+    data.bouts.filter((b) => ["in_progress", "round", "break"].includes(b.status)).length <= 1;
 }
 
 export async function fetchLicensed(cfg, path) {

@@ -1,6 +1,7 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import { licensedConfig, validAvailability, validEvent, liveId } from "../../../live-source.js";
+import { adaptApiSportsMmaStatus } from "../../../api-sports-bridge.js";
 import { onRequestGet as checkStatus } from "./status.js";
 import { onRequestGet as checkEvent } from "./events/[id].js";
 
@@ -62,4 +63,73 @@ test("the server accepts only fresh, explicit and provider-matched official obse
   assert.equal(validEvent({ ...observation, observed_at: "2000-01-01T00:00:00Z" }, id, cfg), false);
   assert.equal(validAvailability({schema_version:1, mode:"active", provider:"licensed", updated_at:now}, cfg), true);
   assert.equal(validAvailability({schema_version:1, mode:"active", provider:"other", updated_at:now}, cfg), false);
+});
+
+const mappedFights = () => ({ errors: [], response: [
+  { id: 101, status: { short: "LIVE" }, fighters: { first: { id: 501 }, second: { id: 502 } } },
+] });
+const mapping = () => [{
+  providerFightId: 101, providerFirstId: 501, providerSecondId: 502,
+  boutId: id, firstId: fidA, secondId: fidB,
+}];
+const verifiedConfig = () => ({
+  permissionConfirmed: true, authenticatedOrigin: true, providerTimestampVerified: true,
+  eventId: id, mappings: mapping(), sequence: 7,
+  observedAt: ts(), receivedAt: ts(),
+});
+
+test("API-Sports adapter requires explicit publication rights, authenticated origin and provider timestamp", () => {
+  for (const gated of ["permissionConfirmed", "authenticatedOrigin", "providerTimestampVerified"]) {
+    assert.throws(() => adaptApiSportsMmaStatus(mappedFights(), { ...verifiedConfig(), [gated]: false }));
+  }
+  assert.throws(() => adaptApiSportsMmaStatus(mappedFights(), {
+    ...verifiedConfig(), observedAt: "2022-01-01T00:00:00Z",
+  }));
+  assert.throws(() => adaptApiSportsMmaStatus(mappedFights(), {
+    ...verifiedConfig(), mappings: [],
+  }));
+});
+
+test("API-Sports only represents verified LIVE status; never invents a round, clock, statistics or winner", () => {
+  const report = adaptApiSportsMmaStatus(mappedFights(), verifiedConfig());
+  assert.equal(report.official, true);
+  assert.equal(report.bouts[0].status, "in_progress");
+  assert.equal(report.bouts[0].round, null);
+  assert.equal(report.bouts[0].clock, null);
+  assert.equal(report.bouts[0].result, null);
+  assert.equal(report.bouts[0].a.significant_strikes, null);
+  assert.equal(report.bouts[0].b.takedowns, null);
+  assert.equal(validEvent(report, id, { provider: "api_sports_mma" }), true);
+});
+
+test("API-Sports rejects swapped/missing fighters, duplicate fights and concurrent live claims", () => {
+  const raw = mappedFights();
+  for (const bad of [
+    { ...raw, response: [{ ...raw.response[0], fighters: { first: { id: 502 }, second: { id: 501 } } }] },
+    { ...raw, response: [{ ...raw.response[0], fighters: undefined }] },
+    { ...raw, response: [raw.response[0], raw.response[0]] },
+    { ...raw, errors: { plan: "not allowed" } },
+  ]) assert.throws(() => adaptApiSportsMmaStatus(bad, verifiedConfig()));
+  const mapped = mapping();
+  mapped.push({ providerFightId: 102, providerFirstId: 503, providerSecondId: 504,
+    boutId: "d".repeat(16), firstId: "e".repeat(16), secondId: "f".repeat(16) });
+  assert.throws(() => adaptApiSportsMmaStatus({
+    errors: [], response: [
+      ...raw.response,
+      { id: 102, status: { short: "LIVE" }, fighters: { first: { id: 503 }, second: { id: 504 } } },
+    ],
+  }, { ...verifiedConfig(), mappings: mapped }));
+});
+
+test("API-Sports status-only adapter fails closed for undocumented phases and never treats FT as a published winner", () => {
+  const raw = mappedFights();
+  assert.throws(() => adaptApiSportsMmaStatus({
+    ...raw, response: [{ ...raw.response[0], status: { short: "IN" } }],
+  }, verifiedConfig()));
+  const report = adaptApiSportsMmaStatus({
+    ...raw, response: [{ ...raw.response[0], status: { short: "FT" }, fighters: raw.response[0].fighters }],
+  }, verifiedConfig());
+  assert.equal(report.bouts[0].status, "final");
+  assert.equal(report.bouts[0].result, null);
+  assert.equal(report.bouts[0].round, null);
 });

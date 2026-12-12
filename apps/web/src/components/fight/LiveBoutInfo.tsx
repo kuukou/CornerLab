@@ -5,7 +5,8 @@ const formatValue = (value: number | null) => value === null ? "—" : String(va
 /** Display trusted observations only; never overwrites signed bout results. */
 export function LiveBoutInfo({ bout }: { bout: LiveBout }) {
   if (bout.status === "scheduled") return null;
-  const state = bout.status === "round"
+  const state = bout.status === "in_progress" ? "Combate em andamento · round não informado"
+    : bout.status === "round"
     ? "Round " + bout.round + (bout.clock ? " · " + bout.clock : "")
     : bout.status === "break" ? "Intervalo entre rounds"
       : "Aguardando resultado consolidado";

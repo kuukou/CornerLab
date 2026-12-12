@@ -35,13 +35,16 @@ export const LiveBoutSchema = z.object({
   bout_id: id,
   a: CornerSchema,
   b: CornerSchema,
-  status: z.enum(["scheduled", "round", "break", "final"]),
+  status: z.enum(["scheduled", "in_progress", "round", "break", "final"]),
   round: z.number().int().min(1).max(5).nullable(),
   clock: z.string().regex(/^[0-5]?:[0-5][0-9]$/).nullable(),
   result: z.enum(["unofficial", "confirmed"]).nullable(),
 }).strict().superRefine((v, ctx) => {
   if (v.a.fighter_id === v.b.fighter_id) {
     ctx.addIssue({ code: "custom", message: "Corners duplicados" });
+  }
+  if (v.status === "in_progress" && (v.round !== null || v.clock !== null)) {
+    ctx.addIssue({ code: "custom", message: "Em andamento sem round confirmado não admite round ou relógio" });
   }
   if (v.status === "round" && v.round === null) {
     ctx.addIssue({ code: "custom", message: "Round ativo requer número do round" });

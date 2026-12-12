@@ -29,6 +29,13 @@
 - **Bloqueio real para publicar dados do fornecedor:** verificar direitos de exibição pública/redistribuição e plano, compatibilidade do formato, mapeamento exato de evento/luta/ambos atletas, cobertura efetiva e latência em evento real. Os termos da API-Sports foram documentados como **não concedendo automaticamente direitos de publicação de conteúdo UFC**. Não ligar o feed em produção por conta de uma consulta diagnóstica bem-sucedida.
 - O workflow [Live source automatic readiness](../.github/workflows/live-auto-readiness.yml) consulta o calendário e auditoria de fontes sem chamar API-Sports; sua conclusão verde **não comprova** obtenção de dados esportivos live.
 
+## Em andamento — ponte de status API-Sports (12/12/2026)
+
+- Foi identificado o bloqueio concreto entre o **segredo GitHub Actions** do laboratório privado e o **backend Cloudflare Pages**; nenhuma transferência automática existe. Isso **não significa que seja necessário recadastrar a chave**. O teste privado de 11/12 permanece válido e não foi repetido.
+- [Guia da ponte para produção](api-sports-production-bridge.md) e o módulo `apps/web/api-sports-bridge.js` introduzem adaptação **offline** conservadora de `LIVE` → `in_progress`, sem fabricar round/relógio, com identidades explícitas e exigência de direitos/atualização do provedor. O contrato e os componentes do Live 3.0 passam a compreender `in_progress` sem alterar resultados históricos.
+- **Sem ativação pública nesta etapa**: direitos de publicação dos dados UFC, cobertura real, IDs específicos, proveniência de timestamps e coletor centralizado com quota global ainda não comprovados. Nunca apresentar testes offline como conexão da API em produção.
+- Antes de iniciar trabalho futuro, conferir se a PR correspondente foi integrada e se os checks passaram, pois o registro é atualizado no branch da própria PR.
+
 ## Como continuar sem refazer trabalho
 
 1. Ler `AGENTS.md` e este arquivo. Identificar qual parte do roadmap o usuário está retomando.

@@ -36,6 +36,7 @@ export function eventNightStatus(event: FightEvent, live: LiveState): string {
 function selectedStatus(bout: Bout, observation: ReturnType<LiveState["bouts"]["get"]>) {
   if (bout.result) return "Resultado oficial registrado";
   if (!observation || observation.status === "scheduled") return "Card anunciado";
+  if (observation.status === "in_progress") return "Combate em andamento · round não informado";
   if (observation.status === "round") return "Round " + observation.round + (observation.clock ? " · " + observation.clock : "");
   if (observation.status === "break") return "Intervalo entre rounds";
   return "Fim observado · aguardando consolidação";

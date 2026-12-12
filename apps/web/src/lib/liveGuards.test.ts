@@ -50,6 +50,18 @@ describe("CornerLab Live source guards", () => {
     expect(report.verifiedBouts.get(BOUT)?.a.significant_strikes).toBe(40);
   });
 
+  it("supports verified fight-in-progress with unknown round and no guessed clock", () => {
+    const statusOnly = { ...live, bouts: [{ ...live.bouts[0]!,
+      status: "in_progress" as const, round: null, clock: null,
+      a: { ...live.bouts[0]!.a, significant_strikes: null, takedowns: null, knockdowns: null, submission_attempts: null },
+      b: { ...live.bouts[0]!.b, significant_strikes: null, takedowns: null, knockdowns: null, submission_attempts: null },
+    }] };
+    expect(LiveEventSchema.safeParse(statusOnly).success).toBe(true);
+    expect(assessLiveEvent(current, statusOnly, live.provider, NOW).state).toBe("fresh");
+    expect(LiveEventSchema.safeParse({ ...statusOnly, bouts: [{ ...statusOnly.bouts[0], clock: "1:00" }] }).success).toBe(false);
+    expect(LiveEventSchema.safeParse({ ...statusOnly, bouts: [{ ...statusOnly.bouts[0], round: 1 }] }).success).toBe(false);
+  });
+
   it("rejects wrong provider, event, swapped corners and unknown bout IDs", () => {
     expect(assessLiveEvent(current, { ...live, provider: "other" }, live.provider, NOW).state)
       .toBe("mismatch");
