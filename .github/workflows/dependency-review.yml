@@ -10,13 +10,28 @@ permissions:
 jobs:
   review:
     runs-on: ubuntu-latest
-    # Requer "Dependency graph" ativo em Settings → Code security. Enquanto não estiver,
-    # o resultado é informativo e não bloqueia o PR (ver docs/security.md, item 5).
-    continue-on-error: true
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
+          fetch-depth: 0
+      # Only invoke GitHub's dependency graph API when dependency manifests
+      # actually change. The graph is currently disabled (403) in repo settings.
+      # For PRs without dependency changes, npm audit and pip-audit still run in CI.
+      # PRs changing dependencies must pass the strict review: no silent bypass.
+      - name: Identificar alterações de dependências
+        id: changed
+        env:
+          BASE_SHA: ${{ github.event.pull_request.base.sha }}
+          HEAD_SHA: ${{ github.event.pull_request.head.sha }}
+        run: |
+          if git diff --name-only "$BASE_SHA" "$HEAD_SHA" | grep -E '(^|/)(package(-lock)?\\.json|npm-shrinkwrap\\.json|pnpm-lock\\.yaml|yarn\\.lock|requirements[^/]*\\.txt|pyproject\\.toml|poetry\\.lock|Pipfile(\\.lock)?|Cargo\\.(toml|lock)|Gemfile(\\.lock)?|go\\.(mod|sum))$'; then
+            echo "dependency_changes=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "dependency_changes=false" >> "$GITHUB_OUTPUT"
+            echo "::notice::Sem alterações de dependências. npm audit e pip-audit continuam obrigatórios no CI."
+          fi
       - uses: actions/dependency-review-action@bbc44d14a204704ccc493733616cd1e93a0321ec # v5.0.1
+        if: steps.changed.outputs.dependency_changes == 'true'
         with:
           fail-on-severity: high
