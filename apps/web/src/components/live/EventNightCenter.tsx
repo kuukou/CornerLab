@@ -1,5 +1,5 @@
 import { useMemo, useState } from "react";
-import { Link, useSearchParams } from "react-router";
+import { Link, useLocation, useNavigate } from "react-router";
 import type { Bout, FightEvent } from "@/data/schema";
 import { useLiveEvent } from "@/data/useLiveEvent";
 import { eventSchedule, brtTime } from "@/data/eventTiming";
@@ -43,8 +43,9 @@ function selectedStatus(bout: Bout, observation: ReturnType<LiveState["bouts"]["
 
 export function EventNightCenter({ event, live }: { event: FightEvent; live: LiveState }) {
   const [scope, setScope] = useState<Scope>("all");
-  const [params, setParams] = useSearchParams();
-  const requestedBout = params.get("luta");
+  const location = useLocation();
+  const navigate = useNavigate();
+  const requestedBout = new URLSearchParams(location.search).get("luta");
   const bouts = useMemo(() => nightCardOrder(event.bouts), [event.bouts]);
   const hasSegments = bouts.some((bout) => isMainCard(bout) || isPrelim(bout));
   const filtered = bouts.filter((bout) =>
@@ -60,31 +61,24 @@ export function EventNightCenter({ event, live }: { event: FightEvent; live: Liv
   const observation = trusted && selected ? live.bouts.get(selected.id) : undefined;
   const schedule = event.status === "upcoming" ? eventSchedule(event.name, event.date) : null;
   const selectionIsActive = !!selected && !!active && active.id === selected.id;
-  const onSelectBout = (id: string) => {
-    setParams((current) => {
-      const next = new URLSearchParams(current);
-      next.set("luta", id);
-      return next;
+  const navigateSelection = (id: string | null) => {
+    const next = new URLSearchParams(location.search);
+    if (id) next.set("luta", id);
+    else next.delete("luta");
+    navigate({
+      pathname: location.pathname,
+      search: next.toString() ? "?" + next.toString() : "",
+      hash: "#noite-de-luta",
     }, { preventScrollReset: true });
   };
+  const onSelectBout = (id: string) => navigateSelection(id);
   const onFollowCurrent = () => {
     setScope("all");
-    setParams((current) => {
-      const next = new URLSearchParams(current);
-      next.delete("luta");
-      return next;
-    }, { preventScrollReset: true });
+    navigateSelection(null);
   };
   const onChangeScope = (next: Scope) => {
     setScope(next);
-    // A filter is an exploration action: do not keep a hidden deep-link selected.
-    if (requestedBout) {
-      setParams((current) => {
-        const updated = new URLSearchParams(current);
-        updated.delete("luta");
-        return updated;
-      }, { preventScrollReset: true });
-    }
+    if (requestedBout) navigateSelection(null);
   };
 
   if (!bouts.length) return null;
