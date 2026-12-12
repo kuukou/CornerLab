@@ -36,18 +36,29 @@ jobs:
               browser = p.chromium.launch(headless=True)
               page = browser.new_page(viewport={'width': 390, 'height': 844})
               responses = []
+              errors = []
               def record(r):
                   if '/api/live/espn' in r.url or 'site.api.espn.com/apis/site/v2/sports/mma/ufc/scoreboard' in r.url:
                       responses.append((r.url.split('?')[0].split('/')[2], r.status))
               page.on('response', record)
+              page.on('requestfailed', lambda req: errors.append('requestfailed ' + req.url.split('?')[0][:160] + ' ' + str(req.failure)[:120]))
+              page.on('pageerror', lambda e: errors.append('pageerror: ' + str(e)[:180]))
+              page.on('console', lambda msg: errors.append('console: ' + msg.text[:180]) if msg.type == 'error' else None)
               page.goto(base + '/eventos/75279a6b99f028cc#noite-de-luta', wait_until='domcontentloaded', timeout=45000)
+              page.wait_for_timeout(12000)
+              print('PAGE TITLE', page.title())
+              print('VISIBLE BODY (first 5000 chars):', page.locator('body').inner_text()[:5000])
+              print('ESPN TRANSPORT:', responses)
+              print('BROWSER ERRORS:', errors[-22:])
               panel = page.get_by_role('region', name='Placar ESPN')
-              panel.wait_for(state='visible', timeout=35000)
-              content = panel.inner_text()
-              print('ESPN panel visible in real Chromium:', bool(content))
-              print('Transport status observations:', responses)
-              assert 'Acompanhamento ESPN' in content
-              assert any('site.api.espn.com' in host and status == 200 for host, status in responses) or any('cornerlab-9op.pages.dev' in host and status == 200 for host,status in responses), 'no usable ESPN transport was observed'
-              print('Browser ESPN scoreboard: PASS')
+              print('PANEL COUNT:', panel.count())
+              if panel.count():
+                  content = panel.inner_text()
+                  print('PANEL CONTENT:', content[:1500])
+                  assert 'Acompanhamento ESPN' in content
+                  assert any(host == 'site.api.espn.com' and status == 200 for host, status in responses) or any(host == 'cornerlab-9op.pages.dev' and status == 200 for host, status in responses), 'no usable ESPN transport was observed'
+                  print('Browser ESPN scoreboard: PASS')
+              else:
+                  raise AssertionError('ESPN panel missing in live browser')
               browser.close()
           PY
