@@ -98,7 +98,7 @@ describe("Event Center 3.0", () => {
     expect(screen.getByRole("button", { name: "Ver confronto: Atleta Principal A contra Atleta Principal B" }))
       .toHaveAttribute("aria-pressed", "false");
     const navigator = screen.getByRole("button", { name: "Ver confronto: Atleta Preliminar A contra Atleta Preliminar B" }).parentElement;
-    expect(navigator?.parentElement?.className).toContain("overflow-x-auto");
+    expect(navigator?.className).toContain("overflow-x-auto");
     expect(screen.queryByText("Seguir luta atual")).not.toBeInTheDocument();
   });
 
