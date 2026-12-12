@@ -13,6 +13,22 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 5
     steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Validate actual ESPN data using production sanitizer
+        run: |
+          node --input-type=module <<'JS'
+          import { fetchEspnScoreboard } from './apps/web/espn-scoreboard.js';
+          try {
+            const result = await fetchEspnScoreboard();
+            console.log('Node sanitizer: PASS; events:', result.events.length,
+              '; bouts:', result.events[0]?.bouts.length);
+          } catch (error) {
+            console.error('Node sanitizer: FAIL', error instanceof Error ? error.message : 'unknown');
+            process.exitCode = 1;
+          }
+          JS
       - name: Test deployed ESPN edge and upstream status without leaking payload
         shell: bash
         run: |
