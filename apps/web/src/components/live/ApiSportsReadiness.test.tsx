@@ -25,7 +25,7 @@ describe("API-Sports Cloudflare credential indicator", () => {
     expect(screen.getByText(/nenhum resultado ou estatística desta API está sendo apresentado como ao vivo/i)).toBeInTheDocument();
     expect(screen.queryByText("AO VIVO")).not.toBeInTheDocument();
     expect(mock).toHaveBeenCalledTimes(1);
-    expect(mock.mock.calls[0][0]).toBe("/api/live/provider-readiness");
+    expect(mock.mock.calls[0]?.[0]).toBe("/api/live/provider-readiness");
     expect(screen.getByRole("link", { name: "Explorar resultados verificados" }).getAttribute("href"))
       .toBe("/eventos?aba=resultados");
   });
