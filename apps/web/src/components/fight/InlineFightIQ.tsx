@@ -1,4 +1,5 @@
-import { useId, useState } from "react";
+import { useEffect, useId, useRef, useState } from "react";
+import { createPortal } from "react-dom";
 import { Link } from "react-router";
 import type { FighterProfile } from "@/data/schema";
 import { api } from "@/data/api";
@@ -22,26 +23,106 @@ type InlineFightIQProps = {
 export function InlineFightIQ({ aId, bId, aName, bName, variant = "row" }: InlineFightIQProps) {
   const [open, setOpen] = useState(false);
   const panelId = useId();
+  const titleId = useId();
+  const triggerRef = useRef<HTMLButtonElement>(null);
+  const dialogRef = useRef<HTMLDivElement>(null);
+
+  // Keep the comparison outside the card's grid cell, on every breakpoint.
+  // Restore focus/scroll on close and prevent keyboard navigation behind the dialog.
+  useEffect(() => {
+    if (!open) return;
+    const oldOverflow = document.body.style.overflow;
+    document.body.style.overflow = "hidden";
+    dialogRef.current?.querySelector<HTMLButtonElement>("[data-close-fight-iq]")?.focus();
+
+    const onKeyDown = (event: KeyboardEvent) => {
+      if (event.key === "Escape") {
+        event.preventDefault();
+        setOpen(false);
+        return;
+      }
+      if (event.key !== "Tab" || !dialogRef.current) return;
+      const items = Array.from(dialogRef.current.querySelectorAll<HTMLElement>(
+        'button:not([disabled]), a[href], summary, [tabindex]:not([tabindex="-1"])',
+      )).filter((node) => node.getClientRects().length > 0);
+      if (!items.length) {
+        event.preventDefault();
+        dialogRef.current.focus();
+        return;
+      }
+      const first = items[0]!;
+      const last = items[items.length - 1]!;
+      if (event.shiftKey && (document.activeElement === first || document.activeElement === dialogRef.current)) {
+        event.preventDefault();
+        last.focus();
+      } else if (!event.shiftKey && document.activeElement === last) {
+        event.preventDefault();
+        first.focus();
+      }
+    };
+    document.addEventListener("keydown", onKeyDown);
+    return () => {
+      document.removeEventListener("keydown", onKeyDown);
+      document.body.style.overflow = oldOverflow;
+      triggerRef.current?.focus();
+    };
+  }, [open]);
 
   return (
     <div className="min-w-0" data-fight-iq-inline={variant}>
       <button
+        ref={triggerRef}
         type="button"
+        aria-haspopup="dialog"
         aria-expanded={open}
         aria-controls={panelId}
-        aria-label={`${open ? "Ocultar" : "Ver"} simulação Fight IQ: ${aName} contra ${bName}`}
-        onClick={() => setOpen((value) => !value)}
+        aria-label={`Ver simulação Fight IQ: ${aName} contra ${bName}`}
+        onClick={() => setOpen(true)}
         className={"press inline-flex min-h-10 max-w-full items-center justify-center gap-1.5 rounded-lg border border-accent/30 bg-accent/10 px-3 text-xs font-bold text-text transition-colors hover:border-accent/60 hover:bg-accent/20 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent " +
           (variant === "row" ? "sm:shrink-0" : "")}
       >
         <Icon name="chart" size={15} className="shrink-0 text-accent" />
-        <span>{open ? "Ocultar simulação" : "Ver simulação"}</span>
-        <Icon name="chevronDown" size={15} className={"shrink-0 transition-transform " + (open ? "rotate-180" : "")} />
+        <span>Ver simulação</span>
+        <Icon name="chevronRight" size={15} className="shrink-0" />
       </button>
-      {open && (
-        <div id={panelId} className="mt-3 min-w-0 rounded-xl border border-line-soft bg-bg/60 p-3 sm:p-4">
-          <LoadedSimulation aId={aId} bId={bId} aName={aName} bName={bName} />
-        </div>
+      {open && typeof document !== "undefined" && createPortal(
+        <div
+          className="fixed inset-0 z-[100] flex items-end justify-center bg-black/75 sm:items-center sm:p-4"
+          data-fight-iq-backdrop
+          onMouseDown={(event) => {
+            if (event.target === event.currentTarget) setOpen(false);
+          }}
+        >
+          <div
+            ref={dialogRef}
+            id={panelId}
+            role="dialog"
+            aria-modal="true"
+            aria-labelledby={titleId}
+            tabIndex={-1}
+            className="flex max-h-[92dvh] w-full min-w-0 flex-col overflow-hidden rounded-t-2xl border border-line bg-surface shadow-2xl outline-none sm:max-h-[85dvh] sm:max-w-[44rem] sm:rounded-2xl"
+          >
+            <div className="flex shrink-0 items-start justify-between gap-3 border-b border-line-soft bg-surface px-4 py-4 sm:px-6">
+              <div className="min-w-0">
+                <p className="text-[10px] font-extrabold uppercase tracking-[.15em] text-accent">Fight IQ · Simulação</p>
+                <h2 id={titleId} className="mt-1 break-words text-base font-black leading-tight text-text sm:text-xl">
+                  {aName} <span className="text-faint">×</span> {bName}
+                </h2>
+                <p className="mt-1 text-xs text-muted">Indicadores históricos · índice experimental, não são odds</p>
+              </div>
+              <button type="button" data-close-fight-iq
+                onClick={() => setOpen(false)}
+                aria-label={`Fechar simulação Fight IQ: ${aName} contra ${bName}`}
+                className="press inline-flex size-10 shrink-0 items-center justify-center rounded-xl border border-line-soft text-muted hover:bg-hover hover:text-text focus-visible:outline-2 focus-visible:outline-accent">
+                <Icon name="close" size={19} />
+              </button>
+            </div>
+            <div className="min-h-0 min-w-0 overflow-y-auto overscroll-contain px-4 py-5 pb-[max(1.25rem,env(safe-area-inset-bottom))] sm:px-6">
+              <LoadedSimulation aId={aId} bId={bId} aName={aName} bName={bName} />
+            </div>
+          </div>
+        </div>,
+        document.body,
       )}
     </div>
   );
@@ -86,15 +167,14 @@ function LoadedSimulation({ aId, bId, aName, bName }: Omit<InlineFightIQProps, "
         <p className="text-[10px] font-extrabold uppercase tracking-[.12em] text-accent">Resultado Fight IQ</p>
         <span className="text-[10px] text-faint">Índice experimental · não são odds</span>
       </div>
-      <div className="mt-3 grid min-w-0 grid-cols-[minmax(0,1fr)_auto_minmax(0,1fr)] items-end gap-2">
-        <div className="min-w-0">
-          <p className="truncate text-[11px] font-semibold text-muted" title={a.name}>{a.name}</p>
-          <p className="num mt-1 text-[clamp(1.35rem,2.8vw,2.15rem)] font-black leading-none text-text">{result.a.toFixed(1)}%</p>
+      <div className="mt-4 grid min-w-0 grid-cols-2 gap-3 sm:gap-5">
+        <div className="min-w-0 rounded-xl border border-side-a/30 bg-side-a/5 p-3 sm:p-4">
+          <p className="truncate text-xs font-semibold text-muted" title={a.name}>{a.name}</p>
+          <p className="num mt-2 whitespace-nowrap text-[clamp(1.45rem,5vw,2.5rem)] font-black leading-none tracking-tight text-text">{result.a.toFixed(1)}%</p>
         </div>
-        <span className="pb-1 text-[10px] font-bold text-faint">VS</span>
-        <div className="min-w-0 text-right">
-          <p className="truncate text-[11px] font-semibold text-muted" title={b.name}>{b.name}</p>
-          <p className="num mt-1 text-[clamp(1.35rem,2.8vw,2.15rem)] font-black leading-none text-text">{result.b.toFixed(1)}%</p>
+        <div className="min-w-0 rounded-xl border border-side-b/30 bg-side-b/5 p-3 text-right sm:p-4">
+          <p className="truncate text-xs font-semibold text-muted" title={b.name}>{b.name}</p>
+          <p className="num mt-2 whitespace-nowrap text-[clamp(1.45rem,5vw,2.5rem)] font-black leading-none tracking-tight text-text">{result.b.toFixed(1)}%</p>
         </div>
       </div>
       <div role="img" aria-label={`Índice: ${result.a.toFixed(1)}% para ${a.name} e ${result.b.toFixed(1)}% para ${b.name}`}
