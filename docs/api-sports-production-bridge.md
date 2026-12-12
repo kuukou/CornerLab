@@ -1,6 +1,18 @@
 # API-Sports MMA → CornerLab Live: ponte técnica e operação
 
-**Estado em 12/12/2026:** adaptador **implementado e testado offline**, **não conectado nem ativado em produção**. Esta etapa reaproveita o laboratório/API key já configurado no GitHub, sem pedir outra chave e sem fazer uma nova chamada à API.
+**Estado em 12/12/2026:** adaptador **implementado e testado offline**; leitura segura do segredo Cloudflare adicionada nesta PR, **sem conexão com fornecedor nem Live ativado em produção**. Esta etapa reaproveita o laboratório/API key já configurado no GitHub, sem pedir outra chave e sem fazer uma nova chamada à API.
+
+## Verificação da credencial Cloudflare (12/12/2026)
+
+O responsável já inseriu a chave no Cloudflare Pages **Produção** como segredo `APISPORTS_MMA_KEY`. Não solicitar recadastro. Esta PR acrescenta `GET /api/live/provider-readiness`, endpoint de **diagnóstico da configuração do servidor, não da API externa**, e um indicador discreto na home.
+
+**O que o endpoint verifica:** presença sintática da credencial no ambiente da Function. A resposta nunca inclui bytes da chave, IDs de atletas ou dados esportivos. **Não faz nenhum HTTP para API-Sports, nem para uma fonte externa, mesmo se milhares de visitantes acessarem a home**. Portanto não drena a cota Free. A home apresenta status de configuração e link para os **resultados já verificados** no CornerLab, rotulados separadamente; não exibe `AO VIVO` com base na chave.
+
+**O que NÃO verifica:** validade da chave por autenticação com o fornecedor; acesso à temporada vigente; latência, rounds ou dados reais durante UFC; licença de publicação. O suporte esclareceu que o Free tem 100 consultas/dia, temporadas **Y-4 a Y-2**, janela por data **D-1/D/D+1** e não garantiu um feed dedicado de rounds live. As fontes de dados históricos do CornerLab não foram modificadas.
+
+**Operação:** o código é implantado pelo deploy Git da Cloudflare. O próprio Pages Function lê `env.APISPORTS_MMA_KEY`, sem duplicar segredos em frontend ou GitHub e sem novas configurações do usuário. O teste de CI garante que nenhuma chamada de rede parta desse endpoint. Se o Pages não fornecer a Function (ex.: hospedagem estática), o indicador não é apresentado. O status responde com `Cache-Control: no-store` e não guarda histórico.
+
+**Verificação de sucesso após o deploy:** `https://cornerlab-9op.pages.dev/api/live/provider-readiness` deve retornar um JSON com `credentials: "server_configured"`, `verification: "not_tested"` e `publication: "disabled"`. Isso comprova apenas que a configuração da Function foi lida. Para verificar autenticação e dados históricos reais, continuar usando o workflow privado com uma chamada manual autorizada e conferir sua saída sanitizada; a coleta pública exige verificação independente de direitos e cobertura.
 
 ## O que estava faltando
 
