@@ -205,12 +205,45 @@ class ProductionMonitorTest(unittest.TestCase):
             {"content-type": "application/json"})
         self.assertEqual(statuses(self.monitor(pages))["Gateway Live"], "FAIL")
 
+    def test_espn_edge_monitor_is_read_only_and_conservative(self):
+        pages = make_fixture()
+        event = {"id": "75279a6b99f028cc", "name": "UFC 335: Oliveira vs. Lopes",
+                 "date": "2026-12-12", "status": "upcoming"}
+        pages["/data/events.json"] = (blob([event]), {"content-type": "application/json"})
+        now = dt.datetime(2026, 12, 12, 22, 40, tzinfo=dt.timezone.utc)
+        report = {"schema_version": 1, "source": "espn_scoreboard",
+                  "fetched_at": "2026-12-12T22:39:40Z", "source_updated_at": None,
+                  "events": [{"id": "600061401", "name": event["name"],
+                              "date": "2026-12-12T22:00:00Z",
+                              "bouts": [{"state": "walkouts"}]}]}
+        pages["/api/live/espn"] = (blob(report), {"content-type": "application/json"})
+        monitor = Monitor(lambda path: pages[path], now=now)
+        monitor.check_espn_scoreboard()
+        self.assertEqual(statuses(monitor.results)["Placar ESPN"], "PASS")
+        self.assertIn("1 confrontos", monitor.results[0][2])
+
+        del pages["/api/live/espn"]
+        monitor = Monitor(lambda path: pages[path], now=now)
+        monitor.attempt("Placar ESPN", monitor.check_espn_scoreboard)
+        self.assertEqual(statuses(monitor.results)["Placar ESPN"], "WARN")
+
+        report["source"] = "official"
+        pages["/api/live/espn"] = (blob(report), {"content-type": "application/json"})
+        monitor = Monitor(lambda path: pages[path], now=now)
+        monitor.attempt("Placar ESPN", monitor.check_espn_scoreboard)
+        self.assertEqual(statuses(monitor.results)["Placar ESPN"], "FAIL")
+
+        monitor = Monitor(lambda path: pages[path], now=NOW)
+        monitor.attempt("Placar ESPN", monitor.check_espn_scoreboard)
+        self.assertEqual(statuses(monitor.results)["Placar ESPN"], "PASS")
+
     def test_only_allowlisted_cornerlab_paths_and_wikimedia_hosts(self):
         self.assertIsNotNone(SAFE_PATH.fullmatch("/data/fighters/" + "a" * 16 + ".json"))
         self.assertIsNone(SAFE_PATH.fullmatch("/data/../../.env"))
         self.assertIsNotNone(SAFE_PATH.fullmatch("/lab/index.json"))
         self.assertIsNotNone(SAFE_PATH.fullmatch("/api/live/provider-readiness"))
         self.assertIsNotNone(SAFE_PATH.fullmatch("/api/live/status"))
+        self.assertIsNotNone(SAFE_PATH.fullmatch("/api/live/espn"))
         with self.assertRaises(ValueError):
             fetch_public("/admin/secret")
         self.assertTrue(permitted_image_url("https://thumb.wikimedia.org/commons/foo.jpg"))
