@@ -235,6 +235,7 @@ export function EventNightCenter({ event, live }: { event: FightEvent; live: Liv
             {filtered.map((bout) => {
               const obs = trusted ? live.bouts.get(bout.id) : undefined;
               const label = boutNightLabel(bout, obs, trusted);
+              const espnItem = espn.event ? matchEspnBout(espn.event.bouts, bout) : null;
               const playing = label === "AO VIVO";
               const isSelected = bout.id === selected?.id;
               return (
