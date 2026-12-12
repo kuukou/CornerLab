@@ -1,5 +1,5 @@
-import { describe, expect, it } from "vitest";
-import { cleanFighterName, matchEspnBout, matchEspnEvent, espnStateLabel, isEspnFresh, inEspnWindow } from "./espnLive";
+import { describe, expect, it, vi } from "vitest";
+import { cleanFighterName, matchEspnBout, matchEspnEvent, espnStateLabel, isEspnFresh, inEspnWindow, fetchScoreboardWithFallback } from "./espnLive";
 import type { EspnBout, EspnEvent } from "./espnLive";
 import type { FightEvent } from "./schema";
 
@@ -40,6 +40,28 @@ describe("ESPN scoreboard as separate, provisional information", () => {
     expect(isEspnFresh("2026-12-12T22:30:00Z", Date.parse("2026-12-12T22:30:50Z"))).toBe(true);
     expect(isEspnFresh("2026-12-12T22:30:00Z", Date.parse("2026-12-12T22:33:00Z"))).toBe(false);
   });
+  it("uses the CORS-enabled ESPN browser fallback when Cloudflare returns 503", async () => {
+    const result = {
+      schema_version: 1, source: "espn_scoreboard", fetched_at: new Date().toISOString(),
+      source_updated_at: null, events: [event],
+    };
+    const edge = vi.fn(async (): Promise<unknown> => { throw new Error("edge HTTP 503"); });
+    const browser = vi.fn(async (): Promise<unknown> => result);
+    const snapshot = await fetchScoreboardWithFallback(edge, browser);
+    expect(snapshot.events[0]?.bouts[0]?.state).toBe("walkouts");
+    expect(edge).toHaveBeenCalledTimes(1);
+    expect(browser).toHaveBeenCalledTimes(1);
+
+    const healthyEdge = vi.fn(async (): Promise<unknown> => result);
+    const forbiddenDirect = vi.fn(async (): Promise<unknown> => { throw new Error("should not fetch"); });
+    expect((await fetchScoreboardWithFallback(healthyEdge, forbiddenDirect)).events).toHaveLength(1);
+    expect(forbiddenDirect).not.toHaveBeenCalled();
+
+    const badEdge = vi.fn(async (): Promise<unknown> => ({ ...result, events: "invalid" }));
+    const badDirect = vi.fn(async (): Promise<unknown> => ({ ...result, source: "not_espn" }));
+    await expect(fetchScoreboardWithFallback(badEdge, badDirect)).rejects.toThrow();
+  });
+
   it("fetches only around upcoming event windows, not for historical cards", () => {
     const now = Date.parse("2026-12-12T22:34:00Z");
     expect(inEspnWindow(snapshot, now)).toBe(true);
