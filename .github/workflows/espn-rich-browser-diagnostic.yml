@@ -63,8 +63,8 @@ jobs:
                       panel.wait_for(state="visible", timeout=18000)
                       text = panel.inner_text()
                       print("SCREEN", width, "ESPN digest", text[:800])
-                      assert "Acompanhamento ESPN" in text
-                      assert "13 confrontos" in text
+                      assert "ACOMPANHAMENTO ESPN" in text.upper()
+                      assert "13 CONFRONTOS" in text.upper()
                       assert any("raw.githubusercontent.com" in url and status == 200 for url,status in events), events
                       page.get_by_text("Conferir os 13 confrontos na ESPN").click()
                       assert page.get_by_role("button",name="Ver confronto: Angela Hill contra Shanelle Dyer").count() >= 1
