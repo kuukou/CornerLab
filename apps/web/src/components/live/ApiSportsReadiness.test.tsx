@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
-import { render, screen, waitFor } from "@testing-library/react";
+import { cleanup, render, screen, waitFor } from "@testing-library/react";
 import { MemoryRouter } from "react-router";
 import { ApiSportsReadiness } from "./ApiSportsReadiness";
 
@@ -12,7 +12,7 @@ const readiness = (credentials: "server_configured" | "not_configured") => ({
   publication: "disabled",
 });
 const show = () => render(<MemoryRouter><ApiSportsReadiness /></MemoryRouter>);
-afterEach(() => vi.unstubAllGlobals());
+afterEach(() => { cleanup(); vi.unstubAllGlobals(); });
 
 describe("API-Sports Cloudflare credential indicator", () => {
   it("shows configured credentials without treating them as a live feed", async () => {
