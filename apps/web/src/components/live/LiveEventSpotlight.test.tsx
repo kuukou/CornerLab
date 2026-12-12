@@ -99,6 +99,24 @@ describe("Faixa global do evento", () => {
     expect(screen.getByRole("link", { name: /Abrir noite de luta/ }))
       .toHaveAttribute("href", "/eventos/" + summary.id + "?luta=" + fight.bouts[0]!.id + "#noite-de-luta");
   });
+  it("destaca status verificado mesmo quando a fonte não fornece round ou relógio", () => {
+    vi.mocked(useLiveEvent).mockReturnValue({
+      status: "live", provider: "api_sports_mma",
+      bouts: new Map([[
+        fight.bouts[0]!.id, {
+          bout_id: fight.bouts[0]!.id,
+          a: { fighter_id: fight.bouts[0]!.a_id!, significant_strikes: null, takedowns: null, knockdowns: null, submission_attempts: null },
+          b: { fighter_id: fight.bouts[0]!.b_id!, significant_strikes: null, takedowns: null, knockdowns: null, submission_attempts: null },
+          status: "in_progress", round: null, clock: null, result: null,
+        },
+      ]]),
+    });
+    renderBanner();
+    expect(screen.getByText("AO VIVO")).toBeInTheDocument();
+    expect(screen.getAllByText(/Em andamento · round não informado/).length).toBeGreaterThan(0);
+    expect(screen.queryByText(/Round 2/)).not.toBeInTheDocument();
+  });
+
   it("permanece sem live quando a fonte está ativa mas nenhum round foi observado", () => {
     vi.mocked(useLiveEvent).mockReturnValue({ status: "live", provider: "licenciado", bouts: new Map() });
     renderBanner();
