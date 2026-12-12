@@ -3,6 +3,7 @@ import { Link, useLocation } from "react-router";
 import { api } from "@/data/api";
 import { useData } from "@/data/useData";
 import { useLiveEvent } from "@/data/useLiveEvent";
+import { useEspnLive, matchEspnBout, espnStateLabel } from "@/data/espnLive";
 import { brtTime } from "@/data/eventTiming";
 import { chooseEventSpotlight, spotlightCaption } from "@/lib/eventSpotlight";
 import type { Bout } from "@/data/schema";
@@ -79,6 +80,7 @@ export function LiveEventSpotlight() {
   );
   const event = detail.status === "ready" ? detail.data : null;
   const feed = useLiveEvent(event);
+  const espn = useEspnLive(event);
   if (!selection) return null;
 
   const { phase } = selection;
@@ -90,10 +92,22 @@ export function LiveEventSpotlight() {
     : undefined;
   const bout = playing?.bout;
   const observation = playing?.observation;
-  const headline = bout && observation ? liveHeadline(bout, observation) : null;
+  const espnActive = !playing ? espn.event?.bouts.find((item) =>
+    item.state === "live" || item.state === "walkouts" || item.state === "break") : undefined;
+  const espnMatched = espnActive && event
+    ? event.bouts.find((item) => matchEspnBout([espnActive], item) !== null) : undefined;
+  const headline = bout && observation ? liveHeadline(bout, observation) :
+    espnActive ? {
+      matchup: espnActive.fighters[0].name + " × " + espnActive.fighters[1].name,
+      phase: espnStateLabel(espnActive) + " · ESPN, informação provisória",
+    } : null;
   const destination = "/eventos/" + selected.id + "#noite-de-luta";
-  const activeDestination = bout ? "/eventos/" + selected.id + "?luta=" + bout.id + "#noite-de-luta" : destination;
-  const status = playing ? "AO VIVO" : phase === "preview" ? "PRÓXIMO UFC" :
+  const selectedBoutId = bout?.id ?? espnMatched?.id;
+  const activeDestination = selectedBoutId
+    ? "/eventos/" + selected.id + "?luta=" + selectedBoutId + "#noite-de-luta"
+    : destination;
+  const isLive = Boolean(playing || espnActive);
+  const status = isLive ? "AO VIVO" : phase === "preview" ? "PRÓXIMO UFC" :
     phase === "results" ? "RESULTADOS" : "DIA DE UFC";
   const subtext = headline?.phase ??
     (phase === "preview" && selection.startUtc
@@ -114,11 +128,11 @@ export function LiveEventSpotlight() {
       <div className="container-page flex min-h-[3.75rem] min-w-0 items-center gap-2 py-2 sm:gap-3">
         <Link to={activeDestination} className="group/link flex min-h-11 min-w-0 flex-1 items-center gap-2.5 rounded-lg py-1 outline-offset-2 hover:text-text sm:gap-4">
           <span className={"inline-flex shrink-0 items-center gap-1.5 rounded-lg border px-2 py-1.5 text-[10px] font-black tracking-[.07em] sm:px-3 " +
-            (playing
+            (isLive
               ? "border-side-a/45 bg-side-a/10 text-side-a"
               : "border-side-b/35 bg-side-b/10 text-text")}>
             <span aria-hidden="true" className={"size-2 rounded-full " +
-              (playing ? "bg-side-a motion-safe:animate-pulse" : "bg-side-b")} />
+              (isLive ? "bg-side-a motion-safe:animate-pulse" : "bg-side-b")} />
             {status}
           </span>
           <span className="min-w-0 flex-1">
@@ -164,6 +178,7 @@ export function LiveEventSpotlight() {
               </p>
             )}
             {headline && <p className="mt-2 text-sm font-bold text-text">{headline.phase}</p>}
+            {espnActive && !playing && <p className="mt-2 text-xs text-muted">Placar ESPN atualizado automaticamente; status sujeito a atraso e revisão. Não constitui resultado oficial.</p>}
             {event && (
               <p className="mt-3 text-xs font-semibold text-muted">
                 {event.bouts.length} {event.bouts.length === 1 ? "luta" : "lutas"} no card
@@ -201,7 +216,11 @@ export function LiveEventSpotlight() {
             <p className="mt-3 text-[11px] leading-relaxed text-faint">
               {validated
                 ? "Observações verificadas do provedor: " + feed.provider + ". Atualização automática, sujeita a disponibilidade e atraso."
-                : "Sem telemetria ao vivo homologada neste momento. A programação não indica que uma luta começou. Atualização automática ao conectar uma fonte autorizada."}
+                : espnActive
+                  ? "ESPN · fonte complementar não oficial. Acompanhamento do card a cada 30 segundos; rounds e relógio apenas quando informados. Dados sujeitos a revisão."
+                  : espn.event
+                    ? "Placar ESPN disponível. Sem confronto em andamento confirmado. Atualização automática a cada 30 segundos."
+                    : "Sem telemetria ao vivo homologada neste momento. A programação não indica que uma luta começou. Atualização automática ao conectar uma fonte autorizada."}
             </p>
           </div>
           <Link to={activeDestination} onClick={() => setOpenedOnRoute(null)}
