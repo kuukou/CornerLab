@@ -177,7 +177,9 @@ async function requestScoreboard(): Promise<EspnScoreboard> {
       headers: { Accept: "application/json" },
       credentials: "omit",
     });
-    if (!response.ok || !(response.headers.get("content-type") ?? "").includes("json")) {
+    // GitHub Raw can serve a .json snapshot as text/plain or octet-stream.
+    // The URL is fixed, the body is capped and Zod validates every field.
+    if (!response.ok) {
       throw new Error("Espelho UFC indisponível");
     }
     const body = await response.text();
