@@ -36,6 +36,7 @@ export function LiveEventSpotlight() {
   const index = useData(api.events, "events");
   const [now, setNow] = useState(() => Date.now());
   const [openedOnRoute, setOpenedOnRoute] = useState<string | null>(null);
+  const [suppressHover, setSuppressHover] = useState(false);
   const id = useId();
   const rootRef = useRef<HTMLDivElement>(null);
   const location = useLocation();
@@ -60,7 +61,7 @@ export function LiveEventSpotlight() {
       if (!rootRef.current?.contains(event.target as Node)) setOpenedOnRoute(null);
     };
     const closeOnEscape = (event: KeyboardEvent) => {
-      if (event.key === "Escape") setOpenedOnRoute(null);
+      if (event.key === "Escape") { setOpenedOnRoute(null); setSuppressHover(true); }
     };
     document.addEventListener("pointerdown", closeOnOutside);
     document.addEventListener("keydown", closeOnEscape);
@@ -106,7 +107,8 @@ export function LiveEventSpotlight() {
 
   return (
     <div ref={rootRef} role="region" aria-label="Destaque da noite de luta"
-      className="group relative sticky top-16 z-20 border-b border-line bg-surface/95 shadow-[0_10px_30px_-28px_rgba(0,0,0,.8)] backdrop-blur-lg">
+      onMouseLeave={() => setSuppressHover(false)}
+      className="group relative sticky top-16 z-30 border-b border-line bg-surface/95 shadow-[0_10px_30px_-28px_rgba(0,0,0,.8)] backdrop-blur-lg">
       <div className="container-page flex min-h-[3.75rem] min-w-0 items-center gap-2 py-2 sm:gap-3">
         <Link to={destination} className="group/link flex min-h-11 min-w-0 flex-1 items-center gap-2.5 rounded-lg py-1 outline-offset-2 hover:text-text sm:gap-4">
           <span className={"inline-flex shrink-0 items-center gap-1.5 rounded-lg border px-2 py-1.5 text-[10px] font-black tracking-[.07em] sm:px-3 " +
@@ -129,7 +131,7 @@ export function LiveEventSpotlight() {
         </Link>
         <button type="button" aria-expanded={expanded} aria-controls={id}
           aria-label={expanded ? "Fechar detalhes do acompanhamento" : "Detalhes do acompanhamento"}
-          onClick={() => setOpenedOnRoute(expanded ? null : currentRoute)}
+          onClick={() => { setOpenedOnRoute(expanded ? null : currentRoute); setSuppressHover(expanded); }}
           className="press inline-flex min-h-10 shrink-0 items-center gap-1 rounded-xl border border-line-soft px-3 text-xs font-semibold text-text hover:bg-hover">
           <span className="hidden sm:inline">Detalhes</span>
           <Icon name={expanded ? "close" : "chevronDown"} size={16}/>
@@ -137,8 +139,8 @@ export function LiveEventSpotlight() {
       </div>
 
       <div id={id} role="group" aria-label="Detalhes do evento em destaque"
-        className={"absolute inset-x-0 top-full border-b border-line bg-surface shadow-[0_18px_36px_-24px_rgba(0,0,0,.7)] " +
-          (expanded ? "block" : "hidden lg:group-hover:block lg:group-focus-within:block")}>
+        className={"border-t border-line-soft bg-surface shadow-[0_18px_36px_-24px_rgba(0,0,0,.7)] " +
+          (expanded ? "block" : suppressHover ? "hidden" : "hidden lg:group-hover:block")}>
         <div className="container-page grid max-h-[65dvh] gap-4 overflow-y-auto py-4 sm:grid-cols-[minmax(0,1fr)_auto] sm:items-center sm:py-5">
           <div className="min-w-0">
             <p className="text-[10px] font-bold uppercase tracking-[.14em] text-faint">{spotlightCaption(phase)}</p>
@@ -160,6 +162,35 @@ export function LiveEventSpotlight() {
               </p>
             )}
             {headline && <p className="mt-2 text-sm font-bold text-text">{headline.phase}</p>}
+            {event && (
+              <p className="mt-3 text-xs font-semibold text-muted">
+                {event.bouts.length} {event.bouts.length === 1 ? "luta" : "lutas"} no card
+                {event.bouts.some((item) => item.result) && " · " + event.bouts.filter((item) => item.result).length + " resultados publicados"}
+              </p>
+            )}
+            {event && event.bouts.length > 0 && (
+              <nav aria-label="Análises rápidas do evento" className="mt-4">
+                <p className="text-[11px] font-bold uppercase tracking-[.12em] text-muted">Analisar confrontos</p>
+                <ul className="mt-2 grid gap-2 sm:grid-cols-2">
+                  {event.bouts.slice(0, 4).map((item) => {
+                    const analyzable = !!item.a_id && !!item.b_id;
+                    return (
+                      <li key={item.id}>
+                        <Link
+                          to={analyzable ? `/comparar?a=${item.a_id}&b=${item.b_id}` : destination}
+                          onClick={() => setOpenedOnRoute(null)}
+                          className="corner-interactive-surface flex min-h-11 min-w-0 items-center justify-between gap-2 rounded-lg border border-line-soft bg-bg/40 px-3 py-2 text-xs font-semibold text-text hover:border-accent/50 hover:bg-raised"
+                          aria-label={analyzable ? `Analisar confronto: ${item.a_name} contra ${item.b_name}` : `Ver card: ${item.a_name} contra ${item.b_name}`}
+                        >
+                          <span className="min-w-0 break-words">{item.a_name} <span className="text-faint">×</span> {item.b_name}</span>
+                          <Icon name="chevronRight" size={15} className="shrink-0 text-accent" />
+                        </Link>
+                      </li>
+                    );
+                  })}
+                </ul>
+              </nav>
+            )}
             {metrics.length > 0 && (
               <ul className="mt-2 flex flex-wrap gap-x-4 gap-y-1 text-xs text-muted">
                 {metrics.map((metric) => <li key={metric}>{metric}</li>)}

@@ -74,6 +74,15 @@ export function FeaturedPanel({ e }: { e: EventSummary }) {
           <h1 className="corner-title mt-2 break-words text-[clamp(2rem,4vw,3.8rem)] font-black leading-[1.02]">
             <Link to={`/eventos/${e.id}`} className="rounded-md hover:text-accent focus-visible:outline-offset-4">{e.name}</Link>
           </h1>
+          {main?.a_id && main.b_id && (
+            <div className="mt-5 flex flex-wrap gap-2">
+              <Link to={`/comparar?a=${main.a_id}&b=${main.b_id}`}
+                aria-label="Analisar confronto — Análise Fight IQ"
+                className="corner-action press inline-flex min-h-12 items-center justify-center gap-2 rounded-xl border border-accent/45 bg-accent/10 px-5 text-sm font-bold text-text hover:border-accent hover:bg-accent/20">
+                <Icon name="chart" size={17} /> Analisar confronto <Icon name="chevronRight" size={17} />
+              </Link>
+            </div>
+          )}
           {e.location && <p className="mt-3 text-sm text-muted">{e.location}</p>}
           {main && (
             <div className="mt-5 flex flex-wrap items-center gap-x-4 gap-y-2">
@@ -101,12 +110,6 @@ export function FeaturedPanel({ e }: { e: EventSummary }) {
               {upcoming ? "Explorar card" : "Ver resultados"}
               <Icon name="chevronRight" size={17} />
             </Link>
-            {main?.a_id && main.b_id && (
-              <Link to={`/comparar?a=${main.a_id}&b=${main.b_id}`}
-                className="corner-action press inline-flex min-h-12 items-center justify-center gap-2 rounded-xl border border-line bg-surface/60 px-5 text-sm font-bold text-text hover:border-accent/40 hover:bg-raised">
-                Análise Fight IQ <Icon name="chevronRight" size={17} />
-              </Link>
-            )}
           </div>
         </div>
         <div className="relative flex min-w-0 flex-col justify-center border-t border-line-soft bg-raised/20 px-5 pb-8 pt-7 sm:px-8 sm:py-9 lg:border-l lg:border-t-0 lg:px-7">
@@ -242,9 +245,10 @@ function FeaturedCard({ summary, recent, upcoming }: { summary: EventSummary; re
   );
 }
 
-function EventCard({ event }: { event: FightEvent }) {
+export function EventCard({ event }: { event: FightEvent }) {
   const schedule = event.status === "upcoming" ? eventSchedule(event.name, event.date) : null;
   const highlighted = event.bouts.slice(0, 3);
+  const remaining = event.bouts.slice(3);
   return (
     <section aria-labelledby="card" className="mt-12">
       <div className="mb-6 flex flex-wrap items-end justify-between gap-4">
@@ -297,7 +301,7 @@ function EventCard({ event }: { event: FightEvent }) {
                   <p className="mt-5 text-xs font-medium text-muted">{weightClass(bout.weight_class)}</p>
                 </div>
                 <div className="mt-7 flex items-center justify-between gap-3 border-t border-line-soft pt-4 text-sm font-bold">
-                  <span>{canAnalyze ? "Abrir análise completa" : "Ver card do evento"}</span>
+                  <span>{canAnalyze ? "Analisar confronto" : "Ver card do evento"}</span>
                   <Icon name="chevronRight" size={18} className="shrink-0 text-accent transition-transform group-hover:translate-x-1" />
                 </div>
               </Link>
@@ -305,8 +309,31 @@ function EventCard({ event }: { event: FightEvent }) {
           })}
         </div>
       ) : <p className="rounded-xl border border-line p-6 text-sm text-muted">Card a confirmar.</p>}
-      {event.bouts.length > highlighted.length && (
-        <p className="mt-4 text-xs text-faint">{event.bouts.length - highlighted.length} outros confrontos disponíveis no Event Center.</p>
+      {remaining.length > 0 && (
+        <div className="mt-5 rounded-2xl border border-line bg-surface/55 p-3 sm:p-4">
+          <div className="mb-3 flex flex-wrap items-center justify-between gap-2 px-1">
+            <h3 className="text-sm font-extrabold text-text">Demais confrontos do card</h3>
+            <span className="text-xs text-muted">{remaining.length} lutas</span>
+          </div>
+          <ul className="divide-y divide-line-soft">
+            {remaining.map((bout) => {
+              const canAnalyze = !!bout.a_id && !!bout.b_id;
+              return (
+                <li key={bout.id} className="flex min-w-0 flex-wrap items-center gap-3 px-2 py-3 sm:flex-nowrap">
+                  <span className="min-w-0 flex-1">
+                    <span className="block break-words text-sm font-semibold text-text">{bout.a_name} <span className="text-faint">×</span> {bout.b_name}</span>
+                    <span className="mt-0.5 block text-xs text-muted">{weightClass(bout.weight_class)}</span>
+                  </span>
+                  <Link to={canAnalyze ? `/comparar?a=${bout.a_id}&b=${bout.b_id}` : `/eventos/${event.id}`}
+                    aria-label={canAnalyze ? `Analisar confronto: ${bout.a_name} contra ${bout.b_name}` : `Ver card: ${bout.a_name} contra ${bout.b_name}`}
+                    className="corner-action inline-flex min-h-10 shrink-0 items-center gap-1.5 rounded-lg border border-accent/30 bg-accent/10 px-3 text-xs font-bold text-text hover:border-accent/60 hover:bg-accent/20">
+                    {canAnalyze ? "Analisar confronto" : "Ver no card"} <Icon name="chevronRight" size={15} />
+                  </Link>
+                </li>
+              );
+            })}
+          </ul>
+        </div>
       )}
     </section>
   );
