@@ -65,6 +65,17 @@ def make_fixture():
         "/data/manifest.json": (blob(raw_manifest), {"content-type": "application/json"}),
         "/data/fighters/index.json": (index_f, {"content-type": "application/json"}),
         "/data/events.json": (index_e, {"content-type": "application/json"}),
+        "/api/live/provider-readiness": (
+            blob({"schema_version": 1, "provider": "api_sports_mma",
+                  "credentials": "server_configured", "verification": "not_tested",
+                  "current_ufc_live": "not_verified", "publication": "disabled"}),
+            {"content-type": "application/json", "cache-control": "private, no-store"},
+        ),
+        "/api/live/status": (
+            blob({"schema_version": 1, "mode": "disabled",
+                  "provider": None, "updated_at": None}),
+            {"content-type": "application/json", "cache-control": "private, no-store"},
+        ),
     }
     for path, data in details.items():
         pages[path] = (data, {"content-type": "application/json"})
@@ -91,6 +102,8 @@ class ProductionMonitorTest(unittest.TestCase):
         self.assertEqual(states["Build x dados"], "PASS")
         self.assertEqual(states["Fotos incluídas"], "PASS")
         self.assertEqual(states["Data Lab"], "PASS")
+        self.assertEqual(states["Cloudflare API-Sports"], "PASS")
+        self.assertEqual(states["Gateway Live"], "PASS")
         self.assertNotIn("FAIL", states.values())
 
     def test_old_deployed_commit_fails_after_grace(self):
@@ -160,10 +173,44 @@ class ProductionMonitorTest(unittest.TestCase):
         pages["/lab/index.json"] = (blob(lab), {"content-type": "application/json"})
         self.assertEqual(statuses(self.monitor(pages))["Data Lab"], "FAIL")
 
+    def test_missing_cloudflare_key_is_a_visible_failure(self):
+        pages = make_fixture()
+        readiness = json.loads(pages["/api/live/provider-readiness"][0])
+        readiness["credentials"] = "not_configured"
+        pages["/api/live/provider-readiness"] = (
+            blob(readiness), {"content-type": "application/json"})
+        states = statuses(self.monitor(pages))
+        self.assertEqual(states["Cloudflare API-Sports"], "FAIL")
+        self.assertEqual(states["Gateway Live"], "PASS")
+
+    def test_provider_health_does_not_accept_invented_live_coverage(self):
+        pages = make_fixture()
+        readiness = json.loads(pages["/api/live/provider-readiness"][0])
+        readiness["current_ufc_live"] = "verified"
+        pages["/api/live/provider-readiness"] = (
+            blob(readiness), {"content-type": "application/json"})
+        self.assertEqual(statuses(self.monitor(pages))["Cloudflare API-Sports"], "FAIL")
+
+    def test_missing_live_pages_function_fails_even_if_spa_html_responds(self):
+        pages = make_fixture()
+        pages["/api/live/status"] = (
+            b"<html>CornerLab</html>", {"content-type": "text/html"})
+        self.assertEqual(statuses(self.monitor(pages))["Gateway Live"], "FAIL")
+
+    def test_live_gateway_requires_provider_and_fresh_timestamp_when_active(self):
+        pages = make_fixture()
+        pages["/api/live/status"] = (
+            blob({"schema_version": 1, "mode": "active",
+                  "provider": None, "updated_at": None}),
+            {"content-type": "application/json"})
+        self.assertEqual(statuses(self.monitor(pages))["Gateway Live"], "FAIL")
+
     def test_only_allowlisted_cornerlab_paths_and_wikimedia_hosts(self):
         self.assertIsNotNone(SAFE_PATH.fullmatch("/data/fighters/" + "a" * 16 + ".json"))
         self.assertIsNone(SAFE_PATH.fullmatch("/data/../../.env"))
         self.assertIsNotNone(SAFE_PATH.fullmatch("/lab/index.json"))
+        self.assertIsNotNone(SAFE_PATH.fullmatch("/api/live/provider-readiness"))
+        self.assertIsNotNone(SAFE_PATH.fullmatch("/api/live/status"))
         with self.assertRaises(ValueError):
             fetch_public("/admin/secret")
         self.assertTrue(permitted_image_url("https://thumb.wikimedia.org/commons/foo.jpg"))
