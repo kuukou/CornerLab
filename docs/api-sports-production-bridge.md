@@ -4,6 +4,8 @@
 
 ## Verificação da credencial Cloudflare (12/12/2026)
 
+A auditoria descobriu que `apps/web/public/_routes.json` incluía somente `/api/auth/*`, portanto os endpoints `/api/live/*` não seriam executados como Pages Functions. O patch inclui **ambos os padrões**, preserva Firebase e acrescenta teste automatizado de roteamento. Isso é pré-requisito para qualquer gateway Live futuro; não ativa fonte externa.
+
 O responsável já inseriu a chave no Cloudflare Pages **Produção** como segredo `APISPORTS_MMA_KEY`. Não solicitar recadastro. Esta PR acrescenta `GET /api/live/provider-readiness`, endpoint de **diagnóstico da configuração do servidor, não da API externa**, e um indicador discreto na home.
 
 **O que o endpoint verifica:** presença sintática da credencial no ambiente da Function. A resposta nunca inclui bytes da chave, IDs de atletas ou dados esportivos. **Não faz nenhum HTTP para API-Sports, nem para uma fonte externa, mesmo se milhares de visitantes acessarem a home**. Portanto não drena a cota Free. A home apresenta status de configuração e link para os **resultados já verificados** no CornerLab, rotulados separadamente; não exibe `AO VIVO` com base na chave.
