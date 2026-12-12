@@ -74,15 +74,15 @@ export function FeaturedPanel({ e }: { e: EventSummary }) {
           <h1 className="corner-title mt-2 break-words text-[clamp(2rem,4vw,3.8rem)] font-black leading-[1.02]">
             <Link to={`/eventos/${e.id}`} className="rounded-md hover:text-accent focus-visible:outline-offset-4">{e.name}</Link>
           </h1>
-          <div className="mt-5 flex flex-wrap gap-2">
-            {main?.a_id && main.b_id && (
+          {main?.a_id && main.b_id && (
+            <div className="mt-5 flex flex-wrap gap-2">
               <Link to={`/comparar?a=${main.a_id}&b=${main.b_id}`}
-                aria-label="Análise Fight IQ"
+                aria-label="Analisar confronto — Análise Fight IQ"
                 className="corner-action press inline-flex min-h-12 items-center justify-center gap-2 rounded-xl border border-accent/45 bg-accent/10 px-5 text-sm font-bold text-text hover:border-accent hover:bg-accent/20">
                 <Icon name="chart" size={17} /> Analisar confronto <Icon name="chevronRight" size={17} />
               </Link>
-            )}
-          </div>
+            </div>
+          )}
           {e.location && <p className="mt-3 text-sm text-muted">{e.location}</p>}
           {main && (
             <div className="mt-5 flex flex-wrap items-center gap-x-4 gap-y-2">
@@ -110,7 +110,6 @@ export function FeaturedPanel({ e }: { e: EventSummary }) {
               {upcoming ? "Explorar card" : "Ver resultados"}
               <Icon name="chevronRight" size={17} />
             </Link>
-
           </div>
         </div>
         <div className="relative flex min-w-0 flex-col justify-center border-t border-line-soft bg-raised/20 px-5 pb-8 pt-7 sm:px-8 sm:py-9 lg:border-l lg:border-t-0 lg:px-7">
