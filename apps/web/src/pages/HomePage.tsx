@@ -77,6 +77,7 @@ export function FeaturedPanel({ e }: { e: EventSummary }) {
           <div className="mt-5 flex flex-wrap gap-2">
             {main?.a_id && main.b_id && (
               <Link to={`/comparar?a=${main.a_id}&b=${main.b_id}`}
+                aria-label="Análise Fight IQ"
                 className="corner-action press inline-flex min-h-12 items-center justify-center gap-2 rounded-xl border border-accent/45 bg-accent/10 px-5 text-sm font-bold text-text hover:border-accent hover:bg-accent/20">
                 <Icon name="chart" size={17} /> Analisar confronto <Icon name="chevronRight" size={17} />
               </Link>
