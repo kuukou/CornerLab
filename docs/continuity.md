@@ -45,6 +45,12 @@
 - **Defeito encontrado na implantação:** `apps/web/public/_routes.json` tinha apenas `/api/auth/*` na lista de Pages Functions; `/api/live/*` não seria executado pela Cloudflare. Esta PR adiciona a rota Live **preservando Auth**, e teste de regressão verifica ambas. Com `live/status` desativado por política, isso **não liga** feed externo, apenas faz o gateway existente responder no backend.
 - O coletor real e o acesso à temporada UFC vigente **continuam pendentes**; não tratar esse indicador de prontidão como ingestão concluída.
 
+## Monitoramento em produção da integração (12/12/2026)
+
+- O PR de monitoramento adiciona dois checks à auditoria pública de produção: `/api/live/provider-readiness` (presença sintática da chave Cloudflare no runtime, **não autenticação real**) e `/api/live/status` (Pages Function realmente atendendo o endpoint, sem Live inventado). Nenhuma dessas leituras faz chamadas à API-Sports e o monitor não recebe a credencial.
+- A primeira consulta real isolada disparada via GitHub Actions em **12/12/2026** concluiu com sucesso: [run 49008198472](https://github.com/kuukou/CornerLab/actions/runs/49008198472). Isso comprova uma chamada privada aprovada, **não** cobertura UFC atual. A resposta agregada está no Actions Summary; não inferir quantidades.
+- Manter indicadores separados: chave detectada na Cloudflare, consulta privada autenticada via GitHub, feed público de UFC **não ativo**. Checar todos os testes do novo PR antes de alegar monitor implantado.
+
 ## Como continuar sem refazer trabalho
 
 1. Ler `AGENTS.md` e este arquivo. Identificar qual parte do roadmap o usuário está retomando.
