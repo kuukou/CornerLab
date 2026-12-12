@@ -58,7 +58,6 @@ export function EventNightCenter({ event, live }: { event: FightEvent; live: Liv
   const { trusted, active } = progress;
   const espnActive = espn.event?.bouts.find((item) => item.state === "live" || item.state === "walkouts" || item.state === "break");
   const espnMatched = espnActive ? event.bouts.find((bout) => matchEspnBout([espnActive], bout)) : undefined;
-  const espnFinished = espn.event?.bouts.filter((bout) => bout.state === "final").length ?? 0;
   const hasManualSelection = !!requestedBout && bouts.some((bout) => bout.id === requestedBout);
   const selected = (hasManualSelection ? filtered.find((bout) => bout.id === requestedBout) : undefined)
     ?? (active ? filtered.find((bout) => bout.id === active.id) : undefined)
