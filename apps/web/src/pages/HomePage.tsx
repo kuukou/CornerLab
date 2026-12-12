@@ -245,7 +245,7 @@ function FeaturedCard({ summary, recent, upcoming }: { summary: EventSummary; re
   );
 }
 
-function EventCard({ event }: { event: FightEvent }) {
+export function EventCard({ event }: { event: FightEvent }) {
   const schedule = event.status === "upcoming" ? eventSchedule(event.name, event.date) : null;
   const highlighted = event.bouts.slice(0, 3);
   const remaining = event.bouts.slice(3);
