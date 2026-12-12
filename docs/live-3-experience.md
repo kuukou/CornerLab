@@ -7,6 +7,7 @@
 - **Estado da luta selecionada:** a URL identifica um confronto e pode ser compartilhada. Seleções manuais não são substituídas automaticamente por outra luta durante a leitura.
 - **Seguir ao vivo:** somente quando uma observação válida identifica *uma* luta em andamento, um botão permite retornar ao acompanhamento automático. Sem feed, a interface não simula este botão nem finge que há combate em andamento.
 - **Progresso do card:** barras e contagens usam exclusivamente resultados publicados no snapshot validado. `final` observado por um provedor não conta como resultado histórico oficial.
+- **Revalidação de resultados:** cards publicados são consultados novamente a cada 3 minutos na janela próxima do evento e quando o navegador retorna ao primeiro plano. A última versão válida permanece visível se a consulta falhar. Isso atualiza resultados de snapshot, sem transformar essa rotina em telemetria por round.
 - **Qualidade da fonte:** verificação de identidade de evento, lados, TTL, sequências e estados conflitantes. Dois combates simultaneamente marcados como `round`/`break` invalidam a atualização inteira; dados ausentes continuam ausentes.
 - **Acessibilidade e regressão:** foco por teclado, botões com estado, controles com altura de toque, URL navegável e testes para transições, deep links, ausência de dados e conflitos.
 
