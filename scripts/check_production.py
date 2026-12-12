@@ -26,7 +26,7 @@ MAX_BODY = 8 * 1024 * 1024
 ID = re.compile(r"^[0-9a-f]{16}$")
 SHA = re.compile(r"^[0-9a-f]{40}$")
 DIGEST = re.compile(r"^[0-9a-f]{64}$")
-SAFE_PATH = re.compile(r"^/(?:|ops/build\.json|lab/index\.json|api/live/(?:status|provider-readiness)|data/(?:manifest|events|fighters/index)\.json|data/(?:events|fighters)/[0-9a-f]{16}\.json)$")
+SAFE_PATH = re.compile(r"^/(?:|ops/build\.json|lab/index\.json|api/live/(?:status|provider-readiness|espn)|data/(?:manifest|events|fighters/index)\.json|data/(?:events|fighters)/[0-9a-f]{16}\.json)$")
 
 
 class NoRedirect(HTTPRedirectHandler):
@@ -180,6 +180,68 @@ class Monitor:
             raise ValueError("Gateway Live reportou status ativo com atualização fora do TTL")
         self.add("Gateway Live", "PASS", "Gateway ativo com estado e timestamp válidos")
 
+    def check_espn_scoreboard(self) -> None:
+        """Observe the supplementary ESPN edge route only during an event window.
+
+        Do not confuse a fresh HTTP fetch with fresh ESPN observations or
+        upgrade ESPN's unlicensed statuses to official CornerLab results.
+        An upstream outage warns rather than dropping historical site health.
+        """
+        events, _ = json_response(self.fetcher, "/data/events.json")
+        if not isinstance(events, list):
+            raise ValueError("Índice de eventos inválido para monitor ESPN")
+        window = []
+        for event in events:
+            if not isinstance(event, dict) or event.get("status") != "upcoming":
+                continue
+            day = event.get("date")
+            if not isinstance(day, str) or not re.fullmatch(r"\d{4}-\d{2}-\d{2}", day):
+                continue
+            try:
+                difference = abs((dt.date.fromisoformat(day) - self.now.date()).days)
+            except ValueError:
+                continue
+            if difference <= 1:
+                window.append(event)
+        if not window:
+            self.add("Placar ESPN", "PASS", "Fora da janela de evento; sem consulta à fonte complementar")
+            return
+        try:
+            payload, raw = json_response(self.fetcher, "/api/live/espn")
+        except (RuntimeError, ValueError, OSError, KeyError, TypeError):
+            self.add("Placar ESPN", "WARN",
+                     "Endpoint complementar indisponível; dados históricos e gateway licenciado preservados")
+            return
+        if len(raw) > 250_000 or not isinstance(payload, dict) or set(payload) != {
+                "schema_version", "source", "fetched_at", "source_updated_at", "events"} or (
+                payload.get("schema_version") != 1 or payload.get("source") != "espn_scoreboard"
+                or payload.get("source_updated_at") is not None or
+                not isinstance(payload.get("events"), list)):
+            raise ValueError("Contrato minimizado do placar ESPN inválido")
+        fetched = parse_date(payload.get("fetched_at"))
+        if not -30 <= (self.now - fetched).total_seconds() <= 90:
+            raise ValueError("Placar ESPN respondeu com timestamp de obtenção fora do TTL")
+        matches = [
+            event for event in payload["events"]
+            if isinstance(event, dict) and
+            any(event.get("name") == item.get("name") and
+                isinstance(event.get("bouts"), list) for item in window)
+        ]
+        if not matches:
+            self.add("Placar ESPN", "WARN",
+                     "Função respondeu, mas evento esperado não consta no placar disponível")
+            return
+        bouts = matches[0]["bouts"]
+        if len(bouts) > 45 or any(
+                not isinstance(item, dict) or
+                item.get("state") not in ("scheduled", "walkouts", "live", "break", "final", "unknown")
+                for item in bouts):
+            raise ValueError("Estados de confrontos ESPN fora do contrato")
+        moving = sum(item["state"] in ("walkouts", "live", "break") for item in bouts)
+        self.add("Placar ESPN", "PASS",
+                 str(len(bouts)) + " confrontos informados; " + str(moving) +
+                 " estados ativos ou entradas; fonte não oficial, sem garantia de frescor de origem")
+
     def check_build(self, expected_commit: str | None, commit_date: str | None) -> dict:
         build, _ = json_response(self.fetcher, "/ops/build.json")
         if not isinstance(build, dict) or build.get("schema_version") != 1:
@@ -324,6 +386,7 @@ class Monitor:
         self.attempt("Página e headers", self.check_html)
         self.attempt("Cloudflare API-Sports", self.check_provider_readiness)
         self.attempt("Gateway Live", self.check_live_gateway)
+        self.attempt("Placar ESPN", self.check_espn_scoreboard)
         build = self.attempt("Identificador do deploy", lambda: self.check_build(expected_commit, commit_date))
         manifest = self.attempt("Snapshot publicado", self.check_snapshot)
         if isinstance(build, dict) and isinstance(manifest, dict):
