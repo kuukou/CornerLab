@@ -115,6 +115,45 @@ def main() -> int:
                             if label == "home" and "A luta começa aqui" in page.locator("main").inner_text():
                                 problems.append(f"{key}: removed slogan has returned")
 
+                            # Regression: an expanded Fight IQ must NOT grow a
+                            # grid card or overlap percentages. Validate its
+                            # real dialog geometry at every width/theme.
+                            if label == "home":
+                                cards = page.locator('section[aria-labelledby="card"] article')
+                                trigger = page.locator(
+                                    'section[aria-labelledby="card"] [data-fight-iq-inline="card"] button[aria-haspopup="dialog"]'
+                                ).first
+                                trigger.wait_for(state="visible", timeout=15000)
+                                before = cards.first.bounding_box()
+                                trigger.click()
+                                dialog = page.get_by_role("dialog", name="Rafael Tavares × Dmitri Volkov")
+                                dialog.wait_for(state="visible", timeout=10000)
+                                dialog.get_by_text("Resultado Fight IQ").wait_for(state="visible", timeout=15000)
+                                after = cards.first.bounding_box()
+                                if before is None or after is None or abs(after["height"] - before["height"]) > 1:
+                                    problems.append(f"{key}: opening Fight IQ expanded the fight card")
+                                box = dialog.bounding_box()
+                                if box is None or box["x"] < -2 or box["x"] + box["width"] > width + 2:
+                                    problems.append(f"{key}: Fight IQ dialog outside viewport: {box}")
+                                if page.evaluate("document.documentElement.scrollWidth > window.innerWidth + 2"):
+                                    problems.append(f"{key}: Fight IQ dialog causes horizontal overflow")
+                                nums = dialog.locator("p.whitespace-nowrap")
+                                if nums.count() == 2:
+                                    left, right = nums.nth(0).bounding_box(), nums.nth(1).bounding_box()
+                                    if not left or not right or left["x"] + left["width"] > right["x"] + 2:
+                                        problems.append(f"{key}: Fight IQ percentages overlap")
+                                else:
+                                    problems.append(f"{key}: expected two separate Fight IQ percentages")
+                                if width in (320, 390, 768, 1440):
+                                    filename = f"fight-iq-dialog-{width}-{theme}.png"
+                                    page.screenshot(path=str(OUT / filename), full_page=False, animations="disabled")
+                                    screenshots.append(filename)
+                                dialog.get_by_role("button", name="Fechar simulação Fight IQ:", exact=False).click()
+                                if page.get_by_role("dialog").count() != 0:
+                                    problems.append(f"{key}: Fight IQ dialog failed to close")
+                                if page.evaluate("document.body.style.overflow === 'hidden'"):
+                                    problems.append(f"{key}: Fight IQ dialog did not restore page scrolling")
+
                             # Fight-night highlight is auto-shown when a qualifying
                             # event is in its guarded date window. Exercise desktop
                             # hover and mobile click without fabricating a live round.
