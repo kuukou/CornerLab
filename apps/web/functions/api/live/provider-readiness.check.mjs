@@ -1,5 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
+import { readFileSync } from "node:fs";
 import { onRequestGet } from "./provider-readiness.js";
 
 test("no Cloudflare key: safe readiness without any upstream call or a live badge", async () => {
@@ -30,4 +31,11 @@ test("configured Cloudflare key is detected but its value and data are not revea
     assert.equal(body.includes("LIVE"), false);
     assert.equal(response.headers.get("content-type")?.includes("json"), true);
   } finally { globalThis.fetch = oldFetch; }
+});
+
+test("production Pages Functions routing includes Live and preserves Firebase Auth", () => {
+  const routes = JSON.parse(readFileSync(new URL("../../../public/_routes.json", import.meta.url), "utf8"));
+  assert.equal(routes.version, 1);
+  assert.deepEqual([...routes.include].sort(), ["/api/auth/*", "/api/live/*"]);
+  assert.deepEqual(routes.exclude, []);
 });
