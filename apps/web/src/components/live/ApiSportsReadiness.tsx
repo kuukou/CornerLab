@@ -62,7 +62,7 @@ export function ApiSportsReadiness() {
           </span>
           <span className="text-muted" role="status">
             {status === "checking" ? "Conferindo configuração do servidor…" :
-              status === "configured" ? "Credencial detectada no servidor · teste privado preparado" :
+              status === "configured" ? "Credencial detectada no servidor · diagnóstico disponível em modo privado" :
               "Credencial não encontrada neste ambiente"}
           </span>
         </div>
@@ -70,7 +70,7 @@ export function ApiSportsReadiness() {
           Explorar resultados verificados
         </Link>
         <p className="basis-full text-faint">
-          Integração em avaliação. A presença da chave não confirma acesso aos eventos atuais;
+          Integração em avaliação. O plano gratuito tem restrições de temporada; a chave não confirma acesso ao UFC atual;
           nenhum resultado ou estatística desta API está sendo apresentado como ao vivo.
         </p>
       </div>
