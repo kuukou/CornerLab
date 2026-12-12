@@ -13,7 +13,8 @@ import { Icon } from "@/components/ui/Icon";
 function liveHeadline(bout: Bout, observation: LiveBout) {
   return {
     matchup: bout.a_name + " × " + bout.b_name,
-    phase: observation.status === "round"
+    phase: observation.status === "in_progress" ? "Em andamento · round não informado"
+      : observation.status === "round"
       ? "Round " + observation.round + (observation.clock ? " · " + observation.clock : "")
       : observation.status === "break" ? "Intervalo entre rounds" : "Atualização verificada",
   };
@@ -85,7 +86,7 @@ export function LiveEventSpotlight() {
   const validated = feed.status === "live";
   const playing = validated && event ? event.bouts
     .map((bout) => ({ bout, observation: feed.bouts.get(bout.id) }))
-    .find(({ observation }) => observation?.status === "round" || observation?.status === "break")
+    .find(({ observation }) => observation?.status === "in_progress" || observation?.status === "round" || observation?.status === "break")
     : undefined;
   const bout = playing?.bout;
   const observation = playing?.observation;
