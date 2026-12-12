@@ -1,5 +1,6 @@
 import { useEffect, useState } from "react";
 import { z } from "zod";
+import { fetchEspnScoreboard } from "../../espn-scoreboard.js";
 import type { Bout, FightEvent } from "./schema";
 import { eventSchedule } from "./eventTiming";
 
@@ -81,12 +82,36 @@ export function inEspnWindow(event: FightEvent | null, now = Date.now()) {
   return Number.isFinite(start) && now >= start - 36 * 3_600_000 && now <= start + 24 * 3_600_000;
 }
 
+/**
+ * The edge function remains the preferred transport. Some CDN/WAF paths block
+ * server-origin requests to ESPN, even when ESPN explicitly permits browser
+ * CORS (Access-Control-Allow-Origin: *). On edge outage, read the exact same
+ * public scoreboard from the browser, sanitize with our shared pure adapter
+ * and validate the minimized schema before displaying any status.
+ */
+export async function fetchScoreboardWithFallback(
+  edgeLoader: () => Promise<unknown>,
+  browserLoader: () => Promise<unknown>,
+): Promise<EspnScoreboard> {
+  const validate = (input: unknown): EspnScoreboard => {
+    const parsed = scoreboard.safeParse(input);
+    if (!parsed.success) throw new Error("Placar ESPN fora do contrato");
+    if (!isEspnFresh(parsed.data.fetched_at)) throw new Error("Placar ESPN desatualizado");
+    return parsed.data;
+  };
+  try {
+    return validate(await edgeLoader());
+  } catch {
+    return validate(await browserLoader());
+  }
+}
+
 let shared: { promise: Promise<EspnScoreboard>; started: number } | null = null;
 /** Coalesces concurrent requests from spotlight and Event Center within a tab. */
 async function requestScoreboard(): Promise<EspnScoreboard> {
   const started = Date.now();
   if (shared && started - shared.started < 15_000) return shared.promise;
-  const promise = (async () => {
+  const edgeLoader = async () => {
     const response = await fetch(import.meta.env.BASE_URL + "api/live/espn", {
       cache: "no-store", headers: { Accept: "application/json" },
     });
@@ -97,11 +122,9 @@ async function requestScoreboard(): Promise<EspnScoreboard> {
     if (length > 250_000) throw new Error("Placar excede limite");
     const body = await response.text();
     if (body.length > 250_000) throw new Error("Placar excede limite");
-    const parsed = scoreboard.safeParse(JSON.parse(body));
-    if (!parsed.success) throw new Error("Placar fora do contrato");
-    if (!isEspnFresh(parsed.data.fetched_at)) throw new Error("Placar desatualizado");
-    return parsed.data;
-  })();
+    return JSON.parse(body) as unknown;
+  };
+  const promise = fetchScoreboardWithFallback(edgeLoader, () => fetchEspnScoreboard());
   shared = { promise, started };
   promise.catch(() => { if (shared?.promise === promise) shared = null; });
   return promise;
