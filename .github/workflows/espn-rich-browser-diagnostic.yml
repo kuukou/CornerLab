@@ -1,0 +1,80 @@
+name: ESPN Rich Browser End to End Diagnostic
+on:
+  push:
+    branches: [diag/espn-rich-tests-20261212]
+permissions:
+  contents: read
+jobs:
+  chromium:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce
+        with:
+          node-version-file: .nvmrc
+          cache: npm
+          cache-dependency-path: apps/web/package-lock.json
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0
+        with:
+          python-version: "3.12"
+      - name: Install deps and published UFC events
+        run: |
+          npm ci --ignore-scripts --prefix apps/web
+          python -m pip install --disable-pip-version-check playwright==1.56.0
+          python -m playwright install --with-deps chromium
+          git fetch --depth=1 origin data
+          mkdir -p data/published
+          git archive FETCH_HEAD published | tar -xf - -C data
+          test -s data/published/events/75279a6b99f028cc.json
+      - name: Start real Vite app with signed published events
+        run: |
+          cd apps/web
+          nohup env VITE_DATA_DIR=published npm run dev -- --host 127.0.0.1 --port 4173 --strictPort > "$RUNNER_TEMP/vite.log" 2>&1 &
+          for i in $(seq 1 30); do
+            if curl -fsS http://127.0.0.1:4173/ >/dev/null; then
+              echo "CornerLab preview ready"; exit 0
+            fi
+            sleep 2
+          done
+          cat "$RUNNER_TEMP/vite.log"
+          exit 1
+      - name: Validate CORS mirror, card and responsive detail in Chromium
+        run: |
+          python - <<'PY'
+          from playwright.sync_api import sync_playwright
+          origin = "http://127.0.0.1:4173"
+          with sync_playwright() as playwright:
+              browser = playwright.chromium.launch(headless=True)
+              for width in (390, 1280):
+                  page = browser.new_page(viewport={"width": width, "height": 900})
+                  events = []
+                  errors = []
+                  page.on("response",lambda r: events.append((r.url.split("?")[0], r.status)) if ("api/live/espn" in r.url or "raw.githubusercontent.com" in r.url) else None)
+                  page.on("requestfailed", lambda r: errors.append("failed " + r.url.split("?")[0] + " " + str(r.failure)[:70]))
+                  page.on("pageerror", lambda error: errors.append("js " + str(error)[:120]))
+                  page.route("**/api/live/espn", lambda route: route.fulfill(status=503, content_type="application/json", body='{"error":"ESPN scoreboard unavailable"}'))
+                  page.route("https://site.api.espn.com/**",lambda route: route.abort())
+                  page.goto(origin + "/eventos/75279a6b99f028cc#noite-de-luta", wait_until="domcontentloaded", timeout=40000)
+                  try:
+                      panel = page.get_by_role("region", name="Placar ESPN")
+                      panel.wait_for(state="visible", timeout=18000)
+                      text = panel.inner_text()
+                      print("SCREEN", width, "ESPN digest", text[:800])
+                      assert "Acompanhamento ESPN" in text
+                      assert "13 confrontos" in text
+                      assert any("raw.githubusercontent.com" in url and status == 200 for url,status in events), events
+                      page.get_by_text("Conferir os 13 confrontos na ESPN").click()
+                      assert page.get_by_role("button",name="Ver confronto: Angela Hill contra Shanelle Dyer").count() >= 1
+                      print("MIRROR E2E OK", width)
+                  except Exception:
+                      print("TRANSPORT", events)
+                      print("ERRORS", errors)
+                      print("BODY", page.locator("body").inner_text()[:3000])
+                      raise
+                  finally:
+                      page.close()
+              browser.close()
+          PY
