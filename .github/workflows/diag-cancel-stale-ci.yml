@@ -1,0 +1,28 @@
+name: Cancel superseded CornerLab CI job
+on:
+  push:
+    branches: [diag/cancel-superseded-ci-20261212]
+permissions:
+  contents: read
+  actions: write
+jobs:
+  cleanup:
+    runs-on: ubuntu-latest
+    timeout-minutes: 2
+    steps:
+      - name: Cancel only stale CI run superseded by PR 110
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GITHUB_REPOSITORY: ${{ github.repository }}
+        run: |
+          set -euo pipefail
+          echo "Requesting cancellation of superseded CI run 49038223098"
+          code=$(curl -sS -o "$RUNNER_TEMP/response.json" -w "%{http_code}" --max-time 15 \
+            -X POST -H "Authorization: Bearer ${GH_TOKEN}" \
+            -H "Accept: application/vnd.github+json" \
+            "https://api.github.com/repos/${GITHUB_REPOSITORY}/actions/runs/49038223098/cancel")
+          echo "Cancel status: $code"
+          if [ "$code" != "202" ] && [ "$code" != "409" ]; then
+            cat "$RUNNER_TEMP/response.json"
+            exit 1
+          fi
