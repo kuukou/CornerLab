@@ -106,7 +106,7 @@ export function LiveEventSpotlight() {
 
   return (
     <div ref={rootRef} role="region" aria-label="Destaque da noite de luta"
-      className="group relative sticky top-16 z-20 border-b border-line bg-surface/95 shadow-[0_10px_30px_-28px_rgba(0,0,0,.8)] backdrop-blur-lg">
+      className="group relative sticky top-16 z-30 border-b border-line bg-surface/95 shadow-[0_10px_30px_-28px_rgba(0,0,0,.8)] backdrop-blur-lg">
       <div className="container-page flex min-h-[3.75rem] min-w-0 items-center gap-2 py-2 sm:gap-3">
         <Link to={destination} className="group/link flex min-h-11 min-w-0 flex-1 items-center gap-2.5 rounded-lg py-1 outline-offset-2 hover:text-text sm:gap-4">
           <span className={"inline-flex shrink-0 items-center gap-1.5 rounded-lg border px-2 py-1.5 text-[10px] font-black tracking-[.07em] sm:px-3 " +
@@ -128,7 +128,7 @@ export function LiveEventSpotlight() {
           </span>
         </Link>
         <button type="button" aria-expanded={expanded} aria-controls={id}
-          aria-label={expanded ? "Fechar detalhes do acompanhamento" : "Detalhes do acompanhamento"}
+          aria-label={expanded ? "Fechar detalhes do acompanhamento" : "Mostrar detalhes do acompanhamento"}
           onClick={() => setOpenedOnRoute(expanded ? null : currentRoute)}
           className="press inline-flex min-h-10 shrink-0 items-center gap-1 rounded-xl border border-line-soft px-3 text-xs font-semibold text-text hover:bg-hover">
           <span className="hidden sm:inline">Detalhes</span>
@@ -137,7 +137,7 @@ export function LiveEventSpotlight() {
       </div>
 
       <div id={id} role="group" aria-label="Detalhes do evento em destaque"
-        className={"absolute inset-x-0 top-full border-b border-line bg-surface shadow-[0_18px_36px_-24px_rgba(0,0,0,.7)] " +
+        className={"border-t border-line-soft bg-surface shadow-[0_18px_36px_-24px_rgba(0,0,0,.7)] " +
           (expanded ? "block" : "hidden lg:group-hover:block lg:group-focus-within:block")}>
         <div className="container-page grid max-h-[65dvh] gap-4 overflow-y-auto py-4 sm:grid-cols-[minmax(0,1fr)_auto] sm:items-center sm:py-5">
           <div className="min-w-0">
