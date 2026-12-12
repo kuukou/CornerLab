@@ -1,0 +1,106 @@
+name: ESPN UFC card mirror
+
+# A public scoreboard snapshot for browsers when ESPN blocks Cloudflare and
+# cross-origin access. This is a periodic SCOREBOARD, not real-time telemetry.
+# Only writes the isolated data-branch live/espn.json file, never historical db.
+on:
+  push:
+    branches: [main, feat/espn-live-mirror-rich-card-20261212]
+    paths:
+      - ".github/workflows/espn-live-mirror.yml"
+      - "apps/web/espn-scoreboard.js"
+      - "scripts/espn-mirror-update.mjs"
+  schedule:
+    - cron: "*/5 * * * 6,0" # GitHub minimum schedule: 5 min on event weekends (UTC)
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: espn-live-mirror
+  cancel-in-progress: false
+
+jobs:
+  fetch:
+    name: Sanitize ESPN without write access
+    runs-on: ubuntu-latest
+    timeout-minutes: 4
+    outputs:
+      should_publish: ${{ steps.scoreboard.outputs.should_publish }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version-file: .nvmrc
+      - name: Download and validate fact-only live scoreboard
+        id: scoreboard
+        run: |
+          mkdir -p "$RUNNER_TEMP/espn"
+          node scripts/espn-mirror-update.mjs "$RUNNER_TEMP/espn/espn.json"
+          if [ -s "$RUNNER_TEMP/espn/espn.json" ]; then
+            echo "should_publish=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "should_publish=false" >> "$GITHUB_OUTPUT"
+          fi
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        if: steps.scoreboard.outputs.should_publish == 'true'
+        with:
+          name: espn-sanitized
+          path: ${{ runner.temp }}/espn/espn.json
+          retention-days: 1
+
+  publish:
+    name: Publish isolated scoreboard in data branch
+    needs: fetch
+    if: needs.fetch.outputs.should_publish == 'true'
+    runs-on: ubuntu-latest
+    timeout-minutes: 4
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: espn-sanitized
+          path: snapshot
+      - name: Publish only live/espn.json without triggering Cloudflare rebuilds
+        env:
+          GH_TOKEN: ${{ github.token }}
+          REPO: ${{ github.repository }}
+        run: |
+          set -euo pipefail
+          python - <<'PY'
+          import json
+          from datetime import datetime, timezone
+          from pathlib import Path
+          doc = json.loads(Path('snapshot/espn.json').read_text())
+          assert doc['schema_version'] == 1 and doc['source'] == 'espn_scoreboard'
+          assert doc['source_updated_at'] is None
+          assert 1 <= len(doc['events']) <= 5
+          age = (datetime.now(timezone.utc) - datetime.fromisoformat(doc['fetched_at'].replace('Z', '+00:00'))).total_seconds()
+          assert -30 <= age <= 240
+          assert len(Path('snapshot/espn.json').read_bytes()) < 250000
+          PY
+          git config --global user.name "cornerlab-bot"
+          git config --global user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git clone --quiet --depth 1 --branch data "https://x-access-token:${GH_TOKEN}@github.com/${REPO}.git" mirror-data
+          mkdir -p mirror-data/live
+          cp snapshot/espn.json mirror-data/live/espn.json
+          cd mirror-data
+          git add live/espn.json
+          if git diff --cached --quiet; then
+            echo "ESPN no changes"; exit 0
+          fi
+          git commit -q -m "live: ESPN scoreboard snapshot $(date -u +%Y-%m-%dT%H:%MZ)"
+          for attempt in 1 2 3; do
+            git fetch --quiet origin data
+            git rebase --quiet origin/data
+            if git push --quiet origin HEAD:data; then
+              echo "Published ESPN mirror at $(date -u +%H:%MZ)"
+              exit 0
+            fi
+            sleep 2
+          done
+          echo "::error::Failed to publish isolated ESPN mirror"; exit 1
