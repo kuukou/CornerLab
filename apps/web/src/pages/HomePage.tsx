@@ -3,6 +3,7 @@ import { brtTime, estimatedFightWindow, eventSchedule } from "@/data/eventTiming
 import { api } from "@/data/api";
 import type { EventSummary, FightEvent } from "@/data/schema";
 import { useData } from "@/data/useData";
+import { useEventAutoRefresh } from "@/data/useEventAutoRefresh";
 import { daysUntil, fmt, method, weightClass } from "@/lib/format";
 import { EmptyState, PageSkeleton, SectionHeader, TextLink } from "@/components/ui/primitives";
 import { CardInsights } from "./home/CardInsights";
@@ -233,7 +234,7 @@ export function QuickAccess() {
 }
 
 function FeaturedCard({ summary, recent, upcoming }: { summary: EventSummary; recent: EventSummary[]; upcoming: EventSummary[] }) {
-  const event = useData(() => api.event(summary.id), `event-${summary.id}`);
+  const event = useEventAutoRefresh(summary.id);
   if (event.status !== "ready") return <div className="container-page mt-10">{event.status === "loading" && <PageSkeleton />}<UpcomingList events={upcoming} /></div>;
   return (
     <div className="container-page mt-12 grid gap-12 lg:grid-cols-[minmax(0,1fr)_20rem] lg:gap-14">

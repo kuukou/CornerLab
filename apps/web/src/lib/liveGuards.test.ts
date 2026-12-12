@@ -83,6 +83,26 @@ describe("CornerLab Live source guards", () => {
     expect(assessLiveEvent(completed, live, live.provider, NOW).state).toBe("mismatch");
   });
 
+  it("rejects contradictory simultaneous running bouts instead of inventing a current fight", () => {
+    const secondId = "5".repeat(16);
+    const otherA = "c".repeat(16);
+    const otherB = "d".repeat(16);
+    const expanded = { ...current, bouts: [
+      ...current.bouts,
+      { ...current.bouts[0]!, id: secondId, order: 1, a_id: otherA, b_id: otherB },
+    ] };
+    const disputed: LiveEvent = { ...live, bouts: [
+      ...live.bouts,
+      { ...live.bouts[0]!, bout_id: secondId,
+        a: { ...live.bouts[0]!.a, fighter_id: otherA },
+        b: { ...live.bouts[0]!.b, fighter_id: otherB },
+      },
+    ] };
+    const assessment = assessLiveEvent(expanded, disputed, live.provider, NOW);
+    expect(assessment.state).toBe("mismatch");
+    expect(assessment.verifiedBouts.size).toBe(0);
+  });
+
   it("prevents sequence replay and retrograde timestamps", () => {
     expect(acceptLiveSequence(null, live)).toBe(true);
     expect(acceptLiveSequence(live, live)).toBe(false);

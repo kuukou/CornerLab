@@ -175,7 +175,7 @@ def main() -> int:
                             # New immersive surfaces are captured beyond the first screen.
                             # Verify both themes and narrow/wide breakpoints with real Chromium.
                             if label == "event-detail":
-                                night = page.get_by_role("region", name="Event Center 2.0 — modo noite de luta")
+                                night = page.get_by_role("region", name="Event Center 3.0 — modo noite de luta")
                                 if night.count() != 1:
                                     problems.append(f"{key}: missing night-of-fight center")
                                 elif width in (320, 768, 1440):

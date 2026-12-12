@@ -94,6 +94,10 @@ describe("Faixa global do evento", () => {
     fireEvent.click(screen.getByRole("button", { name: "Detalhes do acompanhamento" }));
     expect(screen.getByText("Golpes significativos: 12 × 8")).toBeInTheDocument();
     expect(screen.getByText("Quedas: 1 × 0")).toBeInTheDocument();
+    expect(screen.getByRole("link", { name: /Ver Event Center/ }))
+      .toHaveAttribute("href", "/eventos/" + summary.id + "?luta=" + fight.bouts[0]!.id + "#noite-de-luta");
+    expect(screen.getByRole("link", { name: /Abrir noite de luta/ }))
+      .toHaveAttribute("href", "/eventos/" + summary.id + "?luta=" + fight.bouts[0]!.id + "#noite-de-luta");
   });
   it("permanece sem live quando a fonte está ativa mas nenhum round foi observado", () => {
     vi.mocked(useLiveEvent).mockReturnValue({ status: "live", provider: "licenciado", bouts: new Map() });

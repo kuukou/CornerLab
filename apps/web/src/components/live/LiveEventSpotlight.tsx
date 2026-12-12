@@ -91,6 +91,7 @@ export function LiveEventSpotlight() {
   const observation = playing?.observation;
   const headline = bout && observation ? liveHeadline(bout, observation) : null;
   const destination = "/eventos/" + selected.id + "#noite-de-luta";
+  const activeDestination = bout ? "/eventos/" + selected.id + "?luta=" + bout.id + "#noite-de-luta" : destination;
   const status = playing ? "AO VIVO" : phase === "preview" ? "PRÓXIMO UFC" :
     phase === "results" ? "RESULTADOS" : "DIA DE UFC";
   const subtext = headline?.phase ??
@@ -110,7 +111,7 @@ export function LiveEventSpotlight() {
       onMouseLeave={() => setSuppressHover(false)}
       className="group relative sticky top-16 z-30 border-b border-line bg-surface/95 shadow-[0_10px_30px_-28px_rgba(0,0,0,.8)] backdrop-blur-lg">
       <div className="container-page flex min-h-[3.75rem] min-w-0 items-center gap-2 py-2 sm:gap-3">
-        <Link to={destination} className="group/link flex min-h-11 min-w-0 flex-1 items-center gap-2.5 rounded-lg py-1 outline-offset-2 hover:text-text sm:gap-4">
+        <Link to={activeDestination} className="group/link flex min-h-11 min-w-0 flex-1 items-center gap-2.5 rounded-lg py-1 outline-offset-2 hover:text-text sm:gap-4">
           <span className={"inline-flex shrink-0 items-center gap-1.5 rounded-lg border px-2 py-1.5 text-[10px] font-black tracking-[.07em] sm:px-3 " +
             (playing
               ? "border-side-a/45 bg-side-a/10 text-side-a"
@@ -202,7 +203,7 @@ export function LiveEventSpotlight() {
                 : "Sem telemetria ao vivo homologada neste momento. A programação não indica que uma luta começou. Atualização automática ao conectar uma fonte autorizada."}
             </p>
           </div>
-          <Link to={destination} onClick={() => setOpenedOnRoute(null)}
+          <Link to={activeDestination} onClick={() => setOpenedOnRoute(null)}
             className="corner-action inline-flex min-h-11 shrink-0 items-center justify-center gap-2 rounded-xl bg-accent px-4 text-xs font-bold text-on-accent hover:bg-accent-strong">
             Abrir noite de luta <Icon name="chevronRight" size={15}/>
           </Link>
