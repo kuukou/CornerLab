@@ -29,6 +29,11 @@ jobs:
             process.exitCode = 1;
           }
           JS
+      - name: Inspect ESPN CORS for a safe direct-browser fallback
+        shell: bash
+        run: |
+          curl -sS --max-time 12 -D "$RUNNER_TEMP/espn-headers" -o /dev/null -H 'Origin: https://cornerlab-9op.pages.dev' 'https://site.api.espn.com/apis/site/v2/sports/mma/ufc/scoreboard'
+          grep -iE '^(access-control-allow-origin|access-control-allow-methods|vary|content-type|server):' "$RUNNER_TEMP/espn-headers" || true
       - name: Test deployed ESPN edge and upstream status without leaking payload
         shell: bash
         run: |
