@@ -11,7 +11,7 @@ const snapshot = {
       a_id: null, b_id: "bf60dd3256801649", order: 12, result: null, note: null,
       segment: null, sources: [], title_fight: false, weight_class: "Flyweight" },
   ],
-} as FightEvent;
+} as unknown as FightEvent;
 const source: EspnBout = {
   id: "401936140", fighters: [{ id: "5310567", name: "Roque Conceicao" }, { id: "5399264", name: "Nilson Rojas" }],
   state: "walkouts", round: null, clock: null, winner_id: null, division: "Flyweight", detail: "Walkouts",
