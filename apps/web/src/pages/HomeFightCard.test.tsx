@@ -42,5 +42,7 @@ describe("Análise de confronto em todas as lutas da home", () => {
       .toHaveAttribute("href", "/eventos/event-123");
     expect(screen.getAllByText("Luta principal")).toHaveLength(1);
     expect(screen.getAllByRole("button", { name: /Ver simulação Fight IQ:/ })).toHaveLength(4);
+    expect(screen.queryByRole("dialog")).not.toBeInTheDocument();
+    expect(document.querySelectorAll("[data-fight-iq-inline='card']")).toHaveLength(3);
   });
 });
