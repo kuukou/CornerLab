@@ -36,6 +36,13 @@
 - **Sem ativação pública nesta etapa**: direitos de publicação dos dados UFC, cobertura real, IDs específicos, proveniência de timestamps e coletor centralizado com quota global ainda não comprovados. Nunca apresentar testes offline como conexão da API em produção.
 - Antes de iniciar trabalho futuro, conferir se a PR correspondente foi integrada e se os checks passaram, pois o registro é atualizado no branch da própria PR.
 
+## Ensaio de configuração da Cloudflare — 12/12/2026
+
+- **Usuário inseriu** o segredo `APISPORTS_MMA_KEY` no projeto Cloudflare Pages `cornerlab`, ambiente Production; na conferência do painel aparecia tipo `Segredo`, valor `Valor criptografado`. **Não pedir novamente a chave.**
+- O suporte API-Sports informou neste chat que o Free oferece **100 requisições por dia**, restringe temporadas a **Y-4 até Y-2** e parâmetros de data a **D-1/D/D+1**; a atualização nominal de estatísticas dos atletas a cada 30 segundos **não comprova feed de rounds UFC no evento atual**; direitos para publicação de UFC precisam ser esclarecidos com os titulares quando aplicável.
+- A [nova etapa Cloudflare readiness](api-sports-production-bridge.md) adiciona endpoint **sem requisições externas** que detecta apenas a presença da credencial no backend e indicador discreto na home. A detecção **não valida a chave, não consome cota, não testa cobertura e não ativa dados ao vivo**. Os testes em CI simulam os dois estados, falhas de rede e segredos não expostos. Conferir no GitHub/Actions se a PR foi integrada e o deploy validado, antes de afirmar publicação.
+- O coletor real e o acesso à temporada UFC vigente **continuam pendentes**; não tratar esse indicador de prontidão como ingestão concluída.
+
 ## Como continuar sem refazer trabalho
 
 1. Ler `AGENTS.md` e este arquivo. Identificar qual parte do roadmap o usuário está retomando.
