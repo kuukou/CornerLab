@@ -49,7 +49,7 @@ describe("Fight IQ compacto na home", () => {
     expect(screen.getAllByText("50.0%")).toHaveLength(2);
     expect(screen.getByText("7/7 métricas")).toBeInTheDocument();
     expect(screen.getByText("Mín. 12 lutas UFC")).toBeInTheDocument();
-    expect(screen.getByText(/não são odds/i)).toBeInTheDocument();
+    expect(screen.getAllByText(/não são odds/i)).toHaveLength(2);
 
     fireEvent.click(screen.getByText("Ver todos os indicadores e critérios"));
     expect(screen.getByText(/peso 1,2/)).toBeInTheDocument();
