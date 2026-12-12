@@ -1,0 +1,66 @@
+name: ESPN Live browser smoke (one-shot diagnostic)
+
+on:
+  push:
+    branches: [diag/espn-live-browser-20261212]
+
+permissions:
+  contents: read
+
+jobs:
+  smoke:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 8
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
+        with:
+          python-version: '3.12'
+      - name: Install real Chromium browser
+        run: |
+          python -m pip install --disable-pip-version-check playwright==1.56.0
+          python -m playwright install --with-deps chromium
+      - name: Confirm Cloudflare deployment and render live ESPN card in browser
+        env:
+          EXPECTED_COMMIT: 67d589122192b5577ef77a5ba050837e1d025225
+        run: |
+          python - <<'PY'
+          import json, os, time, urllib.request
+          from playwright.sync_api import sync_playwright
+          base = 'https://cornerlab-9op.pages.dev'
+          expected = os.environ['EXPECTED_COMMIT']
+          deployed = False
+          for i in range(30):
+              try:
+                  req = urllib.request.Request(base + '/ops/build.json?check=' + str(i), headers={'Cache-Control':'no-cache'})
+                  with urllib.request.urlopen(req, timeout=15) as res:
+                      build = json.load(res)
+                  if build.get('commit_sha') == expected:
+                      deployed = True
+                      break
+              except (OSError, ValueError) as err:
+                  print('build verification: retry')
+              time.sleep(5)
+          assert deployed, 'new main commit was not published on Cloudflare'
+          print('Cloudflare main revision: CONFIRMED')
+          with sync_playwright() as p:
+              browser = p.chromium.launch(headless=True)
+              page = browser.new_page(viewport={'width': 390, 'height': 844})
+              responses = []
+              def record(r):
+                  if '/api/live/espn' in r.url or 'site.api.espn.com/apis/site/v2/sports/mma/ufc/scoreboard' in r.url:
+                      responses.append((r.url.split('?')[0].split('/')[2], r.status))
+              page.on('response', record)
+              page.goto(base + '/eventos/75279a6b99f028cc#noite-de-luta', wait_until='domcontentloaded', timeout=45000)
+              panel = page.get_by_role('region', name='Placar ESPN')
+              panel.wait_for(state='visible', timeout=35000)
+              content = panel.inner_text()
+              print('ESPN panel visible in real Chromium:', bool(content))
+              print('Transport status observations:', responses)
+              assert 'Acompanhamento ESPN' in content
+              assert any('site.api.espn.com' in host and status == 200 for host, status in responses) or any('cornerlab-9op.pages.dev' in host and status == 200 for host,status in responses), 'no usable ESPN transport was observed'
+              print('Browser ESPN scoreboard: PASS')
+              browser.close()
+          PY
