@@ -39,6 +39,11 @@ export function assessLiveEvent(
   })) {
     return { state: "mismatch", verifiedBouts: empty() };
   }
+  // Contradictory simultaneous active fights cannot be picked arbitrarily.
+  // Reject the entire update to avoid an invented "current" bout.
+  if (observation.bouts.filter((bout) => bout.status === "round" || bout.status === "break").length > 1) {
+    return { state: "mismatch", verifiedBouts: empty() };
+  }
   const received = plausibleTime(observation.received_at, now);
   const observed = plausibleTime(observation.observed_at, now);
   if (received === null || observed === null || observed > received ||
