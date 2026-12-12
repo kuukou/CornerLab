@@ -22,8 +22,10 @@ test("ESPN walkouts are not an invented round, clock, strike count or official r
   assert.equal(result.events[0].bouts[0].round, null);
   assert.equal(result.events[0].bouts[0].clock, null);
   assert.equal(result.events[0].bouts[0].winner_id, null);
+  assert.equal(result.events[0].bouts[0].scheduled_rounds, null);
+  assert.equal(result.events[0].bouts[0].broadcast, null);
   assert.deepEqual(Object.keys(result.events[0].bouts[0]).sort(),
-    ["id", "fighters", "state", "round", "clock", "detail", "winner_id", "division"].sort());
+    ["id", "fighters", "state", "round", "clock", "detail", "winner_id", "division", "scheduled_rounds", "broadcast", "activity"].sort());
 });
 test("ESPN only shows round and clock when provided during active fighting", () => {
   const s = sample("in", "STATUS_IN_PROGRESS");
@@ -45,6 +47,24 @@ test("Final result only carries a winner if the source explicitly identifies exa
   assert.equal(bout.winner_id, "5399264");
   assert.equal(bout.round, null);
   assert.equal(bout.clock, null);
+});
+test("ESPN adapter includes public records, origin and only whitelisted source activity", () => {
+  const raw = sample("in", "STATUS_IN_PROGRESS");
+  const fight = raw.events[0].competitions[0];
+  fight.competitors[0].records = [{ name: "overall", summary: "13-3-0" }];
+  fight.competitors[0].athlete.flag = { alt: "Brazil" };
+  fight.format = { regulation: { periods: 3 } };
+  fight.broadcast = "Paramount+";
+  fight.details = [
+    { type: { text: "Takedown" } },
+    { type: { text: "<script>bad</script>" } },
+  ];
+  const observed = normalizeEspnScoreboard(raw).events[0].bouts[0];
+  assert.equal(observed.fighters[0].record, "13-3-0");
+  assert.equal(observed.fighters[0].country, "Brazil");
+  assert.equal(observed.scheduled_rounds, 3);
+  assert.equal(observed.broadcast, "Paramount+");
+  assert.deepEqual(observed.activity, ["Takedown"]);
 });
 test("Invalid objects and conflicting identities are discarded or rejected", () => {
   assert.throws(() => normalizeEspnScoreboard({ events: {} }));

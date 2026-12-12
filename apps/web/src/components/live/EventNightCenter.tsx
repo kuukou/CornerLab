@@ -3,6 +3,7 @@ import { Link, useLocation, useNavigate } from "react-router";
 import type { Bout, FightEvent } from "@/data/schema";
 import { useLiveEvent } from "@/data/useLiveEvent";
 import { useEspnLive, matchEspnBout, espnStateLabel } from "@/data/espnLive";
+import { EspnCardDigest, EspnFightDetails } from "./EspnCardDigest";
 import { eventSchedule, brtTime } from "@/data/eventTiming";
 import { fmt, weightClass } from "@/lib/format";
 import { Icon } from "@/components/ui/Icon";
@@ -57,7 +58,6 @@ export function EventNightCenter({ event, live }: { event: FightEvent; live: Liv
   const { trusted, active } = progress;
   const espnActive = espn.event?.bouts.find((item) => item.state === "live" || item.state === "walkouts" || item.state === "break");
   const espnMatched = espnActive ? event.bouts.find((bout) => matchEspnBout([espnActive], bout)) : undefined;
-  const espnFinished = espn.event?.bouts.filter((bout) => bout.state === "final").length ?? 0;
   const hasManualSelection = !!requestedBout && bouts.some((bout) => bout.id === requestedBout);
   const selected = (hasManualSelection ? filtered.find((bout) => bout.id === requestedBout) : undefined)
     ?? (active ? filtered.find((bout) => bout.id === active.id) : undefined)
@@ -116,41 +116,34 @@ export function EventNightCenter({ event, live }: { event: FightEvent; live: Liv
           <section aria-label="Placar ESPN" className="mt-5 rounded-xl border border-side-a/35 bg-side-a/5 p-3 sm:p-4">
             <div className="flex flex-wrap items-center justify-between gap-2">
               <span className="text-xs font-extrabold uppercase tracking-[.11em] text-text">Acompanhamento ESPN · status provisório</span>
-              <span className="text-[11px] font-semibold text-muted">Atualização automática · 30 s</span>
+              <span className="text-[11px] font-semibold text-muted">Revisão automática do card</span>
             </div>
-            {espnActive ? (
-              <div className="mt-3 flex flex-col gap-2 sm:flex-row sm:items-center sm:justify-between">
-                <div className="min-w-0">
-                  <p className="text-sm font-extrabold text-text">{espnActive.fighters[0].name} × {espnActive.fighters[1].name}</p>
-                  <p className="mt-1 text-xs font-semibold text-side-a">{espnStateLabel(espnActive)}</p>
-                  {espnActive.detail && <p className="mt-1 text-[11px] text-muted">{espnActive.detail}</p>}
-                </div>
-                {espnMatched && <button type="button" onClick={() => { setScope("all"); navigateSelection(espnMatched.id); }}
-                  className="press min-h-10 shrink-0 rounded-lg border border-side-a/40 px-3 text-xs font-bold hover:bg-raised">
-                  Abrir confronto atual
-                </button>}
+            {espnMatched && <button type="button"
+              onClick={() => { setScope("all"); navigateSelection(espnMatched.id); }}
+              className="press mt-3 min-h-10 rounded-lg border border-side-a/40 bg-raised px-3 text-xs font-bold hover:bg-hover">
+              Abrir confronto atual
+            </button>}
+            <EspnCardDigest espn={espn.event} event={event}
+              fetchedAt={espn.fetchedAt} delivery={espn.delivery}/>
+            <details className="mt-4 rounded-xl border border-line-soft bg-surface/60 p-3">
+              <summary className="cursor-pointer text-xs font-bold text-text">Conferir os {espn.event.bouts.length} confrontos na ESPN</summary>
+              <div className="mt-3 grid min-w-0 gap-2 sm:grid-cols-2 lg:grid-cols-3">
+                {espn.event.bouts.map((item) => {
+                  const linked = event.bouts.find((bout) => matchEspnBout([item], bout) !== null);
+                  const winner = item.fighters.find((fighter) => fighter.id === item.winner_id);
+                  return <button key={item.id} type="button" disabled={!linked}
+                    onClick={() => { if (linked) { setScope("all"); navigateSelection(linked.id); } }}
+                    className={"press min-w-0 rounded-lg border px-3 py-2 text-left text-xs " +
+                      (item.state === "live" || item.state === "walkouts" || item.state === "break"
+                        ? "border-side-a/45 bg-raised text-text" : "border-line-soft bg-bg/40 text-muted") +
+                      (!linked ? " cursor-default" : " hover:border-accent/50")}>
+                    <span className="block break-words font-semibold text-text">{item.fighters.map((f) => f.name).join(" × ")}</span>
+                    <span className="mt-1 block text-[11px]">{espnStateLabel(item)}</span>
+                    {winner && <span className="mt-1 block text-[11px] text-text">ESPN: {winner.name} venceu (provisório)</span>}
+                  </button>;
+                })}
               </div>
-            ) : <p className="mt-2 text-xs text-muted">Nenhum combate em andamento informado pela ESPN neste momento.</p>}
-            <p className="mt-3 text-[11px] leading-relaxed text-muted">
-              {espnFinished} encerradas segundo a ESPN de {espn.event.bouts.length} exibidas nesta fonte.
-              Não são resultados oficiais do CornerLab. Round e relógio só aparecem quando informados pela ESPN.
-            </p>
-            <div className="mt-3 flex gap-2 overflow-x-auto pb-1" aria-label="Status das lutas na ESPN">
-              {espn.event.bouts.map((item) => {
-                const linked = event.bouts.find((bout) => matchEspnBout([item], bout) !== null);
-                const stateText = espnStateLabel(item);
-                return <button key={item.id} type="button" disabled={!linked}
-                  onClick={() => { if (linked) { setScope("all"); navigateSelection(linked.id); } }}
-                  className={"press flex w-44 shrink-0 flex-col gap-1 rounded-lg border px-3 py-2 text-left text-xs " +
-                    (item.state === "live" || item.state === "walkouts" || item.state === "break"
-                      ? "border-side-a/45 bg-raised text-text" : "border-line-soft bg-surface/70 text-muted") +
-                    (!linked ? " cursor-default" : " hover:border-accent/50")}>
-                  <span className="line-clamp-2 font-semibold">{item.fighters[0].name} × {item.fighters[1].name}</span>
-                  <span className="text-[11px]">{stateText}</span>
-                </button>;
-              })}
-            </div>
-            <p className="mt-2 text-[11px] text-faint">Fonte ESPN: dados informativos sujeitos a atraso, interrupção ou revisão. A fonte licenciada e o histórico verificado continuam separados.</p>
+            </details>
           </section>
         )}
         <div className="mt-5 grid gap-2 sm:grid-cols-3">
@@ -300,13 +293,12 @@ export function EventNightCenter({ event, live }: { event: FightEvent; live: Liv
               )}
               {!selected.result && observation && observation.status !== "scheduled" && <LiveBoutInfo bout={observation} />}
               {espn.event && selected && matchEspnBout(espn.event.bouts, selected) && (
-                <div className="mt-4 rounded-xl border border-side-a/30 bg-side-a/5 p-4 text-sm">
-                  <p className="text-xs font-bold uppercase tracking-wide text-text">Situação na ESPN · não oficial</p>
-                  <p className="mt-1 text-sm font-semibold text-text">{espnStateLabel(matchEspnBout(espn.event.bouts, selected)!)}</p>
-                  <p className="mt-1 text-[11px] text-muted">Placar complementar; não é confirmação de resultado nem estatística oficial.</p>
+                <div className="mt-4 space-y-2">
+                  <p className="text-xs font-bold uppercase tracking-wide text-muted">Detalhes disponibilizados pela ESPN · provisórios</p>
+                  <EspnFightDetails fight={matchEspnBout(espn.event.bouts, selected)!} snapshot={selected} />
                 </div>
               )}
-              {!selected.result && !observation &&
+              {!selected.result && !observation && !(espn.event && matchEspnBout(espn.event.bouts, selected)) &&
                 <p className="mt-4 rounded-xl border border-dashed border-line-soft px-4 py-4 text-sm text-muted">
                   Sem telemetria verificada para esta luta. As estatísticas históricas continuam acessíveis na análise.
                 </p>}

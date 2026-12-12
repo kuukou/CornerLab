@@ -27,11 +27,16 @@ export function normalizeEspnScoreboard(input, receivedAt = new Date()) {
       const id = String(fight?.id ?? "");
       const rivals = fight?.competitors;
       if (!digits.test(id) || ids.has(id) || !Array.isArray(rivals) || rivals.length !== 2) continue;
-      const fighters = rivals.map((r) => ({
-        id: String(r?.id ?? ""),
-        name: clean(r?.athlete?.fullName || r?.athlete?.displayName),
-        winner: r?.winner === true,
-      }));
+      const fighters = rivals.map((r) => {
+        const record = r?.records?.find?.((item) => item?.name === "overall")?.summary;
+        return {
+          id: String(r?.id ?? ""),
+          name: clean(r?.athlete?.fullName || r?.athlete?.displayName),
+          winner: r?.winner === true,
+          record: typeof record === "string" && /^\d{1,3}-\d{1,3}-\d{1,3}$/.test(record) ? record : null,
+          country: clean(r?.athlete?.flag?.alt, 42) || null,
+        };
+      });
       if (fighters.some((f) => !digits.test(f.id) || !f.name) ||
           fighters[0].id === fighters[1].id) continue;
       ids.add(id);
@@ -52,12 +57,23 @@ export function normalizeEspnScoreboard(input, receivedAt = new Date()) {
       const clock = state === "live" && clockFormat.test(String(rawClock ?? "")) ? rawClock : null;
       const winner = state === "final" && fighters.filter((f) => f.winner).length === 1
         ? fighters.find((f) => f.winner).id : null;
+      const scheduledRounds = fight?.format?.regulation?.periods;
+      const rounds = Number.isInteger(scheduledRounds) && [3, 5].includes(scheduledRounds)
+        ? scheduledRounds : null;
+      const broadcast = clean(fight?.broadcast, 54) || null;
+      const activity = Array.isArray(fight?.details) ? fight.details
+        .filter((item) => item && typeof item.type?.text === "string" &&
+          /^(?:Round Start|Round End|Knockdown|Takedown|Takedown Attempt|Walkout|Fight Over|Results|Unofficial Winner Decision|Submission Attempt|Significant Strike)$/.test(item.type.text))
+        .slice(0, 8).map((item) => clean(item.type.text, 48)) : [];
       bouts.push({
         id,
-        fighters: fighters.map(({ id, name }) => ({ id, name })),
+        fighters: fighters.map(({ id, name, record, country }) => ({ id, name, record, country })),
         state, round, clock, detail,
         winner_id: winner,
         division: clean(fight?.type?.abbreviation, 55) || null,
+        scheduled_rounds: rounds,
+        broadcast,
+        activity,
       });
     }
     events.push({

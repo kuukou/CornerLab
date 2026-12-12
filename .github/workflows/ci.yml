@@ -41,6 +41,8 @@ jobs:
         run: node --test scripts/build-data-lab.check.mjs
       - name: Testar laboratório offline de fontes Live
         run: node --test ../../scripts/live-source-lab.test.mjs
+      - name: Testar espelho ESPN offline e janela de evento
+        run: node --test ../../scripts/espn-mirror-update.test.mjs
       - name: Testar gateway Live de provedor autorizado (offline)
         run: |
           node --test functions/api/live/live.check.mjs

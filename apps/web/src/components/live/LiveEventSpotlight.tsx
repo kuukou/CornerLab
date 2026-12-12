@@ -4,6 +4,7 @@ import { api } from "@/data/api";
 import { useData } from "@/data/useData";
 import { useLiveEvent } from "@/data/useLiveEvent";
 import { useEspnLive, matchEspnBout, espnStateLabel } from "@/data/espnLive";
+import { EspnCardDigest } from "./EspnCardDigest";
 import { brtTime } from "@/data/eventTiming";
 import { chooseEventSpotlight, spotlightCaption } from "@/lib/eventSpotlight";
 import type { Bout } from "@/data/schema";
@@ -109,7 +110,9 @@ export function LiveEventSpotlight() {
   const isLive = Boolean(playing || espnActive);
   const status = isLive ? "AO VIVO" : phase === "preview" ? "PRÓXIMO UFC" :
     phase === "results" ? "RESULTADOS" : "DIA DE UFC";
-  const subtext = headline?.phase ??
+  const subtext = (headline?.phase && espnActive && espn.event
+    ? headline.phase + " · " + espn.event.bouts.filter((item) => item.state === "final").length + "/" + espn.event.bouts.length + " encerradas"
+    : headline?.phase) ??
     (phase === "preview" && selection.startUtc
       ? "Início anunciado às " + brtTime(selection.startUtc) + " (Brasília)"
       : validated ? "Fonte verificada · aguardando luta em andamento"
@@ -178,6 +181,9 @@ export function LiveEventSpotlight() {
               </p>
             )}
             {headline && <p className="mt-2 text-sm font-bold text-text">{headline.phase}</p>}
+            {espn.event && <EspnCardDigest espn={espn.event} event={event}
+              fetchedAt={espn.fetchedAt} delivery={espn.delivery} />}
+
             {espnActive && !playing && <p className="mt-2 text-xs text-muted">Placar ESPN atualizado automaticamente; status sujeito a atraso e revisão. Não constitui resultado oficial.</p>}
             {event && (
               <p className="mt-3 text-xs font-semibold text-muted">
