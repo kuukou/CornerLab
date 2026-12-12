@@ -4,6 +4,13 @@ import { MemoryRouter, useLocation } from "react-router";
 import type { FightEvent } from "@/data/schema";
 import type { useLiveEvent } from "@/data/useLiveEvent";
 import { EventNightCenter, eventNightStatus, nightCardOrder } from "./EventNightCenter";
+import { useEspnLive } from "@/data/espnLive";
+import { vi, beforeEach } from "vitest";
+
+vi.mock("@/data/espnLive", async (getOriginal) => {
+  const original = await getOriginal<typeof import("@/data/espnLive")>();
+  return { ...original, useEspnLive: vi.fn() };
+});
 
 const event = {
   id: "1111111111111111",
@@ -24,6 +31,7 @@ const event = {
 type State = ReturnType<typeof useLiveEvent>;
 const offline: State = { status: "disabled", bouts: new Map(), provider: null };
 afterEach(cleanup);
+beforeEach(() => vi.mocked(useEspnLive).mockReturnValue({ status: "unavailable", event: null, fetchedAt: null }));
 
 describe("Event Center 3.0", () => {
   it("mantém ordenação imutável da navegação sem alegar horário exato", () => {
@@ -89,6 +97,25 @@ describe("Event Center 3.0", () => {
     expect(screen.getByTestId("url").textContent).not.toContain("luta=");
     expect(screen.getByRole("button", { name: "Ver confronto: Atleta Preliminar A contra Atleta Preliminar B" }))
       .toHaveAttribute("aria-pressed", "true");
+  });
+  it("mostra placar ESPN separado mesmo com a fonte licenciada desativada", () => {
+    vi.mocked(useEspnLive).mockReturnValue({
+      status: "ready", fetchedAt: "2026-12-12T22:10:00Z",
+      event: { id: "600061401", name: event.name, short_name: "UFC 999",
+        date: "2027-01-30T20:00:00Z",
+        bouts: [{
+          id: "401936140", fighters: [{ id: "5310567", name: "Atleta Preliminar A" }, { id: "5399264", name: "Atleta Preliminar B" }],
+          state: "walkouts", round: null, clock: null, detail: "Walkouts", winner_id: null, division: "Lightweight",
+        }],
+      },
+    });
+    render(<MemoryRouter><EventNightCenter event={event} live={offline} /></MemoryRouter>);
+    const espn = screen.getByRole("region", { name: "Placar ESPN" });
+    expect(within(espn).getByText(/Acompanhamento ESPN/)).toBeInTheDocument();
+    expect(within(espn).getAllByText(/Entradas no octógono/).length).toBeGreaterThan(0);
+    expect(within(espn).getByRole("button", { name: "Abrir confronto atual" })).toBeInTheDocument();
+    expect(screen.getByText(/AO VIVO · placar ESPN/)).toBeInTheDocument();
+    expect(screen.getByRole("progressbar", { name: "Progresso de resultados oficiais" })).toHaveAttribute("aria-valuenow", "0");
   });
   it("abre confronto específico por URL, sem exigir fonte Live", () => {
     render(<MemoryRouter initialEntries={["/eventos/1111111111111111?luta=3333333333333333#noite-de-luta"]}>
