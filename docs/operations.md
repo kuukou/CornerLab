@@ -29,6 +29,9 @@ O workflow **Production monitor** (`.github/workflows/production-monitor.yml`) r
 
 Verificações automáticas:
 
+**Adição — integração MMA:** o monitor consulta apenas os endpoints públicos da própria plataforma `/api/live/provider-readiness` e `/api/live/status`. O primeiro verifica se a Cloudflare enxerga o segredo `APISPORTS_MMA_KEY` (sem jamais exibir a chave ou autenticar com a API), e o segundo confirma que as rotas Pages Functions estão ativas, aceitando `disabled` ou um contrato `active` com timestamp válido. Isso não faz requisições ao fornecedor nem altera os dados. Caso a chave desapareça ou a rota vire HTML/404, o monitor informa FAIL sem reiniciar a integração automaticamente.
+
+
 1. **Aplicação disponível**: resposta HTML na home, marcação React e cabeçalhos de segurança (CSP e `nosniff`).
 2. **Versão realmente publicada**: `/ops/build.json` gerado pelo build expõe apenas o SHA do commit, data da build, data/contagens do snapshot e quantidade de registros de fotos embutidos. Não contém credenciais. O monitor compara o SHA à `main`. Descompasso recente recebe aviso durante a janela de até **3 h**; depois vira falha.
 3. **Dados públicos íntegros**: verifica que `/data/manifest.json` não é fixture; lê `events.json` e `fighters/index.json`; confere contagens e **SHA-256** desses índices e de uma amostra de detalhes de evento/lutador contra o manifest publicado.
