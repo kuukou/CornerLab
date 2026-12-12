@@ -11,6 +11,7 @@ import { Icon } from "@/components/ui/Icon";
 import { FighterPhoto } from "@/components/fighter/FighterPhoto";
 import { FavoriteAlerts } from "@/components/fighter/FavoriteAlerts";
 import { LiveOverview } from "@/components/live/LiveOverview";
+import { ApiSportsReadiness } from "@/components/live/ApiSportsReadiness";
 import { EventCountdown } from "@/components/live/EventCountdown";
 import { FeaturedEventContext, verifiedMainTitle } from "./home/FeaturedEventContext";
 import { SummaryTitleBelt } from "@/components/fight/TitleBelt";
@@ -40,6 +41,7 @@ export function HomePage() {
         </div>
       </section>
       <QuickAccess />
+      <ApiSportsReadiness />
       <FavoriteAlerts />
       <FeaturedCard summary={featured} recent={recent} upcoming={upcoming.filter((e) => e.id !== featured.id)} />
     </>

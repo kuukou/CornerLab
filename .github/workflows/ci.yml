@@ -42,7 +42,9 @@ jobs:
       - name: Testar laboratório offline de fontes Live
         run: node --test ../../scripts/live-source-lab.test.mjs
       - name: Testar gateway Live de provedor autorizado (offline)
-        run: node --test functions/api/live/live.check.mjs
+        run: |
+          node --test functions/api/live/live.check.mjs
+          node --test functions/api/live/provider-readiness.check.mjs
       - name: Testar configuração pública de autenticação sem chaves reais
         run: node --test functions/api/auth/config.check.mjs
       - name: Auditoria de dependências (produção)

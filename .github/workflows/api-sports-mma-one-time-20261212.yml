@@ -1,0 +1,58 @@
+name: API-Sports MMA one-time private test — 2026-12-12
+
+# One-time owner-approved diagnostic when this file is first merged to main.
+# No schedule, no public relay, no stored data, no secret exposure, no retries.
+# This workflow cannot consume API quota after 2026-12-12 UTC.
+on:
+  push:
+    branches: [main]
+    paths:
+      - ".github/workflows/api-sports-mma-one-time-20261212.yml"
+
+permissions:
+  contents: read
+
+concurrency:
+  group: api-sports-mma-one-time-20261212
+  cancel-in-progress: false
+
+jobs:
+  private_one_time:
+    name: One authenticated private request (only on 2026-12-12 UTC)
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    env:
+      APISPORTS_MMA_KEY: ${{ secrets.APISPORTS_MMA_KEY }}
+    steps:
+      - name: Check exact one-day window before any provider request
+        id: window
+        shell: bash
+        run: |
+          if [ "$(date -u +%F)" = "2026-12-12" ]; then
+            echo "permitted=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "Only the original UTC day may trigger this one-time private test. No provider call."
+            echo "No provider call: outside the authorized UTC date." >> "$GITHUB_STEP_SUMMARY"
+            echo "permitted=false" >> "$GITHUB_OUTPUT"
+          fi
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        if: steps.window.outputs.permitted == 'true'
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
+        if: steps.window.outputs.permitted == 'true'
+        with:
+          python-version: "3.12"
+      - name: Safe single-request private probe (sanitized metadata only)
+        if: steps.window.outputs.permitted == 'true'
+        shell: bash
+        run: |
+          set -euo pipefail
+          if [ -z "$APISPORTS_MMA_KEY" ]; then
+            echo "::error::APISPORTS_MMA_KEY GitHub secret missing"
+            exit 1
+          fi
+          python scripts/api_sports_mma_lab.py --probe-once --free-window-preflight --date 2026-12-12 \
+            --acknowledge-provider-terms --authorize-one-private-request >> "$GITHUB_STEP_SUMMARY"
+          echo "" >> "$GITHUB_STEP_SUMMARY"
+          echo "**Private test only. No UFC content stored/published, no live telemetry validated.**" >> "$GITHUB_STEP_SUMMARY"
