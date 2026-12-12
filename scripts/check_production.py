@@ -26,7 +26,7 @@ MAX_BODY = 8 * 1024 * 1024
 ID = re.compile(r"^[0-9a-f]{16}$")
 SHA = re.compile(r"^[0-9a-f]{40}$")
 DIGEST = re.compile(r"^[0-9a-f]{64}$")
-SAFE_PATH = re.compile(r"^/(?:|ops/build\.json|lab/index\.json|data/(?:manifest|events|fighters/index)\.json|data/(?:events|fighters)/[0-9a-f]{16}\.json)$")
+SAFE_PATH = re.compile(r"^/(?:|ops/build\.json|lab/index\.json|api/live/(?:status|provider-readiness)|data/(?:manifest|events|fighters/index)\.json|data/(?:events|fighters)/[0-9a-f]{16}\.json)$")
 
 
 class NoRedirect(HTTPRedirectHandler):
@@ -140,6 +140,45 @@ class Monitor:
         if header(headers, "x-content-type-options").lower() != "nosniff":
             raise ValueError("cabeçalho nosniff ausente")
         self.add("Página e headers", "PASS", "Home disponível, CSP e nosniff ativos")
+
+    def check_provider_readiness(self) -> None:
+        """Verify Cloudflare sees the server secret, without spending API quota."""
+        payload, body = json_response(self.fetcher, "/api/live/provider-readiness")
+        expected = {"schema_version", "provider", "credentials", "verification",
+                    "current_ufc_live", "publication"}
+        if (not isinstance(payload, dict) or set(payload) != expected or
+                payload.get("schema_version") != 1 or
+                payload.get("provider") != "api_sports_mma" or
+                payload.get("verification") != "not_tested" or
+                payload.get("current_ufc_live") != "not_verified" or
+                payload.get("publication") != "disabled"):
+            raise ValueError("Contrato da conexão API-Sports inválido ou alegação Live não verificada")
+        if payload.get("credentials") != "server_configured":
+            raise ValueError("Cloudflare não reconhece APISPORTS_MMA_KEY em produção")
+        if len(body) > 2048:
+            raise ValueError("Endpoint público de configuração deve ser mínimo")
+        self.add("Cloudflare API-Sports", "PASS",
+                 "Segredo presente no runtime; autenticação externa e Live ainda não verificados")
+
+    def check_live_gateway(self) -> None:
+        """Ensure dynamic Pages Function exists and does not spoof real telemetry."""
+        doc, raw = json_response(self.fetcher, "/api/live/status")
+        if (not isinstance(doc, dict) or set(doc) !=
+                {"schema_version", "mode", "provider", "updated_at"} or
+                doc.get("schema_version") != 1):
+            raise ValueError("Gateway Live dinâmico ausente ou inválido")
+        if doc.get("mode") == "disabled" and doc.get("provider") is None and doc.get("updated_at") is None:
+            self.add("Gateway Live", "PASS", "Endpoint dinâmico responde disabled; sem feed público simulado")
+            return
+        if (doc.get("mode") != "active" or not isinstance(doc.get("provider"), str) or
+                not 2 <= len(doc["provider"]) <= 80 or not isinstance(doc.get("updated_at"), str) or
+                len(raw) > 2048):
+            raise ValueError("Gateway Live reportou estado ativo sem contrato válido")
+        stamp = parse_date(doc["updated_at"])
+        age = (self.now - stamp).total_seconds()
+        if not -30 <= age <= 90:
+            raise ValueError("Gateway Live reportou status ativo com atualização fora do TTL")
+        self.add("Gateway Live", "PASS", "Gateway ativo com estado e timestamp válidos")
 
     def check_build(self, expected_commit: str | None, commit_date: str | None) -> dict:
         build, _ = json_response(self.fetcher, "/ops/build.json")
@@ -283,6 +322,8 @@ class Monitor:
     def run(self, *, expected_commit: str | None = None, commit_date: str | None = None,
             photos: Path | None = None) -> list[tuple[str, str, str]]:
         self.attempt("Página e headers", self.check_html)
+        self.attempt("Cloudflare API-Sports", self.check_provider_readiness)
+        self.attempt("Gateway Live", self.check_live_gateway)
         build = self.attempt("Identificador do deploy", lambda: self.check_build(expected_commit, commit_date))
         manifest = self.attempt("Snapshot publicado", self.check_snapshot)
         if isinstance(build, dict) and isinstance(manifest, dict):
