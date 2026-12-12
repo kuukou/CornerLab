@@ -241,7 +241,7 @@ export function useEspnLive(event: FightEvent | null): UseEspnLiveResult {
     };
   }, [key, eligible, event]);
 
-  const fresh = state.value && isEspnFresh(state.value.fetched_at, Date.now(),
+  const fresh = state.value && isEspnFresh(state.value.fetched_at, undefined,
     state.value.delivery === "mirror" ? MIRROR_TTL : LIVE_TTL);
   const selected = fresh && event ? matchEspnEvent(state.value!.events, event) : null;
   return {
