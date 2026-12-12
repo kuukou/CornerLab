@@ -1,0 +1,55 @@
+# CornerLab — registro de continuidade entre conversas
+
+**Última conferência: 12/12/2026.** Registro criado para impedir perda de contexto quando uma conversa atinge o limite ou começa outra. Leia este documento antes de executar qualquer tarefa e **confirme fatos mutáveis com o GitHub/Actions**. Nunca use este documento como prova de que uma API está disponível neste instante.
+
+## Projeto e acordos de execução
+
+- Repositório: [kuukou/CornerLab](https://github.com/kuukou/CornerLab).
+- Site publicado: [cornerlab-9op.pages.dev](https://cornerlab-9op.pages.dev/).
+- Objetivo: plataforma UFC/MMA de histórico, eventos, luta em destaque, comparações e experiência de noite de luta, com interface fluida, limpa, interativa, acessível e responsiva (mobile/tablet/desktop; claro/escuro).
+- Preferência do responsável: execução técnica autônoma; **não pedir novamente autorizações ou configurações já dadas**; auditar, implementar, corrigir falhas, executar testes e **só fazer merge quando TODOS os checks necessários estiverem verdes**. Informar o que foi confirmado e o que não foi.
+- Preservar todas as funcionalidades já entregues, credenciais e dados; não inventar números ou status em tempo real; não expor segredo algum.
+- Um erro antigo num workflow ou PR já substituído não significa defeito atual. Avaliar estado atual e evitar reverter PRs aprovados.
+
+## Entregas existentes — não começar do zero
+
+- Eventos, calendário e cards, resultados publicados, perfis e fotos de lutadores, favoritos/conta, busca, Fight IQ, simulador **experimental e não calibrado como probabilidade**, Data Lab, evolução de lutadores, análises por confronto e componentes de navegação.
+- **CornerLab Live 3.0:** PR [#101](https://github.com/kuukou/CornerLab/pull/101), merge em `27827bad9c067a37ccc1e8f841739d9c73b2ee99` em 12/12/2026. Navegação mobile compacta, confronto por URL, botão para seguir a luta verificada, progresso por resultados **do snapshot publicado**, revalidação do card a cada 3 minutos perto da data do evento e verificação de identidade/freshness do feed. **11/11 checks antes e após o merge passaram**, incluindo visual em cinco larguras × dois temas, CI, segurança e monitor de produção.
+- PR [#98](https://github.com/kuukou/CornerLab/pull/98): corrigiu botão Detalhes e destaque de análise Fight IQ na home; integrado após testes. PR [#100](https://github.com/kuukou/CornerLab/pull/100): substituiu PR #8 antigo e atualizou Actions; integrado após testes. Estes fatos são históricos, não um pedido de repetição.
+
+## API-Sports MMA — integração já configurada e ensaiada
+
+**NÃO dizer que o usuário não integrou a API.** Foram feitos cadastro, inserção do segredo no GitHub, correções e execuções manuais. Não pedir que a pessoa crie outra chave, volte ao GitHub para cadastrá-la ou repita um teste já comprovado.
+
+- Workflow: [API-Sports MMA private compatibility lab](../.github/workflows/api-sports-mma-lab.yml), endpoint fixo `https://v1.mma.api-sports.io/fights`; autenticação backend pelo segredo `APISPORTS_MMA_KEY` via header `x-apisports-key`.
+- [Execução manual de **11/12/2026**, run **48868742871**](https://github.com/kuukou/CornerLab/actions/runs/48868742871): **dois jobs aprovados**, sendo testes offline e **consulta privada opcional**. A etapa de checagem de presença do segredo passou. O modo foi `one_private_request` com data UTC **2026-12-12**. Foram executados 12 testes offline (aprovados). Esse resultado comprova a execução técnica do diagnóstico, **não** cobertura UFC, dados de rounds ou publicação no site. O relatório da chamada privada não aparece integralmente no log consultado; não afirmar número de lutas retornadas sem ler o Summary/artefato autorizado.
+- Histórico de correções e limites em [live-provider-audit.md](live-provider-audit.md): em 10/12 houve retorno `errors.plan` para consulta na data de 12/12; a janela Free observada então era limitada a 09–11/12. Ajustou-se o cabeçalho para enviar apenas `x-apisports-key`, removendo `User-Agent` e `Accept` adicionais. Essa janela varia; não afirmar que o limite de 10/12 persiste para sempre.
+- O modo privado **não publica payloads da API**, não habilita ingestão contínua e não grava `/live/*`. O secret não deve ser lido ou exposto. Repetir chamadas só com necessidade técnica, respeito ao orçamento e às autorizações específicas do diagnóstico; nada de chamadas automáticas sem permissão.
+- **Distinção essencial:** API-Sports **configurada e testada** ≠ API-Sports **já alimentando telemetria pública**. A rota estática `apps/web/public/live/status.json` tem `mode: "disabled"`. O gateway Cloudflare Pages Functions em `apps/web/functions/api/live/` existe, mas requer fornecedor/adapter autorizado e configuração compatível; não consome diretamente a API-Sports do laboratório. A descoberta frontend a cada 60s e polling a cada 15s só operam como Live quando o gateway apresenta origem válida; TTL de 90s.
+- **Bloqueio real para publicar dados do fornecedor:** verificar direitos de exibição pública/redistribuição e plano, compatibilidade do formato, mapeamento exato de evento/luta/ambos atletas, cobertura efetiva e latência em evento real. Os termos da API-Sports foram documentados como **não concedendo automaticamente direitos de publicação de conteúdo UFC**. Não ligar o feed em produção por conta de uma consulta diagnóstica bem-sucedida.
+- O workflow [Live source automatic readiness](../.github/workflows/live-auto-readiness.yml) consulta o calendário e auditoria de fontes sem chamar API-Sports; sua conclusão verde **não comprova** obtenção de dados esportivos live.
+
+## Como continuar sem refazer trabalho
+
+1. Ler `AGENTS.md` e este arquivo. Identificar qual parte do roadmap o usuário está retomando.
+2. Verificar PRs abertos, `main`, últimos checks e os workflows **específicos** da funcionalidade (não só CI genérico).
+3. Consultar implementação existente antes de propor novas integrações; preservar segredo já configurado, conta e testes anteriores.
+4. Se precisar da cobertura exata de um teste privado, verificar Job Summary da execução original. **Não inventar número ou resultado e não disparar nova chamada para substituir uma inspeção de log.**
+5. Implementar o que estiver efetivamente faltando numa branch isolada; incluir testes de segurança, estados ausentes, mobile e regressão; merge somente com todos os checks concluídos e aprovados. Confirmar deploy/monitor pós-merge quando houver.
+6. Atualizar este documento **no mesmo PR** quando o estado do produto ou da integração mudar, anotando data, PR e evidências. Não salvar secrets nem dados pessoais.
+
+## Fontes primárias para consulta rápida
+
+- [Live 3.0 — comportamento](live-3-experience.md)
+- [Live autopilot — arquitetura e limites](live-autopilot.md)
+- [API-Sports — ensaios e direitos](live-provider-audit.md)
+- [API-Sports — roteiro de compatibilidade](../scripts/api_sports_mma_lab.py)
+- [Contrato frontend Live](../apps/web/src/data/liveSchema.ts)
+- [Client Live](../apps/web/src/data/useLiveEvent.ts)
+- [Gateway Live Cloudflare](../apps/web/live-source.js)
+- [Metodologia Fight IQ](methodology.md)
+- [GitHub Actions — histórico de execuções](https://github.com/kuukou/CornerLab/actions)
+
+## Regra de honestidade
+
+Esta documentação consolida decisões e evidências até **12/12/2026**. Não significa que o assistente tenha acesso integral automático a todas as conversas passadas. **Quando houver lacuna, consultar repositório e registros; não fazer o usuário repetir informações que já constam lá.** Distinguir confirmado, inferido e pendente.
