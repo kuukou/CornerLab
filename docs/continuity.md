@@ -82,3 +82,11 @@
 ## Regra de honestidade
 
 Esta documentação consolida decisões e evidências até **12/12/2026**. Não significa que o assistente tenha acesso integral automático a todas as conversas passadas. **Quando houver lacuna, consultar repositório e registros; não fazer o usuário repetir informações que já constam lá.** Distinguir confirmado, inferido e pendente.
+
+## ESPN UFC 335 — painel complementar em implementação (12/12/2026)
+
+- Relato recebido: o modo AO VIVO não apareceu porque `/api/live/status` continua `disabled` sem provedor licenciado conectado; presença do segredo API-Sports e jobs privados **não são ingestão/publicação de lutas**.
+- Branch de correção `feat/espn-ufc335-live-scoreboard-20261212`: fonte ESPN `https://site.api.espn.com/apis/site/v2/sports/mma/ufc/scoreboard` consultada **apenas pelo servidor** por Pages Function `/api/live/espn`, minimização de JSON, cache edge 20s, atualização do cliente a cada 30s durante o evento e desativação por `CORNERLAB_ESPN_DISABLED=true`. Sem segredo, sem consumo de API-Sports, sem modificar resultados históricos assinados.
+- A faixa superior identifica a fase de combate informada pela ESPN (incluindo entradas no octógono) como **ESPN · informação provisória**, e o Event Night Center oferece trilha do card, status e navegação a confrontos. IDs ESPN e CornerLab **não são iguais**; só vincular navegação por dupla de nomes idênticos e não ambíguos. Não mesclar dados de vencedor/round com a fonte oficial. Sem round/cronômetro ou estatística quando fonte não trouxer.
+- **Limites e direitos**: o endpoint ESPN não é API licenciada/documentada para redistribuição; autorização de coleta/republicação não foi comprovada. Este acesso pode ser interrompido, alterado ou proibido pela ESPN. Não declarar feed oficial, não oferecer vídeo, não afirmar telemetria em tempo real garantida ou status licenciados. Reavaliar o uso em produção quanto aos termos/direitos, com kill switch imediato.
+- A ESPN descreve o status do evento observado em 12/12 como `STATUS_FIGHTERS_WALKING`/Walkouts em Roque Conceição × Nilson Rojas; não confundir com round já iniciado. Conferir PR, testes de segurança, responsividade, merge e monitor de produção antes de afirmar que a publicação foi concluída.

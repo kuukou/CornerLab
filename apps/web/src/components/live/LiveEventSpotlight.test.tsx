@@ -4,10 +4,15 @@ import { MemoryRouter } from "react-router";
 import type { EventSummary, FightEvent } from "@/data/schema";
 import { useData } from "@/data/useData";
 import { useLiveEvent } from "@/data/useLiveEvent";
+import { useEspnLive } from "@/data/espnLive";
 import { LiveEventSpotlight } from "./LiveEventSpotlight";
 
 vi.mock("@/data/useData", () => ({ useData: vi.fn() }));
 vi.mock("@/data/useLiveEvent", () => ({ useLiveEvent: vi.fn() }));
+vi.mock("@/data/espnLive", async (getOriginal) => {
+  const original = await getOriginal<typeof import("@/data/espnLive")>();
+  return { ...original, useEspnLive: vi.fn() };
+});
 vi.mock("@/components/fighter/FighterPhoto", () => ({
   FighterPhoto: ({ name }: { name: string }) => <span aria-label={"Foto de " + name} role="img" />,
 }));
@@ -43,6 +48,7 @@ beforeEach(() => {
   vi.spyOn(Date, "now").mockReturnValue(Date.parse("2026-12-12T22:10:00Z"));
   stubData();
   vi.mocked(useLiveEvent).mockReturnValue({ status: "disabled", provider: null, bouts: new Map() });
+  vi.mocked(useEspnLive).mockReturnValue({ status: "unavailable", event: null, fetchedAt: null });
 });
 afterEach(() => { cleanup(); vi.restoreAllMocks(); });
 
@@ -123,6 +129,27 @@ describe("Faixa global do evento", () => {
     expect(screen.queryByText("AO VIVO")).not.toBeInTheDocument();
     expect(screen.getByText(/aguardando luta em andamento/)).toBeInTheDocument();
   });
+  it("destaca walkouts da ESPN sem dizer que existe round, relógio ou golpe confirmado", () => {
+    vi.mocked(useEspnLive).mockReturnValue({
+      status: "ready", fetchedAt: "2026-12-12T22:10:00Z",
+      event: {
+        id: "600061401", name: summary.name, short_name: "UFC 335",
+        date: "2026-12-12T22:00:00Z",
+        bouts: [{
+          id: "401936140", fighters: [{ id: "5310567", name: "Roque Conceição" }, { id: "5399264", name: "Nilson Rojas" }],
+          state: "walkouts", round: null, clock: null, detail: "Walkouts", winner_id: null, division: "Flyweight",
+        }],
+      },
+    });
+    renderBanner();
+    expect(screen.getByText("AO VIVO")).toBeInTheDocument();
+    expect(screen.getByText("Roque Conceição × Nilson Rojas")).toBeInTheDocument();
+    expect(screen.getAllByText(/Entradas no octógono · ESPN, informação provisória/).length).toBeGreaterThan(0);
+    expect(screen.queryByText(/Round 2/)).not.toBeInTheDocument();
+    fireEvent.click(screen.getByRole("button", { name: "Detalhes do acompanhamento" }));
+    expect(screen.getByText(/Placar ESPN atualizado automaticamente/)).toBeInTheDocument();
+  });
+
   it("não ocupa espaço fora do fim de semana do evento", () => {
     vi.spyOn(Date, "now").mockReturnValue(Date.parse("2026-12-04T22:00:00Z"));
     renderBanner();

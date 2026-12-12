@@ -45,6 +45,7 @@ jobs:
         run: |
           node --test functions/api/live/live.check.mjs
           node --test functions/api/live/provider-readiness.check.mjs
+          node --test functions/api/live/espn.check.mjs
       - name: Testar configuração pública de autenticação sem chaves reais
         run: node --test functions/api/auth/config.check.mjs
       - name: Auditoria de dependências (produção)

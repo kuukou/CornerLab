@@ -44,3 +44,11 @@ O gateway faz requisições **server-to-server** e envia o token somente à orig
 - Ao ativar fonte homologada, aguardar até 60 segundos com a aba aberta: o componente deve entrar automaticamente em modo de consulta (intervalo 15 s). Se o upstream falhar ou houver mismatch, ocultar contagens, não exibir falso Live.
 - Não depender do GitHub Actions para atualização de segundos; workflows programados podem atrasar, por isso a transmissão, quando habilitada, ocorre via Pages Function.
 - Consultar cotas/limites do plano gratuito Cloudflare e do fornecedor antes de aumentar o tráfego.
+
+## Faixa complementar ESPN — experimento de card UFC (12/12/2026)
+
+Além do gateway **licenciado e desligado** de `/api/live/status`, existe um placar público complementar `/api/live/espn` hospedado na Cloudflare Pages. A Function consulta o endpoint não documentado ESPN UFC scoreboard sob demanda, com timeout e limite de resposta, filtra somente nomes, identidades públicas, estados, round/relógio informados e possível vencedor **provisório**; não entrega conteúdo bruto da ESPN, não busca links arbitrários, não lê segredos, e não importa dados para o histórico assinado.
+
+A consulta acontece **somente durante a janela de eventos próximos** (36h antes até 24h depois), com intervalo do navegador de 30 s enquanto a aba estiver visível, cache de borda de 20 s, recuo de 90 s em falhas, desativação administrativa por `CORNERLAB_ESPN_DISABLED=true` e indicação explícita de ESPN como fonte complementar não oficial. A hora de obtenção pelo servidor **não significa** que a ESPN atualizou os dados nesse instante. Entradas no octógono não significam que um round começou; vencedor não é tratado como resultado oficial. A navegação entre fontes exige nomes exatos e não ambíguos, não associa estatística a IDs incompatíveis.
+
+**Ressalva:** a acessibilidade pública de um endpoint não implica autorização de coleta/republicação. Os termos de uso/licenciamento ESPN não foram homologados, então o recurso é experimental e sujeito a desativação até haver uso permitido. Se a ESPN bloquear, retornar erro ou parar de fornecer status, a UI mantém o card histórico e mostra indisponibilidade em vez de inventar telemetria. O feed licenciado tem contrato e controles separados e permanece desativado.
