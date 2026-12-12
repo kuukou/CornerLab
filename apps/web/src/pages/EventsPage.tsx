@@ -3,6 +3,7 @@ import { Link, useParams, useSearchParams } from "react-router";
 import { api } from "@/data/api";
 import type { Bout, EventSummary } from "@/data/schema";
 import { useData } from "@/data/useData";
+import { useEventAutoRefresh } from "@/data/useEventAutoRefresh";
 import { useLiveEvent } from "@/data/useLiveEvent";
 import { EventNightCenter } from "@/components/live/EventNightCenter";
 import { daysUntil, fmt } from "@/lib/format";
@@ -234,7 +235,7 @@ export function EventPage() {
 
 function EventDetails({ id }: { id: string }) {
   const [segmentIndex, setSegmentIndex] = useState(0);
-  const state = useData(() => api.event(id), "event-" + id);
+  const state = useEventAutoRefresh(id);
   const e = state.status === "ready" ? state.data : null;
   const live = useLiveEvent(e);
   if (state.status === "loading") return <PageSkeleton />;
