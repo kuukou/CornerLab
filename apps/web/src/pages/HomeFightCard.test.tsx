@@ -36,10 +36,11 @@ describe("Análise de confronto em todas as lutas da home", () => {
   it("preserva três destaques e oferece ações nas demais lutas", () => {
     render(<MemoryRouter><EventCard event={event} /></MemoryRouter>);
     expect(screen.getByText("Demais confrontos do card")).toBeInTheDocument();
-    expect(screen.getByRole("link", { name: "Analisar confronto: Atleta 3A contra Atleta 3B" }))
-      .toHaveAttribute("href", "/comparar?a=fighter-3-a&b=fighter-3-b");
+    expect(screen.getByRole("button", { name: "Ver simulação Fight IQ: Atleta 3A contra Atleta 3B" }))
+      .toHaveAttribute("aria-expanded", "false");
     expect(screen.getByRole("link", { name: "Ver card: Atleta 4A contra Atleta 4B" }))
       .toHaveAttribute("href", "/eventos/event-123");
     expect(screen.getAllByText("Luta principal")).toHaveLength(1);
+    expect(screen.getAllByRole("button", { name: /Ver simulação Fight IQ:/ })).toHaveLength(4);
   });
 });
