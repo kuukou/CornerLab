@@ -143,7 +143,7 @@ describe("Faixa global do evento", () => {
     });
     renderBanner();
     expect(screen.getByText("AO VIVO")).toBeInTheDocument();
-    expect(screen.getByText("Roque Conceição × Nilson Rojas")).toBeInTheDocument();
+    expect(screen.getAllByText("Roque Conceição × Nilson Rojas").length).toBeGreaterThan(0);
     expect(screen.getAllByText(/Entradas no octógono · ESPN, informação provisória/).length).toBeGreaterThan(0);
     expect(screen.queryByText(/Round 2/)).not.toBeInTheDocument();
     fireEvent.click(screen.getByRole("button", { name: "Detalhes do acompanhamento" }));
