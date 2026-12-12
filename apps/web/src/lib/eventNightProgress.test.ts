@@ -37,6 +37,17 @@ describe("Progresso confiável da noite de luta", () => {
     expect(eventNightProgress({ ...event, status: "completed" }, verified).active).toBeNull();
     expect(boutNightLabel(event.bouts[0]!, observed, false)).toBe("Card anunciado");
   });
+  it("aceita luta verificada em andamento sem round e sem inventar estatísticas", () => {
+    const statusOnly = { ...observed, status: "in_progress" as const, round: null, clock: null,
+      a: { ...observed.a, significant_strikes: null, takedowns: null },
+      b: { ...observed.b, significant_strikes: null, takedowns: null },
+    };
+    const live: LiveState = { ...verified, bouts: new Map([[statusOnly.bout_id, statusOnly]]) };
+    expect(eventNightProgress(event, live).active?.id).toBe(observed.bout_id);
+    expect(boutNightLabel(event.bouts[0]!, statusOnly, true)).toBe("AO VIVO");
+    expect(eventNightProgress(event, { ...live, status: "stale" }).active).toBeNull();
+  });
+
   it("fim observado não vira vitória nem aumenta resultado oficial", () => {
     const final = { ...observed, status: "final" as const, clock: null, round: 3, result: "confirmed" as const };
     const live: LiveState = { ...verified, bouts: new Map([[final.bout_id, final]]) };
