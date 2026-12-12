@@ -22,8 +22,10 @@ test("ESPN walkouts are not an invented round, clock, strike count or official r
   assert.equal(result.events[0].bouts[0].round, null);
   assert.equal(result.events[0].bouts[0].clock, null);
   assert.equal(result.events[0].bouts[0].winner_id, null);
+  assert.equal(result.events[0].bouts[0].scheduled_rounds, null);
+  assert.equal(result.events[0].bouts[0].broadcast, null);
   assert.deepEqual(Object.keys(result.events[0].bouts[0]).sort(),
-    ["id", "fighters", "state", "round", "clock", "detail", "winner_id", "division"].sort());
+    ["id", "fighters", "state", "round", "clock", "detail", "winner_id", "division", "scheduled_rounds", "broadcast", "activity"].sort());
 });
 test("ESPN only shows round and clock when provided during active fighting", () => {
   const s = sample("in", "STATUS_IN_PROGRESS");
