@@ -128,7 +128,7 @@ export function LiveEventSpotlight() {
           </span>
         </Link>
         <button type="button" aria-expanded={expanded} aria-controls={id}
-          aria-label={expanded ? "Fechar detalhes do acompanhamento" : "Mostrar detalhes do acompanhamento"}
+          aria-label="Detalhes do acompanhamento"
           onClick={() => setOpenedOnRoute(expanded ? null : currentRoute)}
           className="press inline-flex min-h-10 shrink-0 items-center gap-1 rounded-xl border border-line-soft px-3 text-xs font-semibold text-text hover:bg-hover">
           <span className="hidden sm:inline">Detalhes</span>
