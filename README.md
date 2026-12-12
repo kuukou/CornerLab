@@ -22,6 +22,8 @@ Plataforma independente para explorar eventos do UFC, acompanhar lutadores, comp
 
 ---
 
+> **Continuidade do projeto para futuras conversas e agentes:** [AGENTS.md](AGENTS.md) · [Estado, decisões e integrações já testadas](docs/continuity.md). Consulte esses registros antes de solicitar uma configuração ou repetir um diagnóstico já realizado.
+
 ## O projeto
 
 O **CornerLab** transforma o histórico de lutas do UFC em uma experiência editorial e interativa. Em vez de apresentar um número sem contexto, a plataforma procura explicar **o que aconteceu**, **quais métricas favorecem cada atleta** e **quais limites os dados têm**.
