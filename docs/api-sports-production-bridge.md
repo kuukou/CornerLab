@@ -12,6 +12,8 @@ O responsável já inseriu a chave no Cloudflare Pages **Produção** como segre
 
 **Operação:** o código é implantado pelo deploy Git da Cloudflare. O próprio Pages Function lê `env.APISPORTS_MMA_KEY`, sem duplicar segredos em frontend ou GitHub e sem novas configurações do usuário. O teste de CI garante que nenhuma chamada de rede parta desse endpoint. Se o Pages não fornecer a Function (ex.: hospedagem estática), o indicador não é apresentado. O status responde com `Cache-Control: no-store` e não guarda histórico.
 
+**Ensaio privado pontual de hoje:** o workflow [API-Sports MMA one-time private test — 2026-12-12](../.github/workflows/api-sports-mma-one-time-20261212.yml) dispara apenas se seu arquivo for integrado à `main` **em 12/12/2026 UTC**. Executa **no máximo um GET** com o segredo **já cadastrado no GitHub Actions**, e somente o diagnóstico agregado sai no Job Summary; sem exposição de nomes, IDs ou dados esportivos. O código permite **zero chamadas** fora dessa data, não agenda sondagens e não publica nada no site. Este é um teste da conta API-Sports via **GitHub**, não uma autenticação da credencial Cloudflare. Verificar resultado antes de afirmar compatibilidade.
+
 **Verificação de sucesso após o deploy:** `https://cornerlab-9op.pages.dev/api/live/provider-readiness` deve retornar um JSON com `credentials: "server_configured"`, `verification: "not_tested"` e `publication: "disabled"`. Isso comprova apenas que a configuração da Function foi lida. Para verificar autenticação e dados históricos reais, continuar usando o workflow privado com uma chamada manual autorizada e conferir sua saída sanitizada; a coleta pública exige verificação independente de direitos e cobertura.
 
 ## O que estava faltando
