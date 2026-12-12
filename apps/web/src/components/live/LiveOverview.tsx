@@ -32,7 +32,9 @@ export function LiveOverview({ event }: { event: FightEvent }) {
       {active.length ? active.map(({ bout, observation }) => (
         <p className="mt-1 text-xs text-muted" key={bout.id}>
           {bout.a_name} × {bout.b_name} · {observation!.status === "round" ? `Round ${observation!.round ?? "—"}` :
-            observation!.status === "break" ? "Intervalo" : "Luta finalizada"}
+            observation!.status === "break" ? "Intervalo" :
+            observation!.status === "in_progress" ? "Em andamento · round não informado" :
+            "Luta finalizada"}
           {observation!.status === "round" && observation!.clock ? ` · ${observation!.clock}` : ""}
           {observation!.result === "unofficial" ? " · resultado provisório" : ""}
         </p>
