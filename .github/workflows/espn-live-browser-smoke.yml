@@ -1,64 +1,61 @@
-name: ESPN Live browser smoke (one-shot diagnostic)
-
+name: ESPN published live card smoke diagnostic
 on:
   push:
     branches: [diag/espn-live-browser-20261212]
-
 permissions:
   contents: read
-
 jobs:
   smoke:
     runs-on: ubuntu-24.04
     timeout-minutes: 8
     steps:
-      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
         with:
           persist-credentials: false
-      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0
         with:
-          python-version: '3.12'
-      - name: Install real Chromium browser
+          python-version: "3.12"
+      - name: Install headless Chromium
         run: |
           python -m pip install --disable-pip-version-check playwright==1.56.0
           python -m playwright install --with-deps chromium
-      - name: Confirm Cloudflare deployment and render live ESPN card in browser
-        env:
-          EXPECTED_COMMIT: 67d589122192b5577ef77a5ba050837e1d025225
+      - name: Confirm ESPN card actually renders on Cloudflare mobile and desktop
         run: |
           python - <<'PY'
-          import json, os, time, urllib.request
           from playwright.sync_api import sync_playwright
-          base = 'https://cornerlab-9op.pages.dev'
-          expected = os.environ['EXPECTED_COMMIT']
-          print('Deployment revision already confirmed by separate production monitor')
-          with sync_playwright() as p:
-              browser = p.chromium.launch(headless=True)
-              page = browser.new_page(viewport={'width': 390, 'height': 844})
-              responses = []
-              errors = []
-              def record(r):
-                  if '/api/live/espn' in r.url or 'site.api.espn.com/apis/site/v2/sports/mma/ufc/scoreboard' in r.url:
-                      responses.append((r.url.split('?')[0].split('/')[2], r.status))
-              page.on('response', record)
-              page.on('requestfailed', lambda req: errors.append('requestfailed ' + req.url.split('?')[0][:160] + ' ' + str(req.failure)[:120]))
-              page.on('pageerror', lambda e: errors.append('pageerror: ' + str(e)[:180]))
-              page.on('console', lambda msg: errors.append('console: ' + msg.text[:180]) if msg.type == 'error' else None)
-              page.goto(base + '/eventos/75279a6b99f028cc#noite-de-luta', wait_until='domcontentloaded', timeout=45000)
-              page.wait_for_timeout(12000)
-              print('PAGE TITLE', page.title())
-              print('VISIBLE BODY (first 5000 chars):', page.locator('body').inner_text()[:5000])
-              print('ESPN TRANSPORT:', responses)
-              print('BROWSER ERRORS:', errors[-22:])
-              panel = page.get_by_role('region', name='Placar ESPN')
-              print('PANEL COUNT:', panel.count())
-              if panel.count():
-                  content = panel.inner_text()
-                  print('PANEL CONTENT:', content[:1500])
-                  assert 'Acompanhamento ESPN' in content
-                  assert any(host == 'site.api.espn.com' and status == 200 for host, status in responses) or any(host == 'cornerlab-9op.pages.dev' and status == 200 for host, status in responses), 'no usable ESPN transport was observed'
-                  print('Browser ESPN scoreboard: PASS')
-              else:
-                  raise AssertionError('ESPN panel missing in live browser')
-              browser.close()
+          origin = "https://cornerlab-9op.pages.dev"
+          with sync_playwright() as driver:
+            browser = driver.chromium.launch(headless=True)
+            for width in (390, 1280):
+              page = browser.new_page(viewport={"width": width, "height": 880})
+              responses, errors = [], []
+              page.on("response", lambda r: responses.append((r.url.split("?")[0],r.status)) if
+                "raw.githubusercontent.com" in r.url or "/api/live/espn" in r.url else None)
+              page.on("pageerror", lambda e: errors.append(str(e)[:200]))
+              page.goto(origin + "/eventos/75279a6b99f028cc#noite-de-luta", wait_until="domcontentloaded", timeout=45000)
+              try:
+                panel = page.get_by_role("region", name="Placar ESPN")
+                panel.wait_for(state="visible",timeout=30000)
+                text = panel.inner_text()
+                print("WIDTH",width, "PANEL TITLE",text[:150])
+                assert "ACOMPANHAMENTO ESPN" in text.upper()
+                assert "13 CONFRONTOS" in text.upper()
+                assert "ESPN · espelho periódico" in text
+                assert "Coletado há" in text
+                assert any("raw.githubusercontent.com/kuukou/CornerLab/data/live/espn.json" in u and s==200 for u,s in responses),responses
+                assert not errors,errors
+                details=page.get_by_text("Conferir os 13 confrontos na ESPN")
+                details.click()
+                assert panel.get_by_text("John Yannis",exact=False).count() >= 1
+                banner=page.get_by_role("region",name="Destaque da noite de luta")
+                assert banner.count() == 1
+                print("PUBLISHED ESPN LIVE CARD: PASS",width,"responsive, CORS mirror, sources and links")
+              except Exception:
+                print("TRANSPORT",responses)
+                print("ERRORS",errors)
+                print("PAGE",page.locator("body").inner_text()[:2500])
+                raise
+              finally:
+                page.close()
+            browser.close()
           PY
