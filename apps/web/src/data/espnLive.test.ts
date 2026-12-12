@@ -62,6 +62,28 @@ describe("ESPN scoreboard as separate, provisional information", () => {
     await expect(fetchScoreboardWithFallback(badEdge, badDirect)).rejects.toThrow();
   });
 
+  it("accepts a recent sanitized GitHub mirror when both ESPN transports are blocked", async () => {
+    const report = {
+      schema_version: 1 as const,
+      source: "espn_scoreboard" as const,
+      fetched_at: new Date(Date.now() - 6 * 60_000).toISOString(),
+      source_updated_at: null,
+      events: [event],
+    };
+    const failedEdge = vi.fn(async () => { throw new Error("Cloudflare 503"); });
+    const deniedCors = vi.fn(async () => { throw new TypeError("blocked by CORS"); });
+    const mirror = vi.fn(async () => report);
+    const resolved = await fetchScoreboardWithFallback(failedEdge, deniedCors, mirror);
+    expect(resolved.delivery).toBe("mirror");
+    expect(resolved.events[0]?.bouts[0]?.state).toBe("walkouts");
+    expect(failedEdge).toHaveBeenCalledOnce();
+    expect(deniedCors).toHaveBeenCalledOnce();
+    expect(mirror).toHaveBeenCalledOnce();
+    const expired = { ...report, fetched_at: new Date(Date.now() - 30 * 60_000).toISOString() };
+    await expect(fetchScoreboardWithFallback(failedEdge, deniedCors, async () => expired))
+      .rejects.toThrow(/Nenhum placar ESPN recente/);
+  });
+
   it("fetches only around upcoming event windows, not for historical cards", () => {
     const now = Date.parse("2026-12-12T22:34:00Z");
     expect(inEspnWindow(snapshot, now)).toBe(true);
