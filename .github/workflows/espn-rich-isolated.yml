@@ -1,0 +1,33 @@
+name: ESPN Rich Feature Isolated Checks
+on:
+  push:
+    branches: [diag/espn-rich-tests-20261212]
+permissions:
+  contents: read
+jobs:
+  run:
+    runs-on: ubuntu-latest
+    timeout-minutes: 9
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce
+        with:
+          node-version-file: .nvmrc
+          cache: npm
+          cache-dependency-path: apps/web/package-lock.json
+      - run: npm ci --ignore-scripts
+        working-directory: apps/web
+      - name: Lint and types
+        working-directory: apps/web
+        run: |
+          npm run lint
+          npm run typecheck
+      - name: Key UI tests
+        working-directory: apps/web
+        run: npx vitest run src/data/espnLive.test.ts src/components/live/EspnCardDigest.test.tsx src/components/live/LiveEventSpotlight.test.tsx src/components/live/EventNightCenter.test.tsx
+      - name: Offline normalized ESPN and mirror tests
+        run: |
+          node --test apps/web/functions/api/live/espn.check.mjs
+          node --test scripts/espn-mirror-update.test.mjs
