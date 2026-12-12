@@ -33,7 +33,7 @@ export function normalizeEspnScoreboard(input, receivedAt = new Date()) {
           id: String(r?.id ?? ""),
           name: clean(r?.athlete?.fullName || r?.athlete?.displayName),
           winner: r?.winner === true,
-          record: typeof record === "string" && /^\\d{1,3}-\\d{1,3}-\\d{1,3}$/.test(record) ? record : null,
+          record: typeof record === "string" && /^\d{1,3}-\d{1,3}-\d{1,3}$/.test(record) ? record : null,
           country: clean(r?.athlete?.flag?.alt, 42) || null,
         };
       });
