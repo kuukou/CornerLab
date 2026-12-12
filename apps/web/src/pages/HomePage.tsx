@@ -265,7 +265,7 @@ export function EventCard({ event }: { event: FightEvent }) {
           <h2 id="card" className="corner-title mt-2 text-2xl font-black tracking-tight sm:text-3xl">
             {event.status === "upcoming" ? "Confrontos para acompanhar" : "Duelos em destaque"}
           </h2>
-          <p className="mt-2 text-sm text-muted">Consulte a simulação de cada luta aqui mesmo. Abra os indicadores completos apenas quando quiser.</p>
+          <p className="mt-2 text-sm text-muted">Simulações completas em painel independente, sem alterar os cards.</p>
         </div>
         <Link to={"/eventos/" + event.id}
           className="corner-action inline-flex min-h-11 items-center gap-2 rounded-xl border border-accent/45 bg-accent/10 px-4 text-sm font-bold text-text hover:bg-accent/20">
@@ -279,12 +279,12 @@ export function EventCard({ event }: { event: FightEvent }) {
         </p>
       )}
       {highlighted.length ? (
-        <div className="grid gap-3 md:grid-cols-3">
+        <div className="grid gap-3 md:grid-cols-2 xl:grid-cols-3">
           {highlighted.map((bout, index) => {
             const canAnalyze = !!bout.a_id && !!bout.b_id;
             return (
               <article key={bout.id}
-                className="corner-interactive-surface corner-surface group flex min-w-0 flex-col justify-between rounded-2xl border border-line p-4 hover:bg-raised/70 sm:p-5">
+                className="corner-interactive-surface corner-surface group flex h-full min-w-0 flex-col justify-between rounded-2xl border border-line p-4 hover:bg-raised/70 sm:p-5">
                 <div>
                   <div className="flex flex-wrap items-center justify-between gap-2 text-2xs font-bold uppercase tracking-[0.12em] text-faint">
                     <span>{index === 0 ? "Luta principal" : index === 1 ? "Co-main event" : "Luta " + (index + 1)}</span>
