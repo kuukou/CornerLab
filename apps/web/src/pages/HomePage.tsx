@@ -13,6 +13,7 @@ import { LiveOverview } from "@/components/live/LiveOverview";
 import { EventCountdown } from "@/components/live/EventCountdown";
 import { FeaturedEventContext, verifiedMainTitle } from "./home/FeaturedEventContext";
 import { SummaryTitleBelt } from "@/components/fight/TitleBelt";
+import { InlineFightIQ } from "@/components/fight/InlineFightIQ";
 import { FighterIdentity, FighterNickname } from "@/components/fighter/FighterNickname";
 
 const sortUpcoming = (a: EventSummary, b: EventSummary) =>
@@ -75,12 +76,9 @@ export function FeaturedPanel({ e }: { e: EventSummary }) {
             <Link to={`/eventos/${e.id}`} className="rounded-md hover:text-accent focus-visible:outline-offset-4">{e.name}</Link>
           </h1>
           {main?.a_id && main.b_id && (
-            <div className="mt-5 flex flex-wrap gap-2">
-              <Link to={`/comparar?a=${main.a_id}&b=${main.b_id}`}
-                aria-label="Analisar confronto — Análise Fight IQ"
-                className="corner-action press inline-flex min-h-12 items-center justify-center gap-2 rounded-xl border border-accent/45 bg-accent/10 px-5 text-sm font-bold text-text hover:border-accent hover:bg-accent/20">
-                <Icon name="chart" size={17} /> Analisar confronto <Icon name="chevronRight" size={17} />
-              </Link>
+            <div className="mt-4">
+              <InlineFightIQ aId={main.a_id} bId={main.b_id}
+                aName={main.a_name} bName={main.b_name} variant="hero" />
             </div>
           )}
           {e.location && <p className="mt-3 text-sm text-muted">{e.location}</p>}
@@ -110,6 +108,13 @@ export function FeaturedPanel({ e }: { e: EventSummary }) {
               {upcoming ? "Explorar card" : "Ver resultados"}
               <Icon name="chevronRight" size={17} />
             </Link>
+            {main?.a_id && main.b_id && (
+              <Link to={`/comparar?a=${main.a_id}&b=${main.b_id}`}
+                aria-label="Análise Fight IQ"
+                className="corner-action inline-flex min-h-11 items-center gap-1.5 rounded-xl border border-line px-4 text-xs font-bold text-muted hover:border-accent/40 hover:text-text">
+                Análise Fight IQ completa <Icon name="chevronRight" size={15} />
+              </Link>
+            )}
           </div>
         </div>
         <div className="relative flex min-w-0 flex-col justify-center border-t border-line-soft bg-raised/20 px-5 pb-8 pt-7 sm:px-8 sm:py-9 lg:border-l lg:border-t-0 lg:px-7">
@@ -257,7 +262,7 @@ export function EventCard({ event }: { event: FightEvent }) {
           <h2 id="card" className="corner-title mt-2 text-2xl font-black tracking-tight sm:text-3xl">
             {event.status === "upcoming" ? "Confrontos para acompanhar" : "Duelos em destaque"}
           </h2>
-          <p className="mt-2 text-sm text-muted">Escolha uma luta e abra o dossiê sem passar por uma lista de painéis.</p>
+          <p className="mt-2 text-sm text-muted">Consulte a simulação de cada luta aqui mesmo. Abra os indicadores completos apenas quando quiser.</p>
         </div>
         <Link to={"/eventos/" + event.id}
           className="corner-action inline-flex min-h-11 items-center gap-2 rounded-xl border border-accent/45 bg-accent/10 px-4 text-sm font-bold text-text hover:bg-accent/20">
@@ -274,12 +279,9 @@ export function EventCard({ event }: { event: FightEvent }) {
         <div className="grid gap-3 md:grid-cols-3">
           {highlighted.map((bout, index) => {
             const canAnalyze = !!bout.a_id && !!bout.b_id;
-            const destination = canAnalyze
-              ? "/comparar?a=" + bout.a_id + "&b=" + bout.b_id
-              : "/eventos/" + event.id;
             return (
-              <Link key={bout.id} to={destination}
-                className="corner-interactive-surface corner-surface group flex min-w-0 flex-col justify-between rounded-2xl border border-line p-5 hover:bg-raised/70">
+              <article key={bout.id}
+                className="corner-interactive-surface corner-surface group flex min-w-0 flex-col justify-between rounded-2xl border border-line p-4 hover:bg-raised/70 sm:p-5">
                 <div>
                   <div className="flex flex-wrap items-center justify-between gap-2 text-2xs font-bold uppercase tracking-[0.12em] text-faint">
                     <span>{index === 0 ? "Luta principal" : index === 1 ? "Co-main event" : "Luta " + (index + 1)}</span>
@@ -300,11 +302,18 @@ export function EventCard({ event }: { event: FightEvent }) {
                   </div>
                   <p className="mt-5 text-xs font-medium text-muted">{weightClass(bout.weight_class)}</p>
                 </div>
-                <div className="mt-7 flex items-center justify-between gap-3 border-t border-line-soft pt-4 text-sm font-bold">
-                  <span>{canAnalyze ? "Analisar confronto" : "Ver card do evento"}</span>
-                  <Icon name="chevronRight" size={18} className="shrink-0 text-accent transition-transform group-hover:translate-x-1" />
+                <div className="mt-5 border-t border-line-soft pt-3">
+                  {canAnalyze ? (
+                    <InlineFightIQ aId={bout.a_id!} bId={bout.b_id!}
+                      aName={bout.a_name} bName={bout.b_name} variant="card" />
+                  ) : (
+                    <Link to={`/eventos/${event.id}`}
+                      className="inline-flex min-h-10 items-center gap-1.5 text-xs font-bold text-muted hover:text-accent">
+                      Ver card do evento <Icon name="chevronRight" size={15} />
+                    </Link>
+                  )}
                 </div>
-              </Link>
+              </article>
             );
           })}
         </div>
@@ -319,16 +328,23 @@ export function EventCard({ event }: { event: FightEvent }) {
             {remaining.map((bout) => {
               const canAnalyze = !!bout.a_id && !!bout.b_id;
               return (
-                <li key={bout.id} className="flex min-w-0 flex-wrap items-center gap-3 px-2 py-3 sm:flex-nowrap">
-                  <span className="min-w-0 flex-1">
-                    <span className="block break-words text-sm font-semibold text-text">{bout.a_name} <span className="text-faint">×</span> {bout.b_name}</span>
-                    <span className="mt-0.5 block text-xs text-muted">{weightClass(bout.weight_class)}</span>
-                  </span>
-                  <Link to={canAnalyze ? `/comparar?a=${bout.a_id}&b=${bout.b_id}` : `/eventos/${event.id}`}
-                    aria-label={canAnalyze ? `Analisar confronto: ${bout.a_name} contra ${bout.b_name}` : `Ver card: ${bout.a_name} contra ${bout.b_name}`}
-                    className="corner-action inline-flex min-h-10 shrink-0 items-center gap-1.5 rounded-lg border border-accent/30 bg-accent/10 px-3 text-xs font-bold text-text hover:border-accent/60 hover:bg-accent/20">
-                    {canAnalyze ? "Analisar confronto" : "Ver no card"} <Icon name="chevronRight" size={15} />
-                  </Link>
+                <li key={bout.id} className="min-w-0 px-2 py-3">
+                  <div className="flex min-w-0 flex-wrap items-center justify-between gap-x-3 gap-y-1">
+                    <span className="min-w-0 break-words text-sm font-semibold text-text">{bout.a_name} <span className="text-faint">×</span> {bout.b_name}</span>
+                    <span className="text-xs text-muted">{weightClass(bout.weight_class)}</span>
+                  </div>
+                  <div className="mt-2">
+                    {canAnalyze ? (
+                      <InlineFightIQ aId={bout.a_id!} bId={bout.b_id!}
+                        aName={bout.a_name} bName={bout.b_name} variant="row" />
+                    ) : (
+                      <Link to={`/eventos/${event.id}`}
+                        aria-label={`Ver card: ${bout.a_name} contra ${bout.b_name}`}
+                        className="inline-flex min-h-10 items-center gap-1 text-xs font-bold text-muted hover:text-accent">
+                        Ver no card <Icon name="chevronRight" size={15} />
+                      </Link>
+                    )}
+                  </div>
                 </li>
               );
             })}
