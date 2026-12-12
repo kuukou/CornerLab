@@ -1,0 +1,43 @@
+name: ESPN edge diagnosis one-shot
+
+on:
+  push:
+    branches: [fix/espn-edge-runtime-20261212]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  diagnose:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: Test deployed ESPN edge and upstream status without leaking payload
+        shell: bash
+        run: |
+          set -euo pipefail
+          for entry in "edge https://cornerlab-9op.pages.dev/api/live/espn" "upstream https://site.api.espn.com/apis/site/v2/sports/mma/ufc/scoreboard"; do
+            name="${entry%% *}"
+            url="${entry#* }"
+            status=$(curl --silent --show-error --max-time 14 --output "$RUNNER_TEMP/$name.body" --write-out '%{http_code}' "$url" || true)
+            echo "$name: HTTP $status"
+            NAME="$name" python - <<'PY'
+          import json
+          import os
+          from pathlib import Path
+          path = Path(os.environ['RUNNER_TEMP']) / (os.environ['NAME'] + '.body')
+          if path.exists():
+              data = path.read_bytes()
+              print('bytes:', len(data))
+              try:
+                  doc = json.loads(data)
+                  if isinstance(doc, dict):
+                      print('JSON fields:', sorted(doc.keys()))
+                      print('error:', str(doc.get('error', 'none'))[:200])
+                      if isinstance(doc.get('events'), list):
+                          print('events:', len(doc['events']))
+              except (ValueError, UnicodeDecodeError):
+                  print('non JSON response, not logging content')
+          PY
+          done
