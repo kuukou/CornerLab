@@ -58,7 +58,7 @@ export function matchEspnBout(bouts: readonly EspnBout[], bout: Bout): EspnBout 
   const expected = [cleanFighterName(bout.a_name), cleanFighterName(bout.b_name)].sort().join("|");
   const matches = bouts.filter((source) =>
     source.fighters.map((f) => cleanFighterName(f.name)).sort().join("|") === expected);
-  return matches.length === 1 ? matches[0] : null;
+  return matches.length === 1 ? matches[0]! : null;
 }
 
 export function matchEspnEvent(events: readonly EspnEvent[], event: FightEvent): EspnEvent | null {
@@ -66,7 +66,7 @@ export function matchEspnEvent(events: readonly EspnEvent[], event: FightEvent):
   const matches = events.filter((current) =>
     cleanFighterName(current.name) === cleanFighterName(event.name) &&
     Math.abs(Date.parse(current.date) - day) <= 36 * 3_600_000);
-  return matches.length === 1 ? matches[0] : null;
+  return matches.length === 1 ? matches[0]! : null;
 }
 
 export function isEspnFresh(fetchedAt: string, now = Date.now()): boolean {
@@ -75,7 +75,7 @@ export function isEspnFresh(fetchedAt: string, now = Date.now()): boolean {
 }
 
 export function inEspnWindow(event: FightEvent | null, now = Date.now()) {
-  if (!event || event.status !== "upcoming" || !/^\d{4}-\d{2}-\d{2}$/.test(event.date)) return false;
+  if (!event || event.status !== "upcoming" || !event.date || !/^\d{4}-\d{2}-\d{2}$/.test(event.date)) return false;
   const announced = eventSchedule(event.name, event.date);
   const start = Date.parse(announced?.eventStartUtc ?? event.date + "T18:00:00Z");
   return Number.isFinite(start) && now >= start - 36 * 3_600_000 && now <= start + 24 * 3_600_000;
