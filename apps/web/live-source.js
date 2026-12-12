@@ -80,7 +80,8 @@ export function validEvent(data, id, cfg) {
     Date.parse(data.observed_at) <= Date.parse(data.received_at) &&
     Array.isArray(data.bouts) && data.bouts.length <= 40 &&
     data.bouts.every(validBout) &&
-    new Set(data.bouts.map((b) => b.bout_id)).size === data.bouts.length;
+    new Set(data.bouts.map((b) => b.bout_id)).size === data.bouts.length &&
+    data.bouts.filter((b) => ["in_progress", "round", "break"].includes(b.status)).length <= 1;
 }
 
 export async function fetchLicensed(cfg, path) {
