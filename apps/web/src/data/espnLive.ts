@@ -11,6 +11,8 @@ import { eventSchedule } from "./eventTiming";
 const athlete = z.object({
   id: z.string().regex(/^\d{3,15}$/),
   name: z.string().min(1).max(110),
+  record: z.string().regex(/^\d{1,3}-\d{1,3}-\d{1,3}$/).nullable().optional(),
+  country: z.string().max(42).nullable().optional(),
 }).strict();
 const espnBout = z.object({
   id: z.string().regex(/^\d{3,15}$/),
@@ -21,6 +23,9 @@ const espnBout = z.object({
   detail: z.string().max(100),
   winner_id: z.string().regex(/^\d{3,15}$/).nullable(),
   division: z.string().max(55).nullable(),
+  scheduled_rounds: z.union([z.literal(3), z.literal(5)]).nullable().optional(),
+  broadcast: z.string().max(54).nullable().optional(),
+  activity: z.array(z.string().max(48)).max(8).optional(),
 }).strict();
 const espnEvent = z.object({
   id: z.string().regex(/^\d{3,15}$/),
@@ -35,15 +40,28 @@ const scoreboard = z.object({
   fetched_at: z.string().datetime({ offset: true }),
   source_updated_at: z.null(),
   events: z.array(espnEvent).max(5),
+  delivery: z.enum(["edge", "direct", "mirror"]).optional(),
 }).strict();
 
 export type EspnBout = z.infer<typeof espnBout>;
 export type EspnEvent = z.infer<typeof espnEvent>;
 export type EspnScoreboard = z.infer<typeof scoreboard>;
 export type EspnState = "outside_window" | "checking" | "ready" | "unavailable";
+export type EspnDelivery = "edge" | "direct" | "mirror";
+export type UseEspnLiveResult = {
+  status: EspnState;
+  event: EspnEvent | null;
+  fetchedAt: string | null;
+  delivery?: EspnDelivery | null;
+};
 const POLL_MS = 30_000;
 const ERROR_MS = 90_000;
 const LIVE_TTL = 90_000;
+const MIRROR_TTL = 15 * 60_000;
+const MIRROR_URL = "https://raw.githubusercontent.com/kuukou/CornerLab/data/live/espn.json";
+const TRANSPORT_PAUSE_MS = 5 * 60_000;
+let edgeRetryAt = 0;
+let directRetryAt = 0;
 
 export function cleanFighterName(name: string) {
   return name.normalize("NFD").replace(/\p{Diacritic}/gu, "")
@@ -70,9 +88,21 @@ export function matchEspnEvent(events: readonly EspnEvent[], event: FightEvent):
   return matches.length === 1 ? matches[0]! : null;
 }
 
-export function isEspnFresh(fetchedAt: string, now = Date.now()): boolean {
+export function isEspnFresh(fetchedAt: string, now = Date.now(), ttl = LIVE_TTL): boolean {
   const time = Date.parse(fetchedAt);
-  return Number.isFinite(time) && now - time >= -30_000 && now - time <= LIVE_TTL;
+  return Number.isFinite(time) && now - time >= -30_000 && now - time <= ttl;
+}
+export function espnDeliveryLabel(delivery: EspnDelivery | null | undefined) {
+  if (delivery === "mirror") return "ESPN · espelho periódico";
+  if (delivery === "edge") return "ESPN · servidor";
+  if (delivery === "direct") return "ESPN · consulta direta";
+  return "ESPN";
+}
+export function espnCollectedAgo(fetchedAt: string | null, now = Date.now()): string {
+  if (!fetchedAt) return "Sem coleta";
+  const elapsed = Math.max(0, Math.floor((now - Date.parse(fetchedAt)) / 60_000));
+  return elapsed < 1 ? "Coletado há menos de 1 min" :
+    elapsed === 1 ? "Coletado há 1 min" : "Coletado há " + elapsed + " min";
 }
 
 export function inEspnWindow(event: FightEvent | null, now = Date.now()) {
@@ -92,18 +122,24 @@ export function inEspnWindow(event: FightEvent | null, now = Date.now()) {
 export async function fetchScoreboardWithFallback(
   edgeLoader: () => Promise<unknown>,
   browserLoader: () => Promise<unknown>,
+  mirrorLoader?: () => Promise<unknown>,
 ): Promise<EspnScoreboard> {
-  const validate = (input: unknown): EspnScoreboard => {
-    const parsed = scoreboard.safeParse(input);
-    if (!parsed.success) throw new Error("Placar ESPN fora do contrato");
-    if (!isEspnFresh(parsed.data.fetched_at)) throw new Error("Placar ESPN desatualizado");
-    return parsed.data;
-  };
-  try {
-    return validate(await edgeLoader());
-  } catch {
-    return validate(await browserLoader());
+  const sources: { label: EspnDelivery; load: () => Promise<unknown> }[] = [
+    { label: "edge", load: edgeLoader },
+    { label: "direct", load: browserLoader },
+  ];
+  if (mirrorLoader) sources.push({ label: "mirror", load: mirrorLoader });
+  for (const source of sources) {
+    try {
+      const parsed = scoreboard.safeParse(await source.load());
+      if (!parsed.success) continue;
+      const ttl = source.label === "mirror" ? MIRROR_TTL : LIVE_TTL;
+      if (!isEspnFresh(parsed.data.fetched_at, Date.now(), ttl)) continue;
+      return { ...parsed.data, delivery: source.label };
+    } catch { // An unavailable source must never suppress a valid fallback.
+    }
   }
+  throw new Error("Nenhum placar ESPN recente disponível");
 }
 
 let shared: { promise: Promise<EspnScoreboard>; started: number } | null = null;
@@ -112,10 +148,12 @@ async function requestScoreboard(): Promise<EspnScoreboard> {
   const started = Date.now();
   if (shared && started - shared.started < 15_000) return shared.promise;
   const edgeLoader = async () => {
+    if (Date.now() < edgeRetryAt) throw new Error("Edge in cooldown");
     const response = await fetch(import.meta.env.BASE_URL + "api/live/espn", {
       cache: "no-store", headers: { Accept: "application/json" },
     });
     if (!response.ok || !(response.headers.get("content-type") ?? "").includes("json")) {
+      edgeRetryAt = Date.now() + TRANSPORT_PAUSE_MS;
       throw new Error("ESPN indisponível");
     }
     const length = Number(response.headers.get("content-length") ?? "0");
@@ -124,13 +162,35 @@ async function requestScoreboard(): Promise<EspnScoreboard> {
     if (body.length > 250_000) throw new Error("Placar excede limite");
     return JSON.parse(body) as unknown;
   };
-  const promise = fetchScoreboardWithFallback(edgeLoader, () => fetchEspnScoreboard());
+  const directLoader = async () => {
+    if (Date.now() < directRetryAt) throw new Error("Direct ESPN in cooldown");
+    try {
+      return await fetchEspnScoreboard();
+    } catch (error) {
+      directRetryAt = Date.now() + TRANSPORT_PAUSE_MS;
+      throw error;
+    }
+  };
+  const mirrorLoader = async () => {
+    const response = await fetch(MIRROR_URL + "?v=" + Math.floor(Date.now() / POLL_MS), {
+      cache: "no-store",
+      headers: { Accept: "application/json" },
+      credentials: "omit",
+    });
+    if (!response.ok || !(response.headers.get("content-type") ?? "").includes("json")) {
+      throw new Error("Espelho UFC indisponível");
+    }
+    const body = await response.text();
+    if (body.length > 250_000) throw new Error("Espelho muito grande");
+    return JSON.parse(body) as unknown;
+  };
+  const promise = fetchScoreboardWithFallback(edgeLoader, directLoader, mirrorLoader);
   shared = { promise, started };
   promise.catch(() => { if (shared?.promise === promise) shared = null; });
   return promise;
 }
 
-export function useEspnLive(event: FightEvent | null) {
+export function useEspnLive(event: FightEvent | null): UseEspnLiveResult {
   const key = event?.id ?? "";
   const eligible = inEspnWindow(event);
   const [state, setState] = useState<{
@@ -181,13 +241,15 @@ export function useEspnLive(event: FightEvent | null) {
     };
   }, [key, eligible, event]);
 
-  const fresh = state.value && isEspnFresh(state.value.fetched_at);
+  const fresh = state.value && isEspnFresh(state.value.fetched_at, Date.now(),
+    state.value.delivery === "mirror" ? MIRROR_TTL : LIVE_TTL);
   const selected = fresh && event ? matchEspnEvent(state.value!.events, event) : null;
   return {
     status: !eligible ? "outside_window" as const : state.key !== key ? "checking" as const :
       !fresh ? "unavailable" as const : state.status,
     event: selected,
     fetchedAt: fresh ? state.value!.fetched_at : null,
+    delivery: fresh ? state.value!.delivery ?? null : null,
   };
 }
 
