@@ -4,7 +4,7 @@ import type { useLiveEvent } from "@/data/useLiveEvent";
 
 type LiveState = ReturnType<typeof useLiveEvent>;
 const running = (observation: LiveBout | undefined) =>
-  observation?.status === "round" || observation?.status === "break";
+  observation?.status === "in_progress" || observation?.status === "round" || observation?.status === "break";
 
 /**
  * The result tally is exclusively from the published event snapshot.
