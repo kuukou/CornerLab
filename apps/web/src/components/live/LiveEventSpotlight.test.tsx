@@ -64,11 +64,15 @@ describe("Faixa global do evento", () => {
     fireEvent.click(details);
     expect(screen.getByRole("button", { name: "Fechar detalhes do acompanhamento" }))
       .toHaveAttribute("aria-expanded", "true");
+    expect(screen.getByRole("group", { name: "Detalhes do evento em destaque" }).className).toContain("block");
+    expect(screen.getByRole("link", { name: "Analisar confronto: Charles Oliveira contra Diego Lopes" }))
+      .toHaveAttribute("href", "/comparar?a=aaaaaaaaaaaaaaaa&b=bbbbbbbbbbbbbbbb");
     expect(screen.getByRole("link", { name: /Abrir noite de luta/ }))
       .toHaveAttribute("href", "/eventos/" + summary.id + "#noite-de-luta");
     fireEvent.click(screen.getByRole("button", { name: "Fechar detalhes do acompanhamento" }));
     expect(screen.getByRole("button", { name: "Detalhes do acompanhamento" }))
       .toHaveAttribute("aria-expanded", "false");
+    expect(screen.getByRole("group", { name: "Detalhes do evento em destaque" }).className).toBe("border-t border-line-soft bg-surface shadow-[0_18px_36px_-24px_rgba(0,0,0,.7)] hidden");
   });
   it("só mostra AO VIVO com luta e feed verificados", () => {
     vi.mocked(useLiveEvent).mockReturnValue({
