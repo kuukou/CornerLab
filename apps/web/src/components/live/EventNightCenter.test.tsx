@@ -83,6 +83,7 @@ describe("Event Center 3.0", () => {
       .toHaveAttribute("aria-pressed", "true");
     fireEvent.click(screen.getByRole("button", { name: "Ver confronto: Atleta Principal A contra Atleta Principal B" }));
     expect(screen.getByTestId("url").textContent).toContain("luta=2222222222222222");
+    expect(screen.getByTestId("url").textContent).toContain("#noite-de-luta");
     expect(screen.getByRole("button", { name: "Seguir luta atual" })).toBeInTheDocument();
     fireEvent.click(screen.getByRole("button", { name: "Seguir luta atual" }));
     expect(screen.getByTestId("url").textContent).not.toContain("luta=");
