@@ -51,6 +51,13 @@
 - A primeira consulta real isolada disparada via GitHub Actions em **12/12/2026** concluiu com sucesso: [run 49008198472](https://github.com/kuukou/CornerLab/actions/runs/49008198472). Isso comprova uma chamada privada aprovada, **não** cobertura UFC atual. A resposta agregada está no Actions Summary; não inferir quantidades.
 - Manter indicadores separados: chave detectada na Cloudflare, consulta privada autenticada via GitHub, feed público de UFC **não ativo**. Checar todos os testes do novo PR antes de alegar monitor implantado.
 
+## Correção de layout da simulação Fight IQ — 12/12/2026
+
+- A expansão embutida de `InlineFightIQ` nas lutas destacadas distorcia a altura **de toda a linha de cards** e apertava os percentuais em colunas estreitas. O problema era compartilhado pelos modos `hero`, `card` e `row`.
+- O componente passa a abrir **painel isolado via portal**: diálogo centralizado no desktop, **painel inferior rolável no mobile**; os botões permanecem nos cards, sem expansão interna. Esc, botão de fechar, clique no fundo, foco restaurado e bloqueio de rolagem do fundo; dados são buscados somente ao abrir e preservam os limites do índice experimental.
+- Percentuais têm áreas independentes em duas colunas sem texto `VS` sobreposto; grid da home usa 2 colunas em tablets e 3 apenas em desktop largo.
+- Testes cobrindo abertura, fechamento, backdrop, Escape, foco, indisponibilidade dos dados e não expansão dos cards. **Verificar PR, checks e produção** antes de informar que o ajuste está publicado.
+
 ## Como continuar sem refazer trabalho
 
 1. Ler `AGENTS.md` e este arquivo. Identificar qual parte do roadmap o usuário está retomando.
