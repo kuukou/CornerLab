@@ -156,8 +156,9 @@ export function LatestEventBriefing({ summary }: { summary: EventSummary }) {
   if (state.status === "loading") return <BriefingSkeleton />;
   if (state.status === "error") {
     const main = summary.main;
-    const winner = main?.result?.winner_id === main?.a_id ? main?.a_name :
-      main?.result?.winner_id === main?.b_id ? main?.b_name : null;
+    const winnerId = main?.result?.winner_id;
+    const winner = winnerId && winnerId === main?.a_id ? main?.a_name :
+      winnerId && winnerId === main?.b_id ? main?.b_name : null;
     return (
       <section aria-label="Briefing do último evento" className="mt-5 rounded-2xl border border-line bg-surface p-5 sm:p-6">
         <p className="corner-eyebrow text-accent">Último evento · briefing</p>
