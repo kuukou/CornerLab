@@ -41,8 +41,9 @@ function EspnFighter({ bout, side, roster, featured = false }: {
 }) {
   const fighter = bout.fighters[side === "a" ? 0 : 1];
   const id = fighterId(fighter.name, roster);
-  const winner = fighter.id === bout.winner_id;
-  const loser = !!bout.winner_id && !winner;
+  const boutWinner = winnerOf(bout);
+  const winner = fighter.id === boutWinner?.id;
+  const loser = !!boutWinner && !winner;
   const right = side === "b";
   return (
     <div className={`flex min-w-0 items-center gap-2 ${featured ? "flex-col text-center" : ""} ${right && !featured ? "flex-row-reverse text-right" : ""}`}>
