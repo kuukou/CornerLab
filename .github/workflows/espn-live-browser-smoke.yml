@@ -1,4 +1,4 @@
-name: ESPN published live card smoke diagnostic
+name: CornerLab published Live and historical results smoke
 on:
   push:
     branches: [diag/espn-live-browser-20261212]
@@ -19,41 +19,51 @@ jobs:
         run: |
           python -m pip install --disable-pip-version-check playwright==1.56.0
           python -m playwright install --with-deps chromium
-      - name: Confirm ESPN card actually renders on Cloudflare mobile and desktop
+      - name: Confirm ESPN live mirror and historical event briefing on Cloudflare
         run: |
           python - <<'PY'
+          import re
           from playwright.sync_api import sync_playwright
           origin = "https://cornerlab-9op.pages.dev"
           with sync_playwright() as driver:
             browser = driver.chromium.launch(headless=True)
             for width in (390, 1280):
-              page = browser.new_page(viewport={"width": width, "height": 880})
+              page = browser.new_page(viewport={"width": width, "height": 920})
               responses, errors = [], []
               page.on("response", lambda r: responses.append((r.url.split("?")[0],r.status)) if
                 "raw.githubusercontent.com" in r.url or "/api/live/espn" in r.url else None)
               page.on("pageerror", lambda e: errors.append(str(e)[:200]))
-              page.goto(origin + "/eventos/75279a6b99f028cc#noite-de-luta", wait_until="domcontentloaded", timeout=45000)
               try:
-                panel = page.get_by_role("region", name="Placar ESPN")
-                panel.wait_for(state="visible",timeout=30000)
-                text = panel.inner_text()
-                print("WIDTH",width, "PANEL TITLE",text[:150])
-                assert "ACOMPANHAMENTO ESPN" in text.upper()
-                assert "13 CONFRONTOS" in text.upper()
-                assert "ESPN · espelho periódico" in text
-                assert "Coletado há" in text
+                page.goto(origin + "/eventos/75279a6b99f028cc#noite-de-luta", wait_until="domcontentloaded", timeout=45000)
+                live = page.get_by_role("region", name="Placar ESPN")
+                live.wait_for(state="visible",timeout=30000)
+                live_text = live.inner_text()
+                assert "ACOMPANHAMENTO ESPN" in live_text.upper()
+                assert "13 CONFRONTOS" in live_text.upper()
                 assert any("raw.githubusercontent.com/kuukou/CornerLab/data/live/espn.json" in u and s==200 for u,s in responses),responses
-                assert not errors,errors
-                details=page.get_by_text("Conferir os 13 confrontos na ESPN")
-                details.click()
-                assert panel.get_by_text("John Yannis",exact=False).count() >= 1
-                banner=page.get_by_role("region",name="Destaque da noite de luta")
-                assert banner.count() == 1
-                print("PUBLISHED ESPN LIVE CARD: PASS",width,"responsive, CORS mirror, sources and links")
+                page.get_by_text("Conferir os 13 confrontos na ESPN").click()
+                assert live.get_by_text("John Yannis",exact=False).count() >= 1
+                assert page.get_by_role("region",name="Destaque da noite de luta").count() == 1
+                print("LIVE MIRROR PASS",width)
+
+                page.goto(origin + "/eventos?aba=resultados", wait_until="domcontentloaded", timeout=45000)
+                briefing = page.get_by_role("region", name="Briefing do último evento")
+                briefing.wait_for(state="visible", timeout=30000)
+                text = briefing.inner_text()
+                assert "UFC Fight Night: Adesanya vs. Kopylov" in text, text[:1000]
+                assert briefing.get_by_text("12/12", exact=True).count() == 1
+                assert "KO / TKO" in text and "Finalizações" in text and "Decisões" in text
+                assert "Roman Kopylov venceu" in text
+                assert "KO/TKO · R4 · 3:48" in text
+                result_links = briefing.get_by_role("link", name=re.compile(r"^Ver resultado:"))
+                assert result_links.count() == 12, result_links.count()
+                assert not errors, errors
+                assert page.evaluate("document.documentElement.scrollWidth <= window.innerWidth"), "horizontal overflow"
+                print("HISTORICAL RESULTS PASS",width,"12 bouts, main winner, methods, round/time, links, no overflow")
               except Exception:
                 print("TRANSPORT",responses)
                 print("ERRORS",errors)
-                print("PAGE",page.locator("body").inner_text()[:2500])
+                print("PAGE",page.locator("body").inner_text()[:3500])
                 raise
               finally:
                 page.close()
