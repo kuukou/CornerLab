@@ -14,12 +14,29 @@ import { FighterPhoto } from "@/components/fighter/FighterPhoto";
 import { ChipGroup, EmptyState, PageSkeleton, Segmented } from "@/components/ui/primitives";
 import { Icon } from "@/components/ui/Icon";
 import { NoData } from "./HomePage";
+import { LatestEventBriefing } from "@/components/events/LatestEventBriefing";
+import { method } from "@/lib/format";
 
 const lutas = (n: number) => `${n} ${n === 1 ? "luta" : "lutas"}`;
+
+function mainResultSummary(e: EventSummary): string | null {
+  const main = e.main;
+  const result = main?.result;
+  if (!main || !result) return null;
+  const winner = result.winner_id === main.a_id ? main.a_name :
+    result.winner_id === main.b_id ? main.b_name : null;
+  const headline = winner ? `${winner} venceu` :
+    result.outcome === "draw" ? "Empate na luta principal" :
+    result.outcome === "nc" ? "Luta principal sem resultado" : "Resultado principal publicado";
+  const finish = result.method ? ` · ${method(result.method)}` : "";
+  const round = result.round ? ` · R${result.round}${result.time ? ` ${result.time}` : ""}` : "";
+  return headline + finish + round;
+}
 
 export function EventRow({ e, highlight = false }: { e: EventSummary; highlight?: boolean }) {
   const main = e.main;
   const d = e.status === "upcoming" ? daysUntil(e.date) : null;
+  const resultSummary = e.status === "completed" ? mainResultSummary(e) : null;
   const when = d != null && d >= 0 ? d === 0 ? "Hoje" : d === 1 ? "Amanhã" : `Em ${d} dias` : null;
   return (
     <li className={`corner-interactive-surface relative min-w-0 overflow-hidden rounded-2xl border border-line ${highlight ? "corner-surface" : "bg-surface/70"}`}>
@@ -42,6 +59,11 @@ export function EventRow({ e, highlight = false }: { e: EventSummary; highlight?
               <span className="size-1.5 shrink-0 rounded-full bg-side-b" aria-hidden="true" />
             </span>
           ) : <span className="mt-2 block text-sm text-muted">Card a definir</span>}
+          {e.status === "completed" && (
+            <span className={`mt-2 block text-xs font-bold leading-relaxed ${resultSummary ? "text-positive" : "text-muted"}`}>
+              {resultSummary ?? "Resultado da luta principal ainda não publicado"}
+            </span>
+          )}
           {e.location && <span className="mt-1 block truncate text-xs text-faint" title={e.location}>{e.location}</span>}
         </span>
         <span className="flex items-center justify-between gap-3 border-t border-line-soft pt-3 sm:justify-end sm:border-t-0 sm:pt-0">
@@ -92,14 +114,21 @@ export function EventsPage() {
   const upcomingAll = state.data
     .filter((e) => e.status === "upcoming")
     .sort((a, b) => (a.date ?? "9999").localeCompare(b.date ?? "9999"));
-  const completedAll = state.data.filter((e) => e.status === "completed");
+  const completedAll = state.data
+    .filter((e) => e.status === "completed")
+    .sort((a, b) => (b.date ?? "").localeCompare(a.date ?? "") || a.name.localeCompare(b.name));
   const nq = norm(q.trim());
   const matches = (e: EventSummary) =>
     (!nq || norm(`${e.name} ${e.main?.a_name ?? ""} ${e.main?.b_name ?? ""} ${e.location ?? ""}`).includes(nq)) &&
     (!kind || kindOf(e) === kind);
   const upcoming = upcomingAll.filter(matches);
   const completed = completedAll.filter((e) => matches(e) && (!year || e.date?.startsWith(year)));
-  const years = [...new Set(completedAll.map((e) => e.date?.slice(0, 4)).filter((y): y is string => !!y))];
+  const years = [...new Set(completedAll.map((e) => e.date?.slice(0, 4)).filter((y): y is string => !!y))].sort((a, b) => b.localeCompare(a));
+  const latestCompleted = completedAll[0] ?? null;
+  const showLatestBriefing = tab === "resultados" && !q && !year && !kind && !!latestCompleted;
+  const completedForList = showLatestBriefing && latestCompleted
+    ? completed.filter((e) => e.id !== latestCompleted.id)
+    : completed;
   const weekId = upcomingAll.find((e) => {
     const d = daysUntil(e.date);
     return d != null && d >= 0 && d <= 7;
@@ -182,22 +211,27 @@ export function EventsPage() {
         )
       ) : completed.length ? (
         <>
-          <ul className="mt-2">
-            {completed.slice(0, limit).map((e) => (
-              <EventRow key={e.id} e={e} />
-            ))}
-          </ul>
-          {completed.length > limit && (
-            <button
-              type="button"
-              onClick={() => setShown({ key: viewKey, n: limit + PAGE })}
-              className="press mt-6 min-h-11 rounded-xl border border-line px-5 text-sm font-semibold hover:border-accent/40 hover:bg-hover"
-            >
-              Mostrar mais eventos
-              <span className="ml-2 text-faint num">
-                {limit} de {completed.length}
-              </span>
-            </button>
+          {showLatestBriefing && latestCompleted && <LatestEventBriefing summary={latestCompleted} />}
+          {completedForList.length > 0 && (
+            <>
+              <ul className={showLatestBriefing ? "mt-5 grid gap-3" : "mt-2 grid gap-3"}>
+                {completedForList.slice(0, limit).map((e) => (
+                  <EventRow key={e.id} e={e} />
+                ))}
+              </ul>
+              {completedForList.length > limit && (
+                <button
+                  type="button"
+                  onClick={() => setShown({ key: viewKey, n: limit + PAGE })}
+                  className="press mt-6 min-h-11 rounded-xl border border-line px-5 text-sm font-semibold hover:border-accent/40 hover:bg-hover"
+                >
+                  Mostrar mais eventos
+                  <span className="ml-2 text-faint num">
+                    {limit} de {completedForList.length}
+                  </span>
+                </button>
+              )}
+            </>
           )}
         </>
       ) : (
