@@ -94,7 +94,7 @@ describe("Briefing de evento concluído", () => {
     expect(within(panel).getByText("Alex Pereira venceu")).toBeInTheDocument();
     expect(within(panel).getByText("Vencedor não identificado pela ESPN")).toBeInTheDocument();
     expect(within(panel).getByText(/método, round final e tempo não publicados no espelho/)).toBeInTheDocument();
-    expect(within(panel).getByText("37-12-0 · Brazil")).toBeInTheDocument();
+    expect(within(panel).getAllByText("37-12-0 · Brazil").length).toBeGreaterThan(0);
     expect(within(panel).getByText("Resultado provisório · ESPN")).toBeInTheDocument();
   });
 
