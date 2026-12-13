@@ -22,8 +22,9 @@ function mainResultSummary(e: EventSummary): string | null {
   const main = e.main;
   const result = main?.result;
   if (!main || !result) return null;
-  const winner = result.winner_id === main.a_id ? main.a_name :
-    result.winner_id === main.b_id ? main.b_name : null;
+  let winner: string | null = null;
+  if (result.winner_id === main.a_id && result.winner_id) winner = main.a_name;
+  else if (result.winner_id === main.b_id && result.winner_id) winner = main.b_name;
   const headline = winner ? `${winner} venceu` :
     result.outcome === "draw" ? "Empate na luta principal" :
     result.outcome === "nc" ? "Luta principal sem resultado" : "Resultado principal publicado";
