@@ -54,10 +54,39 @@ export type UseEspnLiveResult = {
   fetchedAt: string | null;
   delivery?: EspnDelivery | null;
 };
+
+/** Historical recap can use a retained event snapshot for seven days.
+ * It remains explicitly provisional and separate from UFCStats results.
+ */
+export function parseEspnHistorySnapshot(raw: unknown, now = Date.now()): EspnScoreboard {
+  const parsed = scoreboard.safeParse(raw);
+  if (!parsed.success) throw new Error("Espelho histórico ESPN inválido");
+  const fetched = Date.parse(parsed.data.fetched_at);
+  const age = now - fetched;
+  if (!Number.isFinite(fetched) || age < -30_000 || age > HISTORY_TTL) {
+    throw new Error("Espelho histórico ESPN expirado");
+  }
+  return { ...parsed.data, delivery: "mirror" };
+}
+
+export async function fetchEspnHistorySnapshot(fetcher: typeof fetch = fetch): Promise<EspnScoreboard> {
+  const response = await fetcher(MIRROR_URL, {
+    cache: "no-store",
+    headers: { Accept: "application/json" },
+    credentials: "omit",
+  });
+  if (!response.ok) throw new Error("Espelho histórico ESPN indisponível");
+  const length = Number(response.headers.get("content-length") ?? "0");
+  if (length > 250_000) throw new Error("Espelho histórico ESPN excede limite");
+  const body = await response.text();
+  if (body.length > 250_000) throw new Error("Espelho histórico ESPN excede limite");
+  return parseEspnHistorySnapshot(JSON.parse(body));
+}
 const POLL_MS = 30_000;
 const ERROR_MS = 90_000;
 const LIVE_TTL = 90_000;
 const MIRROR_TTL = 15 * 60_000;
+const HISTORY_TTL = 7 * 24 * 60 * 60_000;
 const MIRROR_URL = "https://raw.githubusercontent.com/kuukou/CornerLab/data/live/espn.json";
 const TRANSPORT_PAUSE_MS = 5 * 60_000;
 let edgeRetryAt = 0;
