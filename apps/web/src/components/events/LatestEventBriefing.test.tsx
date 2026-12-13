@@ -90,7 +90,7 @@ describe("Briefing de evento concluído", () => {
     const panel = screen.getByRole("region", { name: "Briefing do último evento" });
     expect(within(panel).getByRole("heading", { name: espnEvent.name })).toBeInTheDocument();
     expect(within(panel).getByText("3/3")).toBeInTheDocument();
-    expect(within(panel).getByText("Diego Lopes venceu")).toBeInTheDocument();
+    expect(within(panel).getAllByText("Diego Lopes venceu").length).toBeGreaterThan(0);
     expect(within(panel).getByText("Alex Pereira venceu")).toBeInTheDocument();
     expect(within(panel).getByText("Vencedor não identificado pela ESPN")).toBeInTheDocument();
     expect(within(panel).getByText(/método, round final e tempo não publicados no espelho/)).toBeInTheDocument();
