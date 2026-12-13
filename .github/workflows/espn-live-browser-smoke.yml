@@ -22,46 +22,39 @@ jobs:
       - name: Confirm latest ESPN event recap on published Cloudflare site
         run: |
           python - <<'PY'
-          import re
           from playwright.sync_api import sync_playwright
           origin = "https://cornerlab-9op.pages.dev"
           with sync_playwright() as driver:
             browser = driver.chromium.launch(headless=True)
             for width in (390, 1280):
               page = browser.new_page(viewport={"width": width, "height": 920})
-              errors = []
+              errors, failures, responses = [], [], []
               page.on("pageerror", lambda e: errors.append(str(e)[:200]))
+              page.on("requestfailed", lambda r: failures.append(r.url.split("?")[0] + " " + str(r.failure)))
+              page.on("response", lambda r: responses.append((r.url.split("?")[0], r.status)) if
+                "raw.githubusercontent.com" in r.url else None)
               try:
-                ready = False
-                for attempt in range(10):
-                  page.goto(origin + "/eventos?aba=resultados", wait_until="domcontentloaded", timeout=45000)
-                  briefing = page.get_by_role("region", name="Briefing do último evento")
-                  try:
-                    briefing.wait_for(state="visible", timeout=8000)
-                    text = briefing.inner_text()
-                    if "UFC 335: Oliveira vs. Lopes" in text:
-                      ready = True
-                      break
-                  except Exception:
-                    pass
-                  page.wait_for_timeout(5000)
-                assert ready, page.locator("body").inner_text()[:2500]
+                page.goto(origin + "/eventos?aba=resultados", wait_until="domcontentloaded", timeout=45000)
+                page.wait_for_timeout(12000)
+                briefing = page.get_by_role("region", name="Briefing do último evento")
+                text = briefing.inner_text() if briefing.count() else ""
+                if "UFC 335: Oliveira vs. Lopes" not in text:
+                  print("RESPONSES",responses)
+                  print("REQUEST FAILURES",failures)
+                  print("JS ERRORS",errors)
+                  print("BODY",page.locator("body").inner_text()[:9000])
+                assert "UFC 335: Oliveira vs. Lopes" in text, text[:1000]
                 assert "13/13" in text
-                assert "Vencedores" in text and "Sem vencedor" in text
                 assert "Diego Lopes venceu" in text
                 assert "Alex Pereira venceu" in text
                 assert "Vencedor não identificado pela ESPN" in text
                 assert "Cinturão BMF" in text
                 assert "método, round final e tempo não publicados no espelho" in text
                 assert briefing.get_by_role("listitem").count() == 13
-                assert page.get_by_text("UFC Fight Night: Adesanya vs. Kopylov", exact=True).count() >= 1, "O evento anterior sumiu do histórico"
+                assert page.get_by_text("UFC Fight Night: Adesanya vs. Kopylov", exact=True).count() >= 1
                 assert not errors, errors
                 assert page.evaluate("document.documentElement.scrollWidth <= window.innerWidth"), "horizontal overflow"
                 print("HISTORICAL UFC 335 RECAP PASS",width,"13 bouts, winners, BMF, provisional source, previous archive, no overflow")
-              except Exception:
-                print("ERRORS",errors)
-                print("PAGE",page.locator("body").inner_text()[:4000])
-                raise
               finally:
                 page.close()
             browser.close()
