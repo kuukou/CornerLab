@@ -1,6 +1,8 @@
 import { Link } from "react-router";
 import { api } from "@/data/api";
 import type { Bout, EventSummary, FightEvent } from "@/data/schema";
+import { fetchEspnHistorySnapshot } from "@/data/espnLive";
+import { EspnLatestEventBriefing } from "./EspnLatestEventBriefing";
 import { useData } from "@/data/useData";
 import { FighterPhoto } from "@/components/fighter/FighterPhoto";
 import { TitleBelt } from "@/components/fight/TitleBelt";
@@ -152,6 +154,20 @@ function BriefingSkeleton() {
 
 /** Briefing factual do evento concluído mais recente; todas as métricas derivam do snapshot validado. */
 export function LatestEventBriefing({ summary }: { summary: EventSummary }) {
+  const espn = useData(fetchEspnHistorySnapshot, "espn-history");
+  if (espn.status === "loading") return <BriefingSkeleton />;
+  if (espn.status === "ready") {
+    const latestEspn = [...espn.data.events]
+      .filter((event) => event.bouts.length > 0 && event.bouts.every((bout) => bout.state === "final"))
+      .sort((a, b) => Date.parse(b.date) - Date.parse(a.date))[0];
+    if (latestEspn && latestEspn.date.slice(0, 10) > (summary.date ?? "")) {
+      return <EspnLatestEventBriefing event={latestEspn} fetchedAt={espn.data.fetched_at} />;
+    }
+  }
+  return <UfcStatsLatestEventBriefing summary={summary} />;
+}
+
+function UfcStatsLatestEventBriefing({ summary }: { summary: EventSummary }) {
   const state = useData(() => api.event(summary.id), "latest-event-briefing-" + summary.id);
   if (state.status === "loading") return <BriefingSkeleton />;
   if (state.status === "error") {
