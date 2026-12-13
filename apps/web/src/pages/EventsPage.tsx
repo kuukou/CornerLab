@@ -96,6 +96,7 @@ export function EventsPage() {
   const year = params.get("ano") ?? "";
   const kind = (["numerado", "fight-night"].includes(params.get("tipo") ?? "") ? params.get("tipo") : "") as Kind;
   const [shown, setShown] = useState({ key: "", n: PAGE });
+  const [briefedEventId, setBriefedEventId] = useState<string | null>(null);
   const viewKey = `${tab}|${q}|${year}|${kind}`;
   const limit = shown.key === viewKey ? shown.n : PAGE;
 
@@ -126,8 +127,8 @@ export function EventsPage() {
   const years = [...new Set(completedAll.map((e) => e.date?.slice(0, 4)).filter((y): y is string => !!y))].sort((a, b) => b.localeCompare(a));
   const latestCompleted = completedAll[0] ?? null;
   const showLatestBriefing = tab === "resultados" && !q && !year && !kind && !!latestCompleted;
-  const completedForList = showLatestBriefing && latestCompleted
-    ? completed.filter((e) => e.id !== latestCompleted.id)
+  const completedForList = showLatestBriefing && briefedEventId
+    ? completed.filter((e) => e.id !== briefedEventId)
     : completed;
   const weekId = upcomingAll.find((e) => {
     const d = daysUntil(e.date);
@@ -211,7 +212,7 @@ export function EventsPage() {
         )
       ) : completed.length ? (
         <>
-          {showLatestBriefing && latestCompleted && <LatestEventBriefing summary={latestCompleted} />}
+          {showLatestBriefing && latestCompleted && <LatestEventBriefing summary={latestCompleted} onFeaturedEventId={setBriefedEventId} />}
           {completedForList.length > 0 && (
             <>
               <ul className={showLatestBriefing ? "mt-5 grid gap-3" : "mt-2 grid gap-3"}>
