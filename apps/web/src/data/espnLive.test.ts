@@ -1,5 +1,5 @@
 import { describe, expect, it, vi } from "vitest";
-import { cleanFighterName, matchEspnBout, matchEspnEvent, espnStateLabel, isEspnFresh, inEspnWindow, fetchScoreboardWithFallback } from "./espnLive";
+import { cleanFighterName, matchEspnBout, matchEspnEvent, espnStateLabel, isEspnFresh, inEspnWindow, fetchScoreboardWithFallback, parseEspnHistorySnapshot } from "./espnLive";
 import type { EspnBout, EspnEvent } from "./espnLive";
 import type { FightEvent } from "./schema";
 
@@ -82,6 +82,26 @@ describe("ESPN scoreboard as separate, provisional information", () => {
     const expired = { ...report, fetched_at: new Date(Date.now() - 30 * 60_000).toISOString() };
     await expect(fetchScoreboardWithFallback(failedEdge, deniedCors, async () => expired))
       .rejects.toThrow(/Nenhum placar ESPN recente/);
+  });
+
+  it("accepts retained completed-event snapshots for historical briefing without treating them as fresh Live", () => {
+    const now = Date.parse("2026-12-13T16:00:00Z");
+    const report = {
+      schema_version: 1 as const,
+      source: "espn_scoreboard" as const,
+      fetched_at: "2026-12-13T10:00:00Z",
+      source_updated_at: null,
+      events: [{ ...event, bouts: [{ ...source, state: "final" as const, winner_id: "5310567" }] }],
+    };
+    const retained = parseEspnHistorySnapshot(report, now);
+    expect(retained.delivery).toBe("mirror");
+    expect(retained.events[0]?.bouts[0]?.state).toBe("final");
+    expect(isEspnFresh(retained.fetched_at, now)).toBe(false);
+    expect(() => parseEspnHistorySnapshot({
+      ...report, fetched_at: "2026-12-01T10:00:00Z",
+    }, now)).toThrow(/expirado/);
+    expect(() => parseEspnHistorySnapshot({ ...report, events: "bad" }, now))
+      .toThrow(/inválido/);
   });
 
   it("fetches only around upcoming event windows, not for historical cards", () => {
