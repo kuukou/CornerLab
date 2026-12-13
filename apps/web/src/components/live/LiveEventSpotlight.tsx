@@ -32,14 +32,13 @@ function verifiedMetric(a: number | null, b: number | null, label: string) {
  * A clock alone never declares a fight live; only useLiveEvent's verified,
  * fresh, identity-matched provider observation can enable the live badge.
  *
- * Desktop: hover/focus reveals contextual details.
- * Touch/keyboard: dedicated Details button toggles the same disclosure.
+ * Details are intentionally click-only on all devices, preventing accidental
+ * expansion when the pointer crosses the persistent live banner.
  */
 export function LiveEventSpotlight() {
   const index = useData(api.events, "events");
   const [now, setNow] = useState(() => Date.now());
   const [openedOnRoute, setOpenedOnRoute] = useState<string | null>(null);
-  const [suppressHover, setSuppressHover] = useState(false);
   const id = useId();
   const rootRef = useRef<HTMLDivElement>(null);
   const location = useLocation();
@@ -64,7 +63,7 @@ export function LiveEventSpotlight() {
       if (!rootRef.current?.contains(event.target as Node)) setOpenedOnRoute(null);
     };
     const closeOnEscape = (event: KeyboardEvent) => {
-      if (event.key === "Escape") { setOpenedOnRoute(null); setSuppressHover(true); }
+      if (event.key === "Escape") setOpenedOnRoute(null);
     };
     document.addEventListener("pointerdown", closeOnOutside);
     document.addEventListener("keydown", closeOnEscape);
@@ -126,7 +125,6 @@ export function LiveEventSpotlight() {
 
   return (
     <div ref={rootRef} role="region" aria-label="Destaque da noite de luta"
-      onMouseLeave={() => setSuppressHover(false)}
       className="group relative sticky top-16 z-30 border-b border-line bg-surface/95 shadow-[0_10px_30px_-28px_rgba(0,0,0,.8)] backdrop-blur-lg">
       <div className="container-page flex min-h-[3.75rem] min-w-0 items-center gap-2 py-2 sm:gap-3">
         <Link to={activeDestination} className="group/link flex min-h-11 min-w-0 flex-1 items-center gap-2.5 rounded-lg py-1 outline-offset-2 hover:text-text sm:gap-4">
@@ -150,16 +148,16 @@ export function LiveEventSpotlight() {
         </Link>
         <button type="button" aria-expanded={expanded} aria-controls={id}
           aria-label={expanded ? "Fechar detalhes do acompanhamento" : "Detalhes do acompanhamento"}
-          onClick={() => { setOpenedOnRoute(expanded ? null : currentRoute); setSuppressHover(expanded); }}
+          onClick={() => setOpenedOnRoute(expanded ? null : currentRoute)}
           className="press inline-flex min-h-10 shrink-0 items-center gap-1 rounded-xl border border-line-soft px-3 text-xs font-semibold text-text hover:bg-hover">
-          <span className="hidden sm:inline">Detalhes</span>
+          <span>Detalhes</span>
           <Icon name={expanded ? "close" : "chevronDown"} size={16}/>
         </button>
       </div>
 
       <div id={id} role="group" aria-label="Detalhes do evento em destaque"
         className={"border-t border-line-soft bg-surface shadow-[0_18px_36px_-24px_rgba(0,0,0,.7)] " +
-          (expanded ? "block" : suppressHover ? "hidden" : "hidden lg:group-hover:block")}>
+          (expanded ? "block" : "hidden")}>
         <div className="container-page grid max-h-[65dvh] gap-4 overflow-y-auto py-4 sm:grid-cols-[minmax(0,1fr)_auto] sm:items-center sm:py-5">
           <div className="min-w-0">
             <p className="text-[10px] font-bold uppercase tracking-[.14em] text-faint">{spotlightCaption(phase)}</p>
@@ -181,8 +179,8 @@ export function LiveEventSpotlight() {
               </p>
             )}
             {headline && <p className="mt-2 text-sm font-bold text-text">{headline.phase}</p>}
-            {espn.event && <EspnCardDigest espn={espn.event} event={event}
-              fetchedAt={espn.fetchedAt} delivery={espn.delivery} />}
+            {espn.event && <details className="mt-3 rounded-lg border border-line-soft bg-bg/30 p-3"><summary className="cursor-pointer text-xs font-semibold text-text">Placar completo da ESPN</summary><EspnCardDigest espn={espn.event} event={event}
+              fetchedAt={espn.fetchedAt} delivery={espn.delivery} /></details>}
 
             {espnActive && !playing && <p className="mt-2 text-xs text-muted">Placar ESPN atualizado automaticamente; status sujeito a atraso e revisão. Não constitui resultado oficial.</p>}
             {event && (
@@ -193,7 +191,7 @@ export function LiveEventSpotlight() {
             )}
             {event && event.bouts.length > 0 && (
               <nav aria-label="Análises rápidas do evento" className="mt-4">
-                <p className="text-[11px] font-bold uppercase tracking-[.12em] text-muted">Analisar confrontos</p>
+                <p className="text-[11px] font-bold uppercase tracking-[.12em] text-muted">Atalhos de análise</p>
                 <ul className="mt-2 grid gap-2 sm:grid-cols-2">
                   {event.bouts.slice(0, 4).map((item) => {
                     const analyzable = !!item.a_id && !!item.b_id;
