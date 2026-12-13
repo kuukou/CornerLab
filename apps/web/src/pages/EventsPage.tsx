@@ -6,7 +6,7 @@ import { useData } from "@/data/useData";
 import { useEventAutoRefresh } from "@/data/useEventAutoRefresh";
 import { useLiveEvent } from "@/data/useLiveEvent";
 import { EventNightCenter } from "@/components/live/EventNightCenter";
-import { daysUntil, fmt } from "@/lib/format";
+import { daysUntil, fmt, method } from "@/lib/format";
 import { BoutRow } from "@/components/fight/BoutRow";
 import { TitleBelt, beltKind } from "@/components/fight/TitleBelt";
 import { FighterIdentity, FighterNickname } from "@/components/fighter/FighterNickname";
@@ -15,7 +15,6 @@ import { ChipGroup, EmptyState, PageSkeleton, Segmented } from "@/components/ui/
 import { Icon } from "@/components/ui/Icon";
 import { NoData } from "./HomePage";
 import { LatestEventBriefing } from "@/components/events/LatestEventBriefing";
-import { method } from "@/lib/format";
 
 const lutas = (n: number) => `${n} ${n === 1 ? "luta" : "lutas"}`;
 
