@@ -1,3 +1,4 @@
+import { useEffect } from "react";
 import { Link } from "react-router";
 import { api } from "@/data/api";
 import type { Bout, EventSummary, FightEvent } from "@/data/schema";
@@ -153,16 +154,26 @@ function BriefingSkeleton() {
 }
 
 /** Briefing factual do evento concluído mais recente; todas as métricas derivam do snapshot validado. */
-export function LatestEventBriefing({ summary }: { summary: EventSummary }) {
+export function LatestEventBriefing({ summary, onFeaturedEventId }: {
+  summary: EventSummary;
+  onFeaturedEventId?: (id: string | null) => void;
+}) {
   const espn = useData(fetchEspnHistorySnapshot, "espn-history");
-  if (espn.status === "loading") return <BriefingSkeleton />;
-  if (espn.status === "ready") {
-    const latestEspn = [...espn.data.events]
+  const latestEspn = espn.status === "ready"
+    ? [...espn.data.events]
       .filter((event) => event.bouts.length > 0 && event.bouts.every((bout) => bout.state === "final"))
-      .sort((a, b) => Date.parse(b.date) - Date.parse(a.date))[0];
-    if (latestEspn && latestEspn.date.slice(0, 10) > (summary.date ?? "")) {
-      return <EspnLatestEventBriefing event={latestEspn} fetchedAt={espn.data.fetched_at} />;
-    }
+      .sort((a, b) => Date.parse(b.date) - Date.parse(a.date))[0] ?? null
+    : null;
+  const useEspn = !!latestEspn && latestEspn.date.slice(0, 10) > (summary.date ?? "");
+
+  useEffect(() => {
+    onFeaturedEventId?.(useEspn ? null : summary.id);
+    return () => onFeaturedEventId?.(null);
+  }, [onFeaturedEventId, summary.id, useEspn]);
+
+  if (espn.status === "loading") return <BriefingSkeleton />;
+  if (useEspn && latestEspn && espn.status === "ready") {
+    return <EspnLatestEventBriefing event={latestEspn} fetchedAt={espn.data.fetched_at} />;
   }
   return <UfcStatsLatestEventBriefing summary={summary} />;
 }
