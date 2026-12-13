@@ -86,6 +86,23 @@ describe("Briefing de evento concluído", () => {
     expect(within(panel).queryByText("Charles Oliveira venceu")).not.toBeInTheDocument();
   });
 
+  it("não atribui vencedor quando os IDs dos atletas e do resultado estão ausentes", () => {
+    const withoutIdentities: EventSummary = {
+      ...summary,
+      main: {
+        ...summary.main!,
+        a_id: null,
+        b_id: null,
+        result: { ...summary.main!.result!, winner_id: null },
+      },
+    };
+    vi.mocked(useData).mockReturnValue({ status: "error", error: new Error("offline") } as never);
+    render(<MemoryRouter><LatestEventBriefing summary={withoutIdentities} /></MemoryRouter>);
+    const panel = screen.getByRole("region", { name: "Briefing do último evento" });
+    expect(within(panel).queryByText(/venceu a luta principal/)).not.toBeInTheDocument();
+    expect(within(panel).getByText("O detalhamento luta a luta está temporariamente indisponível.")).toBeInTheDocument();
+  });
+
   it("mantém uma prévia útil quando o detalhamento do evento falha", () => {
     vi.mocked(useData).mockReturnValue({ status: "error", error: new Error("offline") } as never);
     render(<MemoryRouter><LatestEventBriefing summary={summary} /></MemoryRouter>);
