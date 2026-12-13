@@ -64,7 +64,7 @@ describe("Briefing de evento concluído", () => {
     expect(within(panel).getByText("Decisões").parentElement).toHaveTextContent("1");
     expect(within(panel).getByText("Charles Oliveira venceu")).toBeInTheDocument();
     expect(within(panel).getByText("KO/TKO · R2 · 4:58")).toBeInTheDocument();
-    expect(within(panel).getByText("2 de 3 lutas com resultado publicado. 2 terminaram antes da decisão (67% do card com resultado).")).toBeInTheDocument();
+    expect(within(panel).getByText("3 de 3 lutas com resultado publicado. 2 terminaram antes da decisão (67% do card com resultado).")).toBeInTheDocument();
     expect(within(panel).getByRole("link", { name: "Ver resultado: Alex Pereira contra Sergei Pavlovich" })).toBeInTheDocument();
     expect(within(panel).getByText("Rear Naked Choke")).toBeInTheDocument();
     expect(within(panel).getByRole("link", { name: "Abrir Event Center completo →" })).toHaveAttribute("href", "/eventos/" + event.id);
