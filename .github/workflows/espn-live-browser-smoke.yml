@@ -34,7 +34,7 @@ jobs:
               try:
                 ready = False
                 for attempt in range(10):
-                  page.goto(origin + "/eventos?tab=resultados", wait_until="domcontentloaded", timeout=45000)
+                  page.goto(origin + "/eventos?aba=resultados", wait_until="domcontentloaded", timeout=45000)
                   briefing = page.get_by_role("region", name="Briefing do último evento")
                   try:
                     briefing.wait_for(state="visible", timeout=8000)
