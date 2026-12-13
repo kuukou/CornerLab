@@ -51,7 +51,7 @@ function EspnFighter({ bout, side, roster, featured = false }: {
         className={featured ? "!h-24 !w-20 rounded-xl sm:!h-28 sm:!w-24" : "!size-10 rounded-lg"} />
       <span className={`min-w-0 ${featured ? "w-full" : ""}`}>
         <span className={`block break-words font-extrabold leading-tight ${featured ? "text-base sm:text-lg" : "text-sm"} ${loser ? "text-muted" : "text-text"}`}>
-          <FighterLink id={id}>{fighter.name}</FighterLink>
+          {id ? <FighterLink id={id}>{fighter.name}</FighterLink> : fighter.name}
         </span>
         <span className="mt-0.5 block text-[10px] text-faint">
           {fighter.record ?? "Cartel indisponível"}{fighter.country ? " · " + fighter.country : ""}
