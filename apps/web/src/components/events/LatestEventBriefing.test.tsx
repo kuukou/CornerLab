@@ -2,6 +2,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { cleanup, render, screen, within } from "@testing-library/react";
 import { MemoryRouter } from "react-router";
 import type { EventSummary, FightEvent } from "@/data/schema";
+import type { EspnEvent } from "@/data/espnLive";
 import { useData } from "@/data/useData";
 import { LatestEventBriefing } from "./LatestEventBriefing";
 
@@ -50,10 +51,53 @@ const event: FightEvent = {
   ],
 };
 
-beforeEach(() => vi.mocked(useData).mockReturnValue({ status: "ready", data: event } as never));
+const mirrorUnavailable = { status: "error", error: new Error("mirror unavailable") };
+const setDataStates = (
+  eventState: unknown = { status: "ready", data: event },
+  espnState: unknown = mirrorUnavailable,
+  rosterState: unknown = { status: "ready", data: [] },
+) => vi.mocked(useData).mockImplementation((_loader, key) => {
+  if (key === "espn-history") return espnState as never;
+  if (key === "espn-briefing-fighters") return rosterState as never;
+  return eventState as never;
+});
+beforeEach(() => setDataStates());
 afterEach(() => { cleanup(); vi.clearAllMocks(); });
 
 describe("Briefing de evento concluído", () => {
+  it("prioriza o evento ESPN mais recente quando já está encerrado, sem inventar método ou tempo", () => {
+    const espnEvent: EspnEvent = {
+      id: "600061401", name: "UFC 335: Oliveira vs. Lopes", short_name: "UFC 335",
+      date: "2026-12-12T22:00:00Z",
+      bouts: [
+        { id: "401936140", fighters: [{ id: "5310567", name: "Roque Conceição", record: "13-3-0", country: "Brazil" }, { id: "5399264", name: "Nilson Rojas", record: "9-2-0", country: "Chile" }],
+          state: "final", round: null, clock: null, detail: "Final", winner_id: null, division: "Flyweight", scheduled_rounds: 3 },
+        { id: "401928327", fighters: [{ id: "4217395", name: "Sergei Pavlovich", record: "21-4-0", country: "Russia" }, { id: "4705658", name: "Alex Pereira", record: "14-4-0", country: "Brazil" }],
+          state: "final", round: null, clock: null, detail: "Final", winner_id: "4705658", division: "Heavyweight", scheduled_rounds: 5 },
+        { id: "401913649", fighters: [{ id: "2504169", name: "Charles Oliveira", record: "37-12-0", country: "Brazil" }, { id: "4881999", name: "Diego Lopes", record: "29-8-0", country: "Brazil" }],
+          state: "final", round: null, clock: null, detail: "Final", winner_id: "4881999", division: "Lightweight", scheduled_rounds: 5 },
+      ],
+    };
+    const report = {
+      schema_version: 1 as const, source: "espn_scoreboard" as const,
+      fetched_at: "2026-12-13T10:00:00Z", source_updated_at: null, events: [espnEvent],
+    };
+    setDataStates(
+      { status: "ready", data: event },
+      { status: "ready", data: report },
+    );
+    render(<MemoryRouter><LatestEventBriefing summary={summary} /></MemoryRouter>);
+    const panel = screen.getByRole("region", { name: "Briefing do último evento" });
+    expect(within(panel).getByRole("heading", { name: espnEvent.name })).toBeInTheDocument();
+    expect(within(panel).getByText("3/3")).toBeInTheDocument();
+    expect(within(panel).getAllByText("Diego Lopes venceu").length).toBeGreaterThan(0);
+    expect(within(panel).getByText("Alex Pereira venceu")).toBeInTheDocument();
+    expect(within(panel).getByText("Vencedor não identificado pela ESPN")).toBeInTheDocument();
+    expect(within(panel).getByText(/método, round final e tempo não publicados no espelho/)).toBeInTheDocument();
+    expect(within(panel).getAllByText("37-12-0 · Brazil").length).toBeGreaterThan(0);
+    expect(within(panel).getByText("Resultado provisório · ESPN")).toBeInTheDocument();
+  });
+
   it("resume o último evento e mostra os resultados oficiais de cada luta", () => {
     render(<MemoryRouter><LatestEventBriefing summary={summary} /></MemoryRouter>);
     const panel = screen.getByRole("region", { name: "Briefing do último evento" });
@@ -78,7 +122,7 @@ describe("Briefing de evento concluído", () => {
         { ...event.bouts[1]!, result: null },
       ],
     };
-    vi.mocked(useData).mockReturnValue({ status: "ready", data: incomplete } as never);
+    setDataStates({ status: "ready", data: incomplete });
     render(<MemoryRouter><LatestEventBriefing summary={summary} /></MemoryRouter>);
     const panel = screen.getByRole("region", { name: "Briefing do último evento" });
     expect(within(panel).getAllByText("Empate").length).toBeGreaterThan(0);
@@ -96,7 +140,7 @@ describe("Briefing de evento concluído", () => {
         result: { ...summary.main!.result!, winner_id: null },
       },
     };
-    vi.mocked(useData).mockReturnValue({ status: "error", error: new Error("offline") } as never);
+    setDataStates({ status: "error", error: new Error("offline") });
     render(<MemoryRouter><LatestEventBriefing summary={withoutIdentities} /></MemoryRouter>);
     const panel = screen.getByRole("region", { name: "Briefing do último evento" });
     expect(within(panel).queryByText(/venceu a luta principal/)).not.toBeInTheDocument();
